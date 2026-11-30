@@ -2058,7 +2058,10 @@ class TestLeapSecondDateData(BaseTestCase):
         date_tuple = date.DateDataParser().get_date_tuple(
             "December 31st, 2016 23:59:60 UTC"
         )
-        self.assertEqual(date_tuple._fields, ("date_obj", "period", "locale"))
+        self.assertEqual(
+            date_tuple._fields,  # type: ignore[attr-defined]
+            ("date_obj", "period", "locale"),
+        )
         date_obj, _period, _locale = date_tuple
         self.assertEqual(date_obj.second, 59)
 
