@@ -2054,6 +2054,14 @@ class TestLeapSecondDateData(BaseTestCase):
         self.assertEqual(result["date_obj"].second, 59)
         self.assertEqual(result["leap_second"], 60)
 
+    def test_get_date_tuple_fields_stay_fixed_for_a_leap_second(self) -> None:
+        date_tuple = date.DateDataParser().get_date_tuple(
+            "December 31st, 2016 23:59:60 UTC"
+        )
+        self.assertEqual(date_tuple._fields, ("date_obj", "period", "locale"))
+        date_obj, _period, _locale = date_tuple
+        self.assertEqual(date_obj.second, 59)
+
     def test_60_seconds_on_a_non_leap_second_date_fails_to_parse(self) -> None:
         result = date.DateDataParser().get_date_data("March 15th, 2017 12:34:60")
         self.assertIsNone(result["date_obj"])

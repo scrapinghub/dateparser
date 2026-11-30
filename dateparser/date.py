@@ -1220,7 +1220,13 @@ class DateDataParser:
 
     def get_date_tuple(self, *args: Any, **kwargs: Any) -> tuple[Any, ...]:
         date_data = self.get_date_data(*args, **kwargs)
-        fields = {k: v for k, v in date_data.__dict__.items() if k != "parts"}
+        # Fixed fields, regardless of which of DateData's optional
+        # attributes (``part_of_day``, ``leap_second``) are set.
+        fields = {
+            "date_obj": date_data.date_obj,
+            "period": date_data.period,
+            "locale": date_data.locale,
+        }
         date_tuple = collections.namedtuple("DateData", fields)  # type: ignore[misc]  # noqa: PYI024
         result: tuple[Any, ...] = date_tuple(**fields)
         return result
