@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from functools import wraps
 from time import monotonic
 from typing import Any
@@ -2641,6 +2641,44 @@ class TestFreshnessDateDataParser(BaseTestCase):
         self.then_error_was_not_raised()
         self.then_date_was_parsed_by_freshness_parser()
         self.assertEqual(expected, self.result["date_obj"].isoformat())
+
+    @parameterized.expand(
+        [
+            param(
+                "1 hour ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:30:00+00:00",
+            ),
+            param(
+                "90 minutes ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:00:00+00:00",
+            ),
+            param(
+                "2 hours ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T05:30:00+00:00",
+            ),
+        ]
+    )
+    def test_freshness_date_with_elapsed_time_units_across_dst(
+        self, date_string: str, base: datetime, expected_utc: str
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        self.assertEqual(
+            expected_utc,
+            self.result["date_obj"].astimezone(timezone.utc).isoformat(),
+        )
 
     def test_freshness_date_with_to_timezone_setting(self) -> None:
         _settings = settings.replace(
