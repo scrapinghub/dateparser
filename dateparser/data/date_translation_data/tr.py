@@ -258,5 +258,13 @@ info = {
         "içerisinde",
         "içinde",
         "sonra"
+    ],
+    "simplifications": [
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }

@@ -308,6 +308,12 @@ info = {
         },
         {
             "mindre end 1 minut siden": "45 seconds"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }

@@ -1276,12 +1276,6 @@ info = {
             "(\\d++[.,]?\\d*+)\\s*mons?\\b": "\\1 month"
         },
         {
-            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "\\1 square metre"
-        },
-        {
-            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "\\1 cubic metre"
-        },
-        {
             "a\\.m\\.?": "am"
         },
         {
@@ -1439,6 +1433,12 @@ info = {
         },
         {
             "(\\d++[.,]?\\d*+) (centur(?:y|ies)|decade|fortnight|year|month|week|day|hour|minute|second)s? later": "in \\1 \\2"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }

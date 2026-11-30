@@ -1426,6 +1426,32 @@ class TestTranslateSearch(BaseTestCase):
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
                 expected=[("on 12 March 2024", datetime.datetime(2024, 3, 12, 0, 0))],
             ),
+            # Nor dates in any other language, which language detection can
+            # pick: here Norwegian Nynorsk, where "m" is also "minute".
+            param(
+                text="The plot is 25 m² on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="The plot is 25 m^2 on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="Wohnung 85 m², veröffentlicht am 12. März 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("am 12. März 2024", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            param(
+                text="85m2 2024年3月12日",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("2024年3月12日", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
             param(
                 text="On 5 June 2019, 50 years ago",
                 languages=["en"],

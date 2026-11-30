@@ -1,1 +1,12 @@
 skip: [" ", "'", ",", "-", ".", "/", ";", "@", "[", "]", "|", "，"]
+
+# "m" is a date word in many languages, e.g. "minute" in English and "month" in
+# French, so square and cubic metres ("85 m²", "85 m2", "85 m^2", "3 m³") were
+# read as dates. Replace them, number included, with words that are not date
+# words. This is done for every language, because language detection can pick
+# any of them, e.g. Norwegian Nynorsk for "The plot is 25 m² on 5 Jan 2024".
+# "5m2s" is still 5 minutes 2 seconds, because a simplification only matches
+# up to a non-word character or the end.
+simplifications:
+    - (\d+[.,]?\d*)\s*m(?:\^?2|²): square metre
+    - (\d+[.,]?\d*)\s*m(?:\^?3|³): cubic metre

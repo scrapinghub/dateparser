@@ -140,12 +140,15 @@ class TestBundledLanguages(BaseTestCase):
         [
             param("en", "Sep 03 2014", "september 03 2014"),
             param("en", "friday, 03 september 2014", "friday 03 september 2014"),
-            # "m" is the abbreviation for "minute", but not in square or cubic
+            # "m" is a date word in many languages, but not in square or cubic
             # metres, which normalization turns from "m²" into "m2".
-            param("en", "85 m²", "85  square metre"),
-            param("en", "50 m2", "50  square metre"),
-            param("en", "50 m^2", "50  square metre"),
-            param("en", "3 m³", "3  cubic metre"),
+            param("en", "85 m²", "square metre"),
+            param("en", "50 m2", "square metre"),
+            param("en", "50 m^2", "square metre"),
+            param("en", "3 m³", "cubic metre"),
+            param("nn", "25 m²", "square metre"),
+            param("fr", "85 m²", "square metre"),
+            param("lt", "85 m²", "square metre"),
             param("en", "5 m", "5 minute"),
             param("en", "5m", "5 minute"),
             param("en", "5 m ago", "5 minute ago"),
@@ -1302,8 +1305,8 @@ class TestBundledLanguages(BaseTestCase):
             param("en", "1.5d10s", "1.5 day 10 second"),
             param("en", "7m1s", "7 minute 1 second"),
             # Square and cubic metres are not minutes, without normalization too.
-            param("en", "85 m²", "85  square metre"),
-            param("en", "3 m³", "3  cubic metre"),
+            param("en", "85 m²", "square metre"),
+            param("en", "3 m³", "cubic metre"),
             # German
             param("de", "vorgestern", "2 day ago"),
             param("de", "heute", "0 day ago"),
