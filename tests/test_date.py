@@ -2198,6 +2198,21 @@ class TestLeapSecondDateData(BaseTestCase):
         self.assertEqual(result["date_obj"].second, 59)
         self.assertEqual(result["leap_second"], 60)
 
+    def test_leap_second_rejected_when_its_own_tz_abbreviation_is_mistranslated(
+        self,
+    ) -> None:
+        # "EST" (-05:00) makes "2016-12-31 23:59:60 EST" 2017-01-01 04:59:60
+        # UTC: not a real leap second. With no `languages` restriction, a
+        # locale whose dictionary reads "EST" as an unrelated word (e.g. guz
+        # reads it as a weekday name) can translate it away before the
+        # timezone is ever detected, wrongly validating the clamped second
+        # against `settings.TIMEZONE` (UTC by default) instead.
+        for abbreviation in ("EST", "CET", "MST"):
+            result = date.DateDataParser().get_date_data(
+                f"2016-12-31 23:59:60 {abbreviation}"
+            )
+            self.assertIsNone(result["date_obj"], abbreviation)
+
     def test_leap_second_offset_rolls_over_to_the_next_utc_day(self) -> None:
         # Local time is Jan 1st, but the +01:00 offset makes the UTC instant
         # Dec 31st 23:59:60 — a real leap second.

@@ -742,6 +742,7 @@ class _DateLocaleParser:
                     parse_method=parse_method,
                     settings=self._settings,
                     date_order=order,
+                    raw_date_string=self.date_string,
                 )
                 date_data = DateData(date_obj=date_obj, period=period, parts=parts)
                 clamped_second = _get_clamped_leap_second()
