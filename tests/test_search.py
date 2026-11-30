@@ -367,6 +367,21 @@ class TestTranslateSearch(BaseTestCase):
                 [("on Jan 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
             ),
+            # A currency sign right before the digits means an amount
+            # regardless of how many digits it has, even a 4-digit one that
+            # could otherwise be mistaken for a year.
+            param(
+                "en",
+                "Paid $1000 on January 5, 2024",
+                [("on January 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Paid $2024 on January 5, 2025",
+                [("on January 5, 2025", datetime.datetime(2025, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
             param(
                 "en",
                 "Discount 50% on Jan 5, 2024",

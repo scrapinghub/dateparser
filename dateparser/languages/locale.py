@@ -39,16 +39,19 @@ _MAX_TRANSLATIONS = 16
 
 
 def _is_symbol_glued_amount(token: str) -> bool:
-    """A number directly touching a currency/percent sign, e.g. "$20" or
-    "50%", which is not part of a date. A 4-digit run is left alone since
-    it reads as a year, e.g. "2024%" of "Took 5 Jan 2024% of the time"."""
+    """A number directly touching a currency/percent sign, e.g. "$20",
+    "20$", "50%" or "$1000", which is not part of a date. A sign right
+    before the digits always means an amount, however many digits it has
+    ("$1000", "$2024"). A sign right after the digits usually means a
+    percentage, except for a 4-digit run, which reads as a year instead,
+    e.g. "2024%" in "Took 5 Jan 2024% of the time"."""
     for match in _DIGIT_RUN_PATTERN.finditer(token):
-        if len(match.group()) == 4:
-            continue
         start, end = match.span()
-        if (start > 0 and token[start - 1] in _CURRENCY_OR_PERCENT_CHARS) or (
-            end < len(token) and token[end] in _CURRENCY_OR_PERCENT_CHARS
-        ):
+        if start > 0 and token[start - 1] in _CURRENCY_OR_PERCENT_CHARS:
+            return True
+        if end < len(token) and token[end] in _CURRENCY_OR_PERCENT_CHARS:
+            if len(match.group()) == 4:
+                continue
             return True
     return False
 
