@@ -2674,6 +2674,20 @@ class TestDateParser(BaseTestCase):
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:
         self.assertIsNone(parse(date_string, languages=["en"]))
 
+    @parameterized.expand(
+        [
+            param("fifteen twenty years ago"),
+            param("two thousand five hundred and fifty workers"),
+            param("in may, two thousand five hundred and fifty workers"),
+            param("in the year two thousand eight years ago"),
+            param("in the year twenty twenty-six years ago"),
+        ]
+    )
+    def test_english_number_words_outside_dates_are_not_parsed(
+        self, date_string: str
+    ) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
+
     @parameterized.expand([param("next 2020-05-05"), param("last 10:00")])
     def test_modifier_without_weekday_is_not_parsed_by_default_languages(
         self, date_string: str
