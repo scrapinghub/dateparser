@@ -33,8 +33,24 @@ _MONTH_KEYS = KNOWN_WORD_TOKENS[
 ]
 
 NUMERAL_PATTERN = re.compile(r"(\d+)", re.U)
-SYMBOL_ADJACENT_NUMBER_PATTERN = re.compile(r"[$€£%]\d|\d[$€£%]")
+_DIGIT_RUN_PATTERN = re.compile(r"\d+")
+_CURRENCY_OR_PERCENT_CHARS = "$€£%"
 _MAX_TRANSLATIONS = 16
+
+
+def _is_symbol_glued_amount(token: str) -> bool:
+    """A number directly touching a currency/percent sign, e.g. "$20" or
+    "50%", which is not part of a date. A 4-digit run is left alone since
+    it reads as a year, e.g. "2024%" of "Took 5 Jan 2024% of the time"."""
+    for match in _DIGIT_RUN_PATTERN.finditer(token):
+        if len(match.group()) == 4:
+            continue
+        start, end = match.span()
+        if (start > 0 and token[start - 1] in _CURRENCY_OR_PERCENT_CHARS) or (
+            end < len(token) and token[end] in _CURRENCY_OR_PERCENT_CHARS
+        ):
+            return True
+    return False
 
 # Arabic and Persian text is often typed with the yeh and kaf of the other
 # language, so both the language data and the input of these languages use the
@@ -949,7 +965,7 @@ class Locale:
         return re.sub(r"\s{2,}", " ", " ".join(chunk))
 
     def _token_with_digits_is_ok(self, token: str) -> bool:
-        if SYMBOL_ADJACENT_NUMBER_PATTERN.search(token):
+        if _is_symbol_glued_amount(token):
             return False
 
         if "no_word_spacing" in self.info:

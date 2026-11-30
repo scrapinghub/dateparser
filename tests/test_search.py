@@ -404,6 +404,14 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
             ),
+            # A 4-digit year glued to a currency/percent sign reads as a
+            # year, not an amount, and must stay attached to its date.
+            param(
+                "en",
+                "Took 5 Jan 2024% of the time",
+                [("5 Jan 2024% of the", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 11, 30)},
+            ),
             # ISO offsets like "+00:00" must still be kept with their date.
             param(
                 "en",
