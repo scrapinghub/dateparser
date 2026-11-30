@@ -733,8 +733,6 @@ class _DateLocaleParser:
         translated = self._get_translated_date()
 
         for order in candidates:
-            # A rejected leap second from one candidate must not leak into a
-            # later candidate that never touches a time component at all.
             _reset_leap_second_flag()
             try:
                 date_obj, period, parts = date_parser._parse_with_parts(

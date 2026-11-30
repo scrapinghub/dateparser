@@ -56,14 +56,8 @@ class DateParser:
             and raw_date_string is not None
             and _get_clamped_leap_second() is not None
         ):
-            # Translating the date string into English can turn its own
-            # timezone abbreviation into an unrelated dictionary word in
-            # another locale (e.g. "EST" reads as a weekday name in guz),
-            # silently dropping it before it ever reaches the pop above.
-            # Re-derive it from the untranslated string, which regex-matches
-            # it regardless of locale, and reject a clamped leap second that
-            # does not hold against that offset instead of wrongly accepting
-            # it against `settings.TIMEZONE`.
+            # Re-derive the offset from the untranslated string, which
+            # regex-matches it regardless of locale.
             _, raw_ptz = pop_tz_offset_from_string(raw_date_string, settings=settings)
             if raw_ptz is not None:
                 _validate_leap_second(date_obj, raw_ptz)

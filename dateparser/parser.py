@@ -885,10 +885,7 @@ class _parser:
         tz: tzinfo | None = None,
         date_order: str | None = None,
     ) -> tuple[datetime, str | None, tuple[str, ...]]:
-        # Entry point for callers that bypass `_DateLocaleParser` (e.g. the
-        # non-Gregorian calendars), which otherwise reset this themselves
-        # between candidates; a stale value here would wrongly flag an
-        # unrelated date as needing leap-second validation.
+        # Not every caller resets this before calling in.
         _reset_leap_second_flag()
 
         tokens = list(tokenizer(datestring).tokenize())
@@ -924,8 +921,7 @@ class _parser:
         # correction for preference of day: beginning, current, end
         dateobj = po._correct_for_day(dateobj)
 
-        # Validate against the final date, after the corrections above, since
-        # not every caller of this method goes through date_parser.py.
+        # Validate against the final date, after the corrections above.
         _validate_clamped_leap_second(dateobj, tz, settings)
 
         period = po._get_period()

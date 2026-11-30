@@ -143,17 +143,9 @@ class FreshnessDateDataParser:
                 date = set_correct_day_from_settings(date, settings, date.day)
             old_date = date
             date = apply_time(date, _time)
-            # The string's own offset converts to UTC for leap-second
-            # validation as is, since it is explicit and fixed. settings.TIMEZONE,
-            # if configured, must instead be re-resolved for *date*'s own
-            # instant: `now`'s offset (baked into `date.tzinfo` above) can be
-            # stale once a relative shift moves the date across a DST change,
-            # so validate the naive wall-clock value against a freshly
-            # resolved zone rather than reusing the stale aware `date`
-            # (passing both a stale-zone-aware datetime and a freshly
-            # resolved zone of the same family makes pytz raise). The
-            # default ("local") does not convert, since that is just the
-            # host's zone.
+            # Leap-second validation uses the string's own offset as is, or
+            # `settings.TIMEZONE` re-resolved for the naive wall-clock value,
+            # or neither for the default "local".
             validate_date = date
             if ptz:
                 convert_tz = date.tzinfo
