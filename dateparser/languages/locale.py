@@ -55,6 +55,7 @@ def _is_symbol_glued_amount(token: str) -> bool:
             return True
     return False
 
+
 # Arabic and Persian text is often typed with the yeh and kaf of the other
 # language, so both the language data and the input of these languages use the
 # Arabic letters, which are also what Unicode normalization turns ئ into.
