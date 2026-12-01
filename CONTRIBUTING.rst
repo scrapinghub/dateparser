@@ -41,7 +41,7 @@ project running::
     tox -e docs
 
 
-Then open ``.tox/docs/tmp/html/index.html`` in a web browser to see your local
+Then open ``docs/_build/html/index.html`` in a web browser to see your local
 build of the documentation.
 
 .. note::
