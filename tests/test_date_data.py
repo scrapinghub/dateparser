@@ -103,7 +103,9 @@ class TestDateData:
             ("hace 2 horas", RelativeDelta(hours=-2)),
             ("in 1.5 hours", RelativeDelta(hours=1.5)),
             ("2 days ago at 5pm", RelativeDelta(days=-2)),
+            ("15 in 2 months", RelativeDelta(months=2)),
             ("1 may 1990", None),
+            ("next monday", None),
         ],
     )
     def test_relative_delta(

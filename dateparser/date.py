@@ -789,12 +789,13 @@ class DateData:
     relative_delta: RelativeDelta | None = None
     """:class:`~dateparser.RelativeDelta` that the parsed date string adds to
     the current date, e.g. ``RelativeDelta(hours=-2)`` for ``"2 hours ago"``,
-    or ``None`` if the date string is not relative.
+    or ``None`` for other date strings, e.g. ``"next monday"``.
 
     .. versionadded:: VERSION
 
-    A time of day in the date string, e.g. ``"2 days ago at 5pm"``, sets the
-    time of :attr:`date_obj` and is not part of the delta.
+    A time of day, e.g. ``"2 days ago at 5pm"``, or day of the month, e.g.
+    ``"15 in 2 months"``, is set on :attr:`date_obj` and is not part of the
+    delta.
     """
 
     part_of_day: PartOfDay | None = None
