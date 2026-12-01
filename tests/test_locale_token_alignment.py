@@ -32,7 +32,7 @@ def _align_tokens(
     locale = default_loader.get_locale("en")
     with (
         patch.object(Locale, "_break_standalone_marks", staticmethod(lambda s: s)),
-        patch.object(Locale, "_simplify", lambda self, string, settings=None: string),
+        patch.object(Locale, "_simplify", lambda self, string, **kwargs: string),
         patch.object(
             Locale, "_word_split", lambda self, string, settings: list(next(calls))
         ),
