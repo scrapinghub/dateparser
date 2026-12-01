@@ -110,7 +110,6 @@ info = {
         "èdtan"
     ],
     "minute": [
-        "m",
         "min",
         "minit"
     ],
@@ -209,6 +208,9 @@ info = {
             "sa gen (\\d++[.,]?\\d*+) an",
             "sa gen (\\d++[.,]?\\d*+) ane"
         ],
+        "\\1 decade ago": [
+            "sa gen (\\d++[.,]?\\d*+) deseni"
+        ],
         "in \\1 day": [
             "nan (\\d++[.,]?\\d*+) jou"
         ],
@@ -241,6 +243,9 @@ info = {
         "in \\1 year": [
             "nan (\\d++[.,]?\\d*+) an",
             "nan (\\d++[.,]?\\d*+) ane"
+        ],
+        "in \\1 decade": [
+            "nan (\\d++[.,]?\\d*+) deseni"
         ]
     },
     "skip": [
@@ -293,19 +298,16 @@ info = {
             "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?(minit|segond|è)": "\\1 \\2"
         },
         {
-            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?s": "\\1 segond"
+            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?s\\b": "\\1 segond"
         },
         {
-            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?m": "\\1 minit"
+            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?m\\b": "\\1 minit"
         },
         {
-            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?h": "\\1 è"
+            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?h\\b": "\\1 è"
         },
         {
             "de\\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\\b|(?:jan|fevr|mas|avril|me|jen|jiyè|out|sept|okt|nov|des))": "2 \\1"
-        },
-        {
-            "deseni": "10 ane"
         },
         {
             "inè(?:dtan)?": "1 è"

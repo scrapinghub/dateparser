@@ -217,6 +217,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("jodi a", ago={"days": 0}, period="day"),
             param("mwens ke 21s", ago={"seconds": 21}, period="day"),
             param("mwens pase 21m", ago={"minutes": 21}, period="day"),
+            param("mwens pase 2 minit", ago={"minutes": 2}, period="day"),
             param("yè", ago={"days": 1}, period="day"),
             param("avan yè", ago={"days": 2}, period="day"),
             param("sa gen yon jou", ago={"days": 1}, period="day"),
