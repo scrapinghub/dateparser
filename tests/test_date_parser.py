@@ -889,6 +889,95 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            # Repeated DST hour (2020-11-01 01:30 in America/Los_Angeles, UTC-7 -> UTC-8)
+            param(
+                "America/Los_Angeles",
+                "0:30am",
+                "past",
+                datetime(2020, 11, 1, 12, 0),
+                datetime(2020, 11, 1, 0, 30),
+            ),
+            param(
+                "America/Los_Angeles",
+                "1:30am",
+                "past",
+                datetime(2020, 11, 1, 12, 0),
+                datetime(2020, 11, 1, 1, 30),
+            ),
+            param(
+                "America/Los_Angeles",
+                "2:30am",
+                "past",
+                datetime(2020, 11, 1, 12, 0),
+                datetime(2020, 11, 1, 2, 30),
+            ),
+            param(
+                "America/Los_Angeles",
+                "1:30am",
+                "future",
+                datetime(2020, 11, 1, 0, 30),
+                datetime(2020, 11, 1, 1, 30),
+            ),
+            param(
+                "America/Los_Angeles",
+                "1:30am",
+                "future",
+                datetime(2020, 11, 1, 12, 0),
+                datetime(2020, 11, 2, 1, 30),
+            ),
+            # Repeated DST hour (2020-10-25 02:30 in Europe/Berlin, UTC+2 -> UTC+1)
+            param(
+                "Europe/Berlin",
+                "2:30am",
+                "past",
+                datetime(2020, 10, 25, 0, 30),
+                datetime(2020, 10, 24, 2, 30),
+            ),
+            param(
+                "Europe/Berlin",
+                "2:30am",
+                "past",
+                datetime(2020, 10, 25, 12, 0),
+                datetime(2020, 10, 25, 2, 30),
+            ),
+            param(
+                "Europe/Berlin",
+                "2:30am",
+                "future",
+                datetime(2020, 10, 25, 0, 30),
+                datetime(2020, 10, 25, 2, 30),
+            ),
+            param(
+                "Europe/Berlin",
+                "2:30am",
+                "future",
+                datetime(2020, 10, 25, 3, 30),
+                datetime(2020, 10, 26, 2, 30),
+            ),
+        ]
+    )
+    def test_time_only_during_repeated_dst_hour(
+        self,
+        tz_name: str,
+        date_string: str,
+        prefer_dates_from: str,
+        relative_base: datetime,
+        expected: datetime,
+    ) -> None:
+        tz = pytz.timezone(tz_name)
+        self.given_parser(
+            settings={
+                "TIMEZONE": tz_name,
+                "PREFER_DATES_FROM": prefer_dates_from,
+                "RELATIVE_BASE": tz.localize(relative_base),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
             param("29 Feb", datetime(2020, 1, 1), datetime(2020, 2, 29)),
             param("29/02", datetime(2020, 3, 30), datetime(2020, 2, 29)),
             param("29 Feb", datetime(1702, 3, 1), datetime(1704, 2, 29)),

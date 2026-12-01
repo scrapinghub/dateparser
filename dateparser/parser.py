@@ -813,7 +813,16 @@ class _parser:
                     tz = tz or get_timezone_from_tz_string(self.settings.TIMEZONE)
                     # `dateobj` may have been localized above when `self.now` is
                     # offset-aware; `utcoffset()` requires a naive datetime.
-                    tz_offset = tz.utcoffset(dateobj.replace(tzinfo=None)) or tz_offset
+                    naive_dateobj = dateobj.replace(tzinfo=None)
+                    try:
+                        tz_offset = tz.utcoffset(naive_dateobj) or tz_offset
+                    except pytz.AmbiguousTimeError:
+                        # Fall back to standard time (is_dst=False), matching
+                        # localize_timezone()'s default tz.localize(dt) behavior.
+                        if isinstance(tz, pytz.tzinfo.DstTzInfo):
+                            tz_offset = (
+                                tz.utcoffset(naive_dateobj, is_dst=False) or tz_offset
+                            )
                 except (pytz.UnknownTimeZoneError, pytz.NonExistentTimeError):
                     pass
 
