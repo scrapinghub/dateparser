@@ -447,14 +447,23 @@ class _parser:
 
             if self.time is None:
                 # A 4-digit number after a full date is a 24-hour time, e.g.
-                # 1313 in “Jul 20, 2019, 1313”, unless the number could be a
-                # year, e.g. “Mar 5 06 2009” or “Sep 25, 2026 2014 Kubota”.
+                # 1313 in “Jul 20, 2019, 1313”, unless it could be a year:
+                # 19xx and 20xx always, e.g. “Sep 25, 2026 2014 Kubota”, and
+                # anything not starting with 0 after a 2-digit year, e.g.
+                # “June 16-18, 1815”.
                 hhmm = f"{token[:2]}:{token[2:]}"
                 if (
-                    None not in (self.year, self.month, self.day)
+                    self._token_year
+                    and None not in (self.month, self.day)
                     and len(token) == 4
                     and token.isdigit()
-                    and token[:2] not in ("19", "20")
+                    and (
+                        token[0] == "0"
+                        or (
+                            len(self._token_year[0]) == 4
+                            and token[:2] not in ("19", "20")
+                        )
+                    )
                     and HOUR_MINUTE_REGEX.match(hhmm)
                 ):
                     self._token_time = token

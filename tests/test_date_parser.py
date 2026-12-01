@@ -266,6 +266,7 @@ class TestDateParser(BaseTestCase):
             param("Jul 20, 2019, 1313", datetime(2019, 7, 20, 13, 13)),
             param("2019-07-20 0800", datetime(2019, 7, 20, 8, 0)),
             param("6/4/25 0730", datetime(2025, 6, 4, 7, 30)),
+            param("June 16-18, 1815", datetime(1815, 6, 16, 0, 0)),
             param("03/06/2010a", datetime(2010, 6, 3, 0, 0)),
             param("01.02.2011, godz. 08:39", datetime(2011, 2, 1, 8, 39)),
             param("22/09/2010 alle ore 14:31", datetime(2010, 9, 22, 14, 31)),
