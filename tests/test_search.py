@@ -10,7 +10,7 @@ from parameterized import param, parameterized
 
 from dateparser.conf import Settings, apply_settings
 from dateparser.date import DateDataParser
-from dateparser.search import search_dates
+from dateparser.search import search_dates, search_first_date
 from dateparser.search.search import DateSearchWithDetection
 from dateparser.timezone_parser import StaticTzInfo
 from dateparser_data.settings import default_parsers
@@ -918,6 +918,43 @@ class TestTranslateSearch(BaseTestCase):
             shortname, string, settings=settings
         )
         self.assertEqual([date[:2] for date in result], expected)
+
+    def test_no_relative_base_leak_across_split_candidates(self) -> None:
+        """The first date of a text must not inherit RELATIVE_BASE left over
+        from a different, unrelated candidate split explored earlier for the
+        same substring.
+        """
+        text = "March 3, 2001, April 9 2001, May 10, June, 14 2002, July 2"
+
+        result = search_dates(text, languages=["en"])
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(today.year, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 3, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 3, 0, 0)),
+                ("May 10", datetime.datetime(2001, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2001, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 14, 0, 0)),
+            ],
+        )
+
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+        )
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(2000, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 1, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 1, 0, 0)),
+                ("May 10", datetime.datetime(2000, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2000, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 1, 0, 0)),
+            ],
+        )
 
     @parameterized.expand(
         [
@@ -2287,6 +2324,37 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(text="Do you have a car", strategy="split"),
+            param(text="bar", strategy="split"),
+            param(text="are", strategy="ngram"),
+            param(text="car", strategy="ngram"),
+            param(text="Mai", strategy="split"),
+            param(text="lun", strategy="ngram"),
+        ]
+    )
+    def test_search_dates_ignores_short_words_of_a_detected_language(
+        self, text: str, strategy: str
+    ) -> None:
+        self.assertIsNone(search_dates(text, strategy=strategy))
+
+    @parameterized.expand(
+        [
+            param(text="See you Mon", languages=None, expected="Mon"),
+            param(text="Nos vemos el lun", languages=["es"], expected="lun"),
+            param(text="hoy", languages=None, expected="hoy"),
+            param(text="Ouvert le lun", languages=None, expected="le lun"),
+            param(text="Wir sehen uns im Mai", languages=None, expected="im Mai"),
+        ]
+    )
+    def test_search_dates_finds_short_words(
+        self, text: str, languages: list[str] | None, expected: str
+    ) -> None:
+        result = search_dates(text, languages=languages)
+        assert result is not None
+        self.assertEqual([date[0] for date in result], [expected])
+
+    @parameterized.expand(
+        [
             param(text, strategy, period)
             for strategy in ("split", "ngram")
             for text, period in (
@@ -3392,3 +3460,78 @@ class TestNgramSearch(BaseTestCase):
     def test_unknown_strategy_raises_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "strategy must be"):
             search_dates("4 October 1957", languages=["en"], strategy="unknown")
+
+
+class TestSearchFirstDate(BaseTestCase):
+    @parameterized.expand(
+        [
+            param(
+                text, languages, settings, strategy, add_detected_language, add_period
+            )
+            for text, languages, settings in [
+                (
+                    "Launched on 4 October 1957, it fell on 4 January 1958.",
+                    ["en"],
+                    None,
+                ),
+                (
+                    "19 марта 2001 был хороший день. 20 марта тоже был хороший день.",
+                    ["en", "ru"],
+                    None,
+                ),
+                (
+                    "Em outubro de 1936, Alemanha e Itália formaram o Eixo Roma-Berlim.",
+                    None,
+                    {"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+                ),
+                (
+                    "Messages from the past month",
+                    ["en"],
+                    {
+                        "RETURN_TIME_SPAN": True,
+                        "RELATIVE_BASE": datetime.datetime(2025, 2, 15),
+                    },
+                ),
+                (
+                    "The case was heard yesterday and last Friday.",
+                    ["en"],
+                    {"RELATIVE_BASE": datetime.datetime(2025, 2, 15)},
+                ),
+                ("Hello world", ["en"], None),
+            ]
+            for strategy in ("split", "ngram")
+            for add_detected_language in (False, True)
+            for add_period in (False, True)
+        ]
+    )
+    def test_matches_first_search_dates_result(
+        self,
+        text: str,
+        languages: list[str],
+        settings: dict[str, Any] | None,
+        strategy: str,
+        add_detected_language: bool,
+        add_period: bool,
+    ) -> None:
+        kwargs: dict[str, Any] = {
+            "languages": languages,
+            "settings": settings,
+            "strategy": strategy,
+            "add_detected_language": add_detected_language,
+            "add_period": add_period,
+        }
+        expected = search_dates(text, **kwargs)
+        self.assertEqual(
+            search_first_date(text, **kwargs), expected[0] if expected else None
+        )
+
+    def test_date_formats(self) -> None:
+        text = "Launched on 04/10/1957, it fell on 04/01/1958."
+        kwargs: dict[str, Any] = {
+            "languages": ["en"],
+            "strategy": "ngram",
+            "date_formats": ["%d/%m/%Y"],
+        }
+        expected = search_dates(text, **kwargs)
+        assert expected is not None
+        self.assertEqual(search_first_date(text, **kwargs), expected[0])

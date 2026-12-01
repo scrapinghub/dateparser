@@ -10,6 +10,10 @@ repos:
   hooks:
     - id: zizmor
       args: [--no-progress, --fix]
+- repo: https://github.com/rhysd/actionlint
+  rev: v1.7.12
+  hooks:
+    - id: actionlint
 - repo: https://github.com/scrapy/sphinx-scrapy
   rev: 0.15.0
   hooks:
