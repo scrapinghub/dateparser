@@ -16,6 +16,7 @@ class FullTextLanguageDetector(BaseLanguageDetector):
         self.languages = languages[:]
         self.language_unique_chars: list[set[str]] = []
         self.language_chars: list[set[str]] = []
+        self._letter_hints: set[str] = set()
 
     def get_unique_characters(self, settings: Settings) -> None:
         settings = settings.replace(NORMALIZE=False)
@@ -66,11 +67,20 @@ class FullTextLanguageDetector(BaseLanguageDetector):
                 if language.shortname.split("-")[0] not in {"zh", "yue"}
             ] or self.languages
         self.get_unique_characters(settings=settings)
+        lowered = date_string.lower()
         for i in range(len(self.languages)):
-            for char in self.language_unique_chars[i]:
-                if char.lower() in date_string.lower():
-                    self.languages = [self.languages[i]]
-                    return
+            present = [
+                char
+                for char in self.language_unique_chars[i]
+                if char.lower() in lowered
+            ]
+            # An ASCII letter only one language has, e.g. the "w" of a name,
+            # only breaks ties in the word count of _best_language().
+            if not all(char.isascii() for char in present):
+                self.languages = [self.languages[i]]
+                return
+            if present:
+                self._letter_hints.add(self.languages[i].shortname)
         indices_to_pop = [
             i
             for i in range(len(self.languages))
@@ -109,7 +119,14 @@ class FullTextLanguageDetector(BaseLanguageDetector):
                         )
                     )
                     applicable_languages.append(
-                        (language.shortname, (*num_words, *native_num_words))
+                        (
+                            language.shortname,
+                            (
+                                *num_words,
+                                *native_num_words,
+                                language.shortname in self._letter_hints,
+                            ),
+                        )
                     )
                     break
         if not applicable_languages:

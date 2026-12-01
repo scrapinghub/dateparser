@@ -34,6 +34,7 @@ _MONTH_KEYS = KNOWN_WORD_TOKENS[
 ]
 
 NUMERAL_PATTERN = re.compile(r"(\d+)", re.U)
+_NUMBER_TOKEN = re.compile(r"[\d.,]+")
 _MAX_TRANSLATIONS = 16
 
 # Arabic and Persian text is often typed with the yeh and kaf of the other
@@ -461,6 +462,30 @@ class Locale:
             relative_dictionary[compiled_pattern] = key
         return relative_dictionary
 
+    def _translate_search_word(
+        self,
+        tokens: list[str],
+        index: int,
+        dictionary: Dictionary,
+        word_meanings: list[tuple[re.Pattern[str], str]],
+    ) -> str | None:
+        # A word that relative-type-regex gives a meaning of its own, e.g.
+        # Indonesian "minggu" as Sunday, has that meaning unless a number
+        # comes before it, e.g. "2 minggu" ("2 weeks").
+        word = tokens[index]
+        if word_meanings:
+            before = index - 1
+            while before >= 0 and tokens[before].isspace():
+                before -= 1
+            if before < 0 or not tokens[before].isdigit():
+                stripped = word.strip(PUNCTUATION)
+                for pattern, meaning in word_meanings:
+                    if pattern.match(stripped):
+                        start = len(word) - len(word.lstrip(PUNCTUATION))
+                        end = len(word.rstrip(PUNCTUATION))
+                        return word[:start] + meaning + word[end:]
+        return self._translate_token(word, dictionary)
+
     def translate_search(  # noqa: PLR0912, PLR0915
         self, search_string: str, settings: "Settings | None" = None
     ) -> tuple[list[str], list[str]]:
@@ -468,6 +493,13 @@ class Locale:
         word_joint_unsupported_languages = ["zh", "ja"]
         sentences = self._sentence_split(search_string, settings=settings)
         dictionary = self._get_dictionary(settings=settings)
+        word_meanings = [
+            (pattern, meaning)
+            for pattern, meaning in self._get_relative_translations(
+                settings=settings
+            ).items()
+            if "\\" not in meaning
+        ]
         translated: list[Any] = []
         original: list[Any] = []
         for sentence in sentences:
@@ -567,12 +599,35 @@ class Locale:
                         )
                     )
                     skip_next_token = True
-                elif word in dictionary and word not in dashes:
-                    translated_chunk.append(dictionary[word])
+                elif (
+                    word in dictionary or word.strip(PUNCTUATION) in dictionary
+                ) and word not in dashes:
+                    translated_chunk.append(
+                        self._translate_search_word(
+                            simplified_tokens, i, dictionary, word_meanings
+                        )
+                    )
                     original_chunk.append(original_tokens[i])
-                elif word.strip(PUNCTUATION) in dictionary and word not in dashes:
-                    translated_chunk.append(self._translate_token(word, dictionary))
-                    original_chunk.append(original_tokens[i])
+                elif word.rstrip(PUNCTUATION).endswith("%"):
+                    # The number before a percent sign is a percentage, e.g.
+                    # "21%", "5,8 %", or "5.8%" where languages without word
+                    # spacing see 5.8.
+                    end = len(translated_chunk)
+                    while end and (translated_chunk[end - 1] or "").isspace():
+                        end -= 1
+                    start = end
+                    while start and _NUMBER_TOKEN.fullmatch(
+                        translated_chunk[start - 1] or ""
+                    ):
+                        start -= 1
+                    if start < end:
+                        del translated_chunk[start:]
+                        del original_chunk[start:]
+                    if translated_chunk:
+                        translated.append(translated_chunk)
+                        translated_chunk = []
+                        original.append(original_chunk)
+                        original_chunk = []
                 elif self._token_with_digits_is_ok(word) or (
                     translated_chunk and word_is_tz(original_tokens[i])
                 ):
@@ -618,8 +673,12 @@ class Locale:
                 ]
                 # The full-width colon of a label, e.g. "日期：2020年12月28日",
                 # sticks to the date that follows it.
-                if tokens[0] == ":" and tokens[1:2] and tokens[1][:1].isdigit():
-                    tokens = tokens[1:]
+                if tokens[0] == ":":
+                    start = 1
+                    while start < len(tokens) and tokens[start].isspace():
+                        start += 1
+                    if tokens[start : start + 1] and tokens[start][:1].isdigit():
+                        tokens = tokens[start:]
             translated[i] = self._join_chunk(tokens, settings=settings)
             original[i] = self._join_chunk(
                 list(filter(bool, original[i])), settings=settings
@@ -705,9 +764,11 @@ class Locale:
                 5: r"[\r\n]+",  # Thai
                 6: r"(?<![؟!\.…])[\r\n؟!\.…]+(?:\s|$)+",
             }  # Arabic and Farsi
-            # Full stops of fractional seconds and of dates like 13.07.2016.
+            # Full stops of fractional seconds, of dates like 13.07.2016 and of
+            # times like 01.44 PM.
             abbreviation_string += (
-                r"(?!(?<=:\d\d)\.\d|(?<=\d)\.\d+\.\d|(?<=\d\.\d+)\.\d)"
+                r"(?!(?<=:\d\d)\.\d|(?<=\d)\.\d+\.\d|(?<=\d\.\d+)\.\d"
+                r"|(?<=\b\d{1,2})\.\d\d[^\S\r\n]*(?i:[ap]\.?m)\b)"
             )
             split_reg = (
                 abbreviation_string
