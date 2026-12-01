@@ -883,6 +883,30 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            # America/Los_Angeles repeats 1:00-2:00 on 2021-11-07.
+            param("past", datetime(2021, 11, 7, 12), datetime(2021, 11, 7, 1, 30)),
+            param("future", datetime(2021, 11, 7, 12), datetime(2021, 11, 8, 1, 30)),
+            param("past", datetime(2021, 11, 7, 1, 10), datetime(2021, 11, 6, 1, 30)),
+            param("future", datetime(2021, 11, 6, 23), datetime(2021, 11, 7, 1, 30)),
+        ]
+    )
+    def test_time_only_in_repeated_dst_hour_with_timezone_aware_relative_base(
+        self, prefer_dates_from: str, relative_base: datetime, expected: datetime
+    ) -> None:
+        tz = pytz.timezone("America/Los_Angeles")
+        self.given_parser(
+            settings={
+                "TIMEZONE": "America/Los_Angeles",
+                "PREFER_DATES_FROM": prefer_dates_from,
+                "RELATIVE_BASE": tz.localize(relative_base),
+            }
+        )
+        self.when_date_is_parsed("1:30am")
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
             param("29 Feb", datetime(2020, 1, 1), datetime(2020, 2, 29)),
             param("29/02", datetime(2020, 3, 30), datetime(2020, 2, 29)),
             param("29 Feb", datetime(1702, 3, 1), datetime(1704, 2, 29)),

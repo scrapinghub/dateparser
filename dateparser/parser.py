@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
 import pytz
 import regex as re
+from pytz.tzinfo import DstTzInfo
 
 from dateparser.languages.locale import _WEEKDAY_MODIFIERS
 from dateparser.utils import (
@@ -813,7 +814,18 @@ class _parser:
                     tz = tz or get_timezone_from_tz_string(self.settings.TIMEZONE)
                     # `dateobj` may have been localized above when `self.now` is
                     # offset-aware; `utcoffset()` requires a naive datetime.
-                    tz_offset = tz.utcoffset(dateobj.replace(tzinfo=None)) or tz_offset
+                    naive_dateobj = dateobj.replace(tzinfo=None)
+                    try:
+                        tz_offset = tz.utcoffset(naive_dateobj) or tz_offset
+                    except pytz.AmbiguousTimeError:
+                        # A wall time in the repeated DST hour, which only a pytz
+                        # zone with DST raises: use its second occurrence
+                        # (standard time), as `localize()` does.
+                        if not isinstance(tz, DstTzInfo):
+                            raise
+                        tz_offset = (
+                            tz.utcoffset(naive_dateobj, is_dst=False) or tz_offset
+                        )
                 except (pytz.UnknownTimeZoneError, pytz.NonExistentTimeError):
                     pass
 
