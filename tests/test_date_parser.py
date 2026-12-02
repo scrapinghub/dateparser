@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import wraps
 from typing import Any
 from unittest.mock import Mock, patch
@@ -1131,9 +1131,7 @@ class TestDateParser(BaseTestCase):
     @parameterized.expand(
         [
             param({}, datetime(2021, 4, 29, 6, tzinfo=timezone(timedelta(hours=2)))),
-            param(
-                {"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=timezone.utc)
-            ),
+            param({"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=UTC)),
             param({"RETURN_AS_TIMEZONE_AWARE": False}, datetime(2021, 4, 29, 6)),
         ]
     )
@@ -1868,7 +1866,7 @@ class TestDateParser(BaseTestCase):
         class UtilsDateTime(datetime):
             @classmethod
             def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
-                return datetime(2023, 11, 7, 2, 15, tzinfo=timezone.utc).astimezone(tz)
+                return datetime(2023, 11, 7, 2, 15, tzinfo=UTC).astimezone(tz)
 
         with patch("dateparser.utils.datetime", UtilsDateTime):
             result = parse(
@@ -2508,7 +2506,7 @@ class TestDateParser(BaseTestCase):
             date_formats=["%m/%d/%y"],
             settings={
                 "PREFER_DATES_FROM": "past",
-                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=timezone.utc),
+                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=UTC),
             },
         )
         self.assertIsNotNone(result)

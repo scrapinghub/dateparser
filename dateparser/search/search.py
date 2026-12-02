@@ -1,7 +1,6 @@
 from collections.abc import Callable, Iterable, Sequence
 from collections.abc import Set as AbstractSet
-from datetime import datetime
-from datetime import timezone as dt_timezone
+from datetime import UTC, datetime
 from itertools import chain, islice
 from typing import Any, TypedDict
 
@@ -250,7 +249,7 @@ def _time_span_base_date(settings: Settings) -> datetime:
         return base_date
     if local:
         return datetime.now(_get_localzone())
-    return apply_timezone(datetime.now(dt_timezone.utc), settings.TIMEZONE)
+    return apply_timezone(datetime.now(UTC), settings.TIMEZONE)
 
 
 def _apply_output_timezone(date_obj: datetime, settings: Settings) -> datetime:
