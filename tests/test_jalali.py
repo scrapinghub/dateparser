@@ -177,6 +177,28 @@ class TestJalaliParser(BaseTestCase):
         self.when_date_is_given(persian)
         self.then_numeral_parsed_is(numeral)
 
+    # Pins the current behaviour of the time separator conversion, quirks included.
+    @parameterized.expand(
+        [
+            param(source="12 و 30", expected="12:30"),
+            param(source="12  و  30", expected="12:30"),
+            param(source="12\tو\n30", expected="12:30"),
+            param(source="12\u00a0و\u00a030", expected="12:30"),
+            param(source="12   و   30   و   45", expected="12:30:45"),
+            param(source="a و b و c", expected="a:b:c"),
+            param(source=" و ", expected=":"),
+            param(source="12 و و 30", expected="12:و 30"),
+            param(source="  و  و  ", expected=":و  "),
+            param(source="12 و 30 و", expected="12:30 و"),
+            param(source="12 و", expected="12 و"),
+            param(source="و 30", expected="و 30"),
+            param(source="xوy", expected="xوy"),
+            param(source="   ", expected="   "),
+        ]
+    )
+    def test_replace_time_separator(self, source: str, expected: str) -> None:
+        self.assertEqual(jalali_parser._replace_time(source), expected)
+
 
 class TestJalaliCalendar(BaseTestCase):
     def setUp(self) -> None:
@@ -271,4 +293,22 @@ class TestJalaliCalendar(BaseTestCase):
 
     def test_get_date_invalid(self) -> None:
         self.when_date_is_given("foo")
+        self.assertIsNone(self.result)
+
+    @parameterized.expand(
+        [
+            param(date_string=""),
+            param(date_string=" "),
+            param(date_string="   "),
+            param(date_string="\t\n"),
+            # Words that the calendar replaces by nothing, so no tokens are left.
+            param(date_string="ساعت"),
+            param(date_string="م"),
+            # Not dates, and not replaced: the calendar keeps them as tokens.
+            param(date_string="\u0640"),
+            param(date_string="!!!"),
+        ]
+    )
+    def test_text_without_a_date_is_none(self, date_string: str) -> None:
+        self.when_date_is_given(date_string)
         self.assertIsNone(self.result)

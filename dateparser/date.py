@@ -16,7 +16,7 @@ from dateparser._parts_of_day import PartOfDay, _replace_part_of_day
 from dateparser.conf import Settings, apply_settings, check_settings
 from dateparser.custom_language_detection.language_mapping import map_languages
 from dateparser.date_parser import date_parser
-from dateparser.freshness_date_parser import freshness_date_parser
+from dateparser.freshness_date_parser import RelativeDelta, freshness_date_parser
 from dateparser.languages.loader import LocaleDataLoader
 from dateparser.languages.locale import _MAX_TRANSLATIONS, _VARIANT_LETTERS
 from dateparser.parser import _parse_absolute, _parse_nospaces, _StrictDateOrderError
@@ -117,6 +117,10 @@ RE_SANITIZE_CROATIAN = re.compile(
 RE_SANITIZE_PERIOD = re.compile(r"(?<=[^0-9\s])\.", flags=re.U)
 RE_SANITIZE_DECIMAL_COMMA = re.compile(
     r"(?<=\d:\d{2}:\d{2}),(?=(\d{3,})(\s*[ap]\.?m\b)?)", flags=re.I
+)
+RE_SANITIZE_ISO_HOUR = re.compile(
+    r"^([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]))"
+    r"(?=Z?$|[+-][0-9]{2}:?[0-9]{2}$)"
 )
 RE_SANITIZE_ON = re.compile(r"^.*?on:\s+(.*)")
 RE_SANITIZE_APOSTROPHE = re.compile("|".join(APOSTROPHE_LOOK_ALIKE_CHARS))
@@ -247,6 +251,8 @@ def sanitize_date(date_string: str) -> str:
         r"\1.\2.\3 ", date_string
     )  # extra '.' and 'u' interferes with parsing relative fractional dates
     date_string = sanitize_spaces(date_string)
+    # Expand the hour-only format emitted by GNU date --iso-8601=hours.
+    date_string = RE_SANITIZE_ISO_HOUR.sub(r"\1:00", date_string)
     date_string = RE_SANITIZE_PERIOD.sub("", date_string)
     date_string = _RE_ROMAN_YEAR.sub(_roman_year_to_digits, date_string)
     four_digits = _RE_FOUR_DIGITS.search(date_string)
@@ -307,6 +313,15 @@ def get_date_from_timestamp(
         match = RE_SEARCH_TIMESTAMP.search(date_string)
 
     if match:
+        try:
+            seconds = int(match.group(1))
+            millis = int(match.group(2) or 0)
+            micros = millis * 1000 + int(match.group(3) or 0)
+        except ValueError:
+            # A digit that the regular expression matches but int() does not
+            # know, e.g. one added to Unicode after this Python version.
+            return None
+
         if (
             settings is None
             or settings.TIMEZONE is None
@@ -319,9 +334,6 @@ def get_date_from_timestamp(
             # Otherwise, use the timezone given in settings
             timezone = get_timezone_from_tz_string(settings.TIMEZONE)
 
-        seconds = int(match.group(1))
-        millis = int(match.group(2) or 0)
-        micros = millis * 1000 + int(match.group(3) or 0)
         if negative:
             seconds, micros = divmod(seconds * 1000000 - micros, 1000000)
         date_obj = datetime.fromtimestamp(seconds, timezone).replace(
@@ -375,31 +387,49 @@ def parse_with_formats(
     """
     period = "day"
     for date_format in date_formats:
+        now = settings.RELATIVE_BASE or _now(settings)
         try:
-            date_obj = patched_strptime(date_string, date_format)
+            date_obj = patched_strptime(
+                date_string, date_format, reference_year=now.year
+            )
         except ValueError:
             continue
         else:
             _missing = _get_missing_parts(date_format)
+            if "year" in _missing:
+                try:
+                    date_obj = date_obj.replace(year=now.year)
+                except ValueError:
+                    continue
+
             missing_month = "month" in _missing
             missing_day = "day" in _missing
             if missing_month and missing_day:
                 period = "year"
-                date_obj = set_correct_month_from_settings(date_obj, settings)
-                date_obj = set_correct_day_from_settings(date_obj, settings)
+                date_obj = set_correct_month_from_settings(
+                    date_obj, settings, current_month=now.month
+                )
+                date_obj = set_correct_day_from_settings(
+                    date_obj, settings, current_day=now.day
+                )
 
             elif missing_month:
                 period = "year"
-                date_obj = set_correct_month_from_settings(date_obj, settings)
+                date_obj = set_correct_month_from_settings(
+                    date_obj, settings, current_month=now.month
+                )
 
             elif missing_day:
                 period = "month"
-                date_obj = set_correct_day_from_settings(date_obj, settings)
+                date_obj = set_correct_day_from_settings(
+                    date_obj, settings, current_day=now.day
+                )
 
-            now = settings.RELATIVE_BASE or _now(settings)
-            if "year" in _missing:
-                date_obj = date_obj.replace(year=now.year)
-            elif "%y" in date_format and "%Y" not in date_format:
+            if (
+                "year" not in _missing
+                and "%y" in date_format
+                and "%Y" not in date_format
+            ):
                 date_obj = _apply_century_preference(
                     date_obj, now, settings.PREFER_DATES_FROM
                 )
@@ -468,6 +498,23 @@ def _get_name_translations(
     return pattern, dict(translations)
 
 
+def _english_names(translations: dict[str, list[str]], match: str) -> list[str]:
+    """Return the English names that the name *match* found by the pattern of
+    :func:`_get_name_translations` can stand for."""
+    names = translations.get(match.lower())
+    if names is None:
+        # The pattern ignores case the way the regex module does, which also
+        # equates letters that str.lower() keeps apart, such as "ſ" and "s", or
+        # "I" and the Turkish "ı". Look for the names that it matched.
+        names = []
+        for name, english_names in translations.items():
+            if re.fullmatch(re.escape(name), match, flags=re.IGNORECASE):
+                names.extend(
+                    english for english in english_names if english not in names
+                )
+    return names
+
+
 def _translate_names(
     date_string: str, date_format: str, locale: "Locale"
 ) -> Iterator[str]:
@@ -491,10 +538,11 @@ def _translate_names(
     # A name can stand for several English names, e.g. "mar" is both "martes"
     # and "marzo" in Spanish, so combinations are yielded, but only the first
     # few, since their number doubles with each such name.
-    for combination in itertools.islice(
-        itertools.product(*(translations[match.lower()] for match in matches)),
-        _MAX_TRANSLATIONS,
-    ):
+    english_names = {
+        match: _english_names(translations, match) for match in dict.fromkeys(matches)
+    }
+    options = [english_names[match] for match in matches]
+    for combination in itertools.islice(itertools.product(*options), _MAX_TRANSLATIONS):
         yield "".join(
             part + name for part, name in zip(parts, (*combination, ""), strict=True)
         )
@@ -738,6 +786,18 @@ class DateData:
     It can be accessed with square brackets like a dict object.
     """
 
+    relative_delta: RelativeDelta | None = None
+    """:class:`~dateparser.RelativeDelta` that the parsed date string adds to
+    the current date, e.g. ``RelativeDelta(hours=-2)`` for ``"2 hours ago"``,
+    or ``None`` for other date strings, e.g. ``"next monday"``.
+
+    .. versionadded:: VERSION
+
+    A time of day, e.g. ``"2 days ago at 5pm"``, or day of the month, e.g.
+    ``"15 in 2 months"``, is set on :attr:`date_obj` and is not part of the
+    delta.
+    """
+
     part_of_day: PartOfDay | None = None
     """:class:`~dateparser.PartOfDay` that the date string refers to, e.g.
     :attr:`~dateparser.PartOfDay.NIGHT` for ``"tonight"``, or ``None``.
@@ -783,6 +843,11 @@ class DateData:
         )
 
         return f"{self.__class__.__name__}({properties_text})"
+
+
+_DateTuple = collections.namedtuple(  # type: ignore[name-match]  # noqa: PYI024
+    "DateData", ("date_obj", "period", "locale")
+)
 
 
 class DateDataParser:
@@ -1120,10 +1185,7 @@ class DateDataParser:
 
     def get_date_tuple(self, *args: Any, **kwargs: Any) -> tuple[Any, ...]:
         date_data = self.get_date_data(*args, **kwargs)
-        fields = {k: v for k, v in date_data.__dict__.items() if k != "parts"}
-        date_tuple = collections.namedtuple("DateData", fields)  # type: ignore[misc]  # noqa: PYI024
-        result: tuple[Any, ...] = date_tuple(**fields)
-        return result
+        return _DateTuple(date_data.date_obj, date_data.period, date_data.locale)
 
     def _get_applicable_locales(
         self, date_string: str, ignore_surrounding_text: bool = False

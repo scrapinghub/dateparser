@@ -107,11 +107,38 @@ class TestHijriParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(dt_string="02-10-1004"),
+            param(dt_string="30-01-1501"),
+        ]
+    )
+    def test_out_of_range(self, dt_string: str) -> None:
+        settings.DATE_ORDER = "DMY"
+        try:
+            self.when_date_is_given(dt_string, None, None)
+            self.assertIsNone(self.result)
+        finally:
+            settings.DATE_ORDER = "MDY"
+
+    @parameterized.expand(
+        [
             param(dt_string="1 جمادى 1445"),
             param(dt_string="ربيع 1445"),
         ]
     )
     def test_incomplete_month_name(self, dt_string: str) -> None:
+        assert HijriCalendar(dt_string).get_date() is None
+
+    @parameterized.expand(
+        [
+            param(dt_string=""),
+            param(dt_string=" "),
+            param(dt_string="\t\n"),
+            # Tatweel and a diacritic are dropped, which leaves nothing.
+            param(dt_string="\u0640"),
+            param(dt_string="\u064b"),
+        ]
+    )
+    def test_text_without_a_date_is_none(self, dt_string: str) -> None:
         assert HijriCalendar(dt_string).get_date() is None
 
     def test_public_parse_returns_date_and_period(self) -> None:

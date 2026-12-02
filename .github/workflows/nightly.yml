@@ -15,13 +15,17 @@ on:
   # triggers at all.
   workflow_dispatch:
 
-# The called matrix only checks out and tests; the report job below asks for
-# the one extra scope it needs.
+# The build and report jobs below ask for the extra scopes they each need:
+# id-token to let main.yml authenticate to Codecov over OIDC, and issues to
+# file a tracking issue on failure.
 permissions:
   contents: read
 
 jobs:
   build:
+    permissions:
+      contents: read
+      id-token: write  # passed down for OIDC authentication with Codecov
     uses: ./.github/workflows/main.yml
 
   report:

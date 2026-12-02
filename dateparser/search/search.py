@@ -1,6 +1,6 @@
 from collections.abc import Callable, Iterable, Sequence
 from collections.abc import Set as AbstractSet
-from datetime import datetime
+from datetime import UTC, datetime
 from itertools import chain, islice
 from typing import Any, TypedDict
 
@@ -14,6 +14,7 @@ from dateparser.languages.loader import LocaleDataLoader
 from dateparser.languages.locale import _WEEKDAY_MODIFIERS, PUNCTUATION, Locale
 from dateparser.search.ngram_search import _DateResult, _NgramDateSearch
 from dateparser.search.text_detection import FullTextLanguageDetector
+from dateparser.utils import _get_localzone, _now, apply_timezone, localize_timezone
 from dateparser.utils.time_spans import detect_time_span, generate_time_span
 
 RELATIVE_REG = re.compile("(ago|in|from now|tomorrow|today|yesterday)")
@@ -31,6 +32,11 @@ TRANSLATED_RELATIVE_REG = re.compile(
 _NON_MERIDIEM_AM_REG = re.compile(
     r"(?<!\b(?:0?[1-9]|1[0-2])(?:[:.][0-5]\d)?\s*)\bam\b|\bam(?=\d)"
 )
+
+# A lone word this short that translates into a bare weekday, month or unit
+# name is too weak a signal to trust the language detected from it, e.g.
+# "car" is an abbreviation of Wednesday in Turkish.
+_AMBIGUOUS_ABBREVIATION_REG = re.compile(r"[a-zA-Z]{1,3}")
 
 
 # A quantity of time ending a translated chunk, e.g. "50 year in" from "50
@@ -57,10 +63,21 @@ _MAX_CONTEXT_WORDS = 3
 """Skipped words before a word, e.g. "a las" before "13h", that
 :meth:`_ExactLanguageSearch.split_around_skipped_words` translates it with."""
 
+_MAX_QUANTITY_SPLITS = 8
+"""Quantities, e.g. "fifty years after" in "Sep 15, 2026 10:50 AM fifty years
+after fifty years after", that :meth:`_ExactLanguageSearch.parse_found_objects`
+splits off the end of a chunk, one after the other, before it treats what is
+left like any other chunk that does not parse."""
+
 _MAX_EXPRESSION_CUTS = 50
 """Positions, closest to the end of a chunk opposite to a numeric date first,
 at which :meth:`_ExactLanguageSearch.split_off_numeric_date` tries to split a
 relative expression, e.g. "后天", off the chunk."""
+
+_MAX_QUANTITY_WORDS = 16
+"""Words, not counting the skipped ones at the end of a chunk, among which
+:meth:`_ExactLanguageSearch.split_off_trailing_quantity` looks for the words a
+quantity is written with, e.g. "in just about twenty five years from now"."""
 
 
 def _is_weekday_modifier(word: str) -> bool:
@@ -212,6 +229,44 @@ def date_is_relative(translation: str) -> bool:
     return re.search(RELATIVE_REG, translation) is not None
 
 
+def _time_span_base_date(settings: Settings) -> datetime:
+    """Return the base date of a time span.
+
+    Unless TO_TIMEZONE or RETURN_AS_TIMEZONE_AWARE=True needs an aware date,
+    it is RELATIVE_BASE or the current time in TIMEZONE, as given. Otherwise
+    it is made aware the way FreshnessDateParser makes the base date of a
+    relative date such as "1 day ago".
+    """
+    if not (settings.TO_TIMEZONE or settings.RETURN_AS_TIMEZONE_AWARE is True):
+        return settings.RELATIVE_BASE or _now(settings)
+    local = "local" in settings.TIMEZONE.lower()
+    if settings.RELATIVE_BASE:
+        base_date = settings.RELATIVE_BASE
+        if not local:
+            base_date = localize_timezone(base_date, settings.TIMEZONE)
+        if not base_date.tzinfo:
+            base_date = base_date.replace(tzinfo=_get_localzone())
+        return base_date
+    if local:
+        return datetime.now(_get_localzone())
+    return apply_timezone(datetime.now(UTC), settings.TIMEZONE)
+
+
+def _apply_output_timezone(date_obj: datetime, settings: Settings) -> datetime:
+    """Apply TO_TIMEZONE and RETURN_AS_TIMEZONE_AWARE to a time span date, as
+    FreshnessDateParser applies them to a relative date found in text without
+    a time zone. One difference: with the default RETURN_AS_TIMEZONE_AWARE,
+    a span from an aware RELATIVE_BASE stays aware, as it was before these
+    settings applied to spans."""
+    if settings.TO_TIMEZONE:
+        date_obj = apply_timezone(date_obj, settings.TO_TIMEZONE)
+    aware = settings.RETURN_AS_TIMEZONE_AWARE
+    aware_base = bool(settings.RELATIVE_BASE and settings.RELATIVE_BASE.tzinfo)
+    if not aware or (aware == "default" and not aware_base):
+        date_obj = date_obj.replace(tzinfo=None)
+    return date_obj
+
+
 def _add_time_span_results(
     results: list[_DateResult], text: str, settings: Settings
 ) -> list[_DateResult]:
@@ -219,13 +274,19 @@ def _add_time_span_results(
     if getattr(settings, "RETURN_TIME_SPAN", False):
         span_info = detect_time_span(text)
         if span_info:
-            base_date = getattr(settings, "RELATIVE_BASE", None) or datetime.now()
             try:
                 start_date, end_date = generate_time_span(
-                    span_info, base_date, settings
+                    span_info, _time_span_base_date(settings), settings
                 )
-            except OverflowError:
-                # The quantity is too large for the span to be a date.
+                start_date = _apply_output_timezone(start_date, settings)
+                end_date = _apply_output_timezone(end_date, settings)
+            except (OverflowError, ValueError):
+                # The quantity is too large for the span to be a date: an
+                # end before the year 1 or after 9999 raises ValueError, and
+                # a time zone change past those years raises OverflowError.
+                # A local time zone that cannot be determined raises
+                # ValueError too (after a FutureWarning), and the span is not
+                # returned, as a relative date is not.
                 return results
             matched_text = span_info["matched_text"]
             results.append((matched_text + " (start)", start_date, "day"))
@@ -502,7 +563,17 @@ class _ExactLanguageSearch:
             return language.translate_search(" ".join(words), settings=settings)[0]
 
         words = original.split()
-        for size in range(2, len(words)):
+        # Skipped words at the end of the chunk, e.g. "and", stay with the
+        # quantity however many there are, so its words are looked for before
+        # them, and it is not made of skipped words alone.
+        skipped = 0
+        while skipped < len(words) and not language.translate(
+            words[-1 - skipped], settings=settings
+        ):
+            skipped += 1
+        for size in range(
+            2 + skipped, min(len(words), skipped + _MAX_QUANTITY_WORDS + 1)
+        ):
             expression = words[-size:]
             if any(char.isdigit() for char in expression[0]):
                 break
@@ -674,20 +745,37 @@ class _ExactLanguageSearch:
         settings: Settings,
         language: Locale,
         relative_base: datetime | None = None,
+        quantity_splits_left: int = _MAX_QUANTITY_SPLITS,
+        limit: int | None = None,
     ) -> tuple[list[tuple[DateData, bool]], list[str]]:
         """Parse the chunks found in a text, and return the dates found in them
         with the text of each.
 
         *relative_base* is the date that the first of them is relative to, if
         any, e.g. one found before them.
+
+        *quantity_splits_left* is how many more quantities this call and the
+        calls nested in it may split off the end of a chunk, along any chain
+        of nested calls.
         """
         parsed: list[tuple[DateData, bool]] = []
-        substrings = []
+        substrings: list[str] = []
         skip = {word.lower() for word in language.info.get("skip", [])}
         need_relative_base = True
         if settings.RELATIVE_BASE:
             need_relative_base = False
         for i, item in enumerate(to_parse):
+            if (
+                limit is not None
+                and len(parsed) >= limit
+                # A connector that ends the last date, e.g. "and" in
+                # "yesterday and", is trimmed only if another date follows.
+                and (
+                    len(parsed) > limit
+                    or substrings[-1].rsplit(" ", 1)[-1].lower() not in skip
+                )
+            ):
+                break
             if len(item) <= 2:
                 continue
 
@@ -704,8 +792,12 @@ class _ExactLanguageSearch:
                     substrings.append(_clean_substring(original[i], skip))
                     continue
             else:
-                quantity_split = self.split_off_trailing_quantity(
-                    item, original[i], language, settings
+                quantity_split = (
+                    self.split_off_trailing_quantity(
+                        item, original[i], language, settings
+                    )
+                    if quantity_splits_left
+                    else None
                 )
                 if quantity_split:
                     sub_parsed, sub_substrings = self.parse_found_objects(
@@ -716,6 +808,7 @@ class _ExactLanguageSearch:
                         settings,
                         language,
                         relative_base=relative_base,
+                        quantity_splits_left=quantity_splits_left - 1,
                     )
                     parsed.extend(sub_parsed)
                     relative_base = _last_relative_base(sub_parsed, relative_base)
@@ -779,6 +872,7 @@ class _ExactLanguageSearch:
                     settings,
                     language,
                     relative_base=relative_base,
+                    quantity_splits_left=quantity_splits_left,
                 )
                 parsed.extend(sub_parsed)
                 relative_base = _last_relative_base(sub_parsed, relative_base)
@@ -786,7 +880,11 @@ class _ExactLanguageSearch:
         return parsed, substrings
 
     def search_parse(
-        self, shortname: str, text: str, settings: Settings
+        self,
+        shortname: str,
+        text: str,
+        settings: Settings,
+        limit: int | None = None,
     ) -> list[_DateResult]:
         language = self.get_current_language(shortname)
         translated, original = self.search(shortname, text, settings)
@@ -809,6 +907,7 @@ class _ExactLanguageSearch:
             translated=translated,
             settings=settings,
             language=language,
+            limit=limit,
         )
 
         skip = {word.lower() for word in language.info.get("skip", [])}
@@ -847,6 +946,28 @@ class DateSearchWithDetection:
             candidates.extend(languages)
 
         return list(dict.fromkeys(candidates))
+
+    def _is_ambiguous_abbreviation(
+        self, substring: str, shortname: str, settings: Settings
+    ) -> bool:
+        if not _AMBIGUOUS_ABBREVIATION_REG.fullmatch(substring):
+            return False
+        translation = self.loader.get_locale(shortname).translate(
+            substring, settings=settings
+        )
+        if not translation.isalpha():
+            return False
+        english = self.loader.get_locale("en")
+        return english.translate(substring, settings=settings) != translation
+
+    def _drop_ambiguous_abbreviations(
+        self, dates: list[_DateResult], shortname: str, settings: Settings
+    ) -> list[_DateResult]:
+        return [
+            date
+            for date in dates
+            if not self._is_ambiguous_abbreviation(date[0], shortname, settings)
+        ]
 
     @apply_settings
     def detect_language(
@@ -972,6 +1093,7 @@ class DateSearchWithDetection:
         detect_languages_function: Callable[..., list[str]] | None = None,
         strategy: str = "split",
         date_formats: Iterable[str] | None = None,
+        limit: int | None = None,
     ) -> tuple[str | None, list[_DateResult] | None]:
         if strategy not in ("split", "ngram"):
             raise ValueError(
@@ -1002,15 +1124,27 @@ class DateSearchWithDetection:
 
         if strategy == "ngram":
             dates = self.ngram_search.search_parse(
-                candidate_languages, text, settings=settings, date_formats=date_formats
+                candidate_languages,
+                text,
+                settings=settings,
+                date_formats=date_formats,
+                limit=limit,
             )
+            if not languages:
+                dates = self._drop_ambiguous_abbreviations(
+                    dates, candidate_languages[0], settings
+                )
             _add_time_span_results(dates, text, settings)
             return language_shortname, dates
 
         for candidate_language in candidate_languages:
             dates = self.search.search_parse(
-                candidate_language, text, settings=settings
+                candidate_language, text, settings=settings, limit=limit
             )
+            if not languages:
+                dates = self._drop_ambiguous_abbreviations(
+                    dates, candidate_language, settings
+                )
             if dates:
                 return candidate_language, dates
 

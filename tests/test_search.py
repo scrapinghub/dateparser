@@ -5,11 +5,12 @@ from typing import Any
 from unittest.mock import patch
 
 import pytz
+import regex
 from parameterized import param, parameterized
 
 from dateparser.conf import Settings, apply_settings
 from dateparser.date import DateDataParser
-from dateparser.search import search_dates
+from dateparser.search import search_dates, search_first_date
 from dateparser.search.search import DateSearchWithDetection
 from dateparser.timezone_parser import StaticTzInfo
 from dateparser_data.settings import default_parsers
@@ -918,6 +919,43 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual([date[:2] for date in result], expected)
 
+    def test_no_relative_base_leak_across_split_candidates(self) -> None:
+        """The first date of a text must not inherit RELATIVE_BASE left over
+        from a different, unrelated candidate split explored earlier for the
+        same substring.
+        """
+        text = "March 3, 2001, April 9 2001, May 10, June, 14 2002, July 2"
+
+        result = search_dates(text, languages=["en"])
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(today.year, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 3, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 3, 0, 0)),
+                ("May 10", datetime.datetime(2001, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2001, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 14, 0, 0)),
+            ],
+        )
+
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+        )
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(2000, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 1, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 1, 0, 0)),
+                ("May 10", datetime.datetime(2000, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2000, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 1, 0, 0)),
+            ],
+        )
+
     @parameterized.expand(
         [
             # Arabic
@@ -1129,6 +1167,148 @@ class TestTranslateSearch(BaseTestCase):
                 settings=None,
                 expected=[("1990 am 3. März in", datetime.datetime(1990, 3, 3, 0, 0))],
             ),
+            # The period of an abbreviated month or weekday name, e.g. "Jan.",
+            # is not mistaken for the end of a sentence.
+            param(
+                text="Jan. 5, 2020 was a holiday.",
+                languages=["en"],
+                settings=None,
+                expected=[("Jan. 5, 2020", datetime.datetime(2020, 1, 5, 0, 0))],
+            ),
+            param(
+                text="The event is on Jan. 5, 2020 at the hall.",
+                languages=["en"],
+                settings=None,
+                expected=[
+                    ("on Jan. 5, 2020 at the", datetime.datetime(2020, 1, 5, 0, 0))
+                ],
+            ),
+            param(
+                text="He left on 31 Jul. 1999 and came back.",
+                languages=["en"],
+                settings=None,
+                expected=[
+                    ("on 31 Jul. 1999 and", datetime.datetime(1999, 7, 31, 0, 0))
+                ],
+            ),
+            param(
+                # Only the month's full stop is kept. A weekday's is not,
+                # because the shortest weekday names are ordinary words.
+                text="Fri. Jan. 3, 2020",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    ("Fri", datetime.datetime(2020, 6, 12, 0, 0)),
+                    ("Jan. 3, 2020", datetime.datetime(2020, 1, 3, 0, 0)),
+                ],
+            ),
+            param(
+                text="Sept. 5, 2020",
+                languages=["en"],
+                settings=None,
+                expected=[("Sept. 5, 2020", datetime.datetime(2020, 9, 5, 0, 0))],
+            ),
+            param(
+                text="5 déc. 2020",
+                languages=["fr"],
+                settings=None,
+                expected=[("5 déc. 2020", datetime.datetime(2020, 12, 5, 0, 0))],
+            ),
+            # A full, unabbreviated month or weekday name still ends a
+            # sentence.
+            param(
+                text="See you on Monday. 5 people will come.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on Monday", datetime.datetime(2020, 6, 15, 0, 0))],
+            ),
+            param(
+                text="The event is in May. 12 people attended.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("in May", datetime.datetime(2020, 5, 15, 0, 0))],
+            ),
+            param(
+                text="I left on 3 July. On 5 May 2020 I came back.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2019, 1, 1)},
+                expected=[
+                    ("on 3 July", datetime.datetime(2019, 7, 3, 0, 0)),
+                    ("On 5 May 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+            ),
+            # A day number followed by a full stop and a month name, the
+            # day-month-year order some European languages write out in
+            # full, including English when it borrows the month name
+            # untranslated, as CLDR does for "november".
+            param(
+                # The day-first written form belongs to the locales that
+                # write dates that way, where the day number keeps its own
+                # full stop already. English is not one of them, so "5." here
+                # is a list number and ends the sentence.
+                text="Chapter 5. November 2019 was cold.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("November 2019", datetime.datetime(2019, 11, 15, 0, 0))],
+            ),
+            param(
+                text="Step 2. May the force be with you",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("May the", datetime.datetime(2020, 5, 15, 0, 0))],
+            ),
+            param(
+                # "10. jul. 2017" in a locale that does write dates this way.
+                text="10. jul. 2017",
+                languages=["de"],
+                settings=None,
+                expected=[("10. jul. 2017", datetime.datetime(2017, 7, 10, 0, 0))],
+            ),
+            param(
+                # A month name whose shorter spelling is another full form,
+                # not an abbreviation, still ends the sentence.
+                text="Сейчас август. Завтра 5 мая 2020 года.",
+                languages=["ru"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    ("Сейчас", datetime.datetime(2020, 6, 15, 12, 0)),
+                    ("август", datetime.datetime(2020, 8, 15, 0, 0)),
+                    ("Завтра", datetime.datetime(2020, 6, 16, 12, 0)),
+                    ("5 мая 2020 года", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+            ),
+            param(
+                # The weekday abbreviation "we" is an ordinary word, so its
+                # full stop must not glue the sentence to the date after it.
+                text="So do we. 5 May 2020 is the date.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    ("we", datetime.datetime(2020, 6, 10, 0, 0)),
+                    ("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+            ),
+            # A year is not mistaken for a day number, so a full stop after
+            # one still ends a sentence.
+            param(
+                text="2014. July 13th July 14th",
+                languages=["en"],
+                settings=None,
+                expected=[
+                    ("2014", datetime.datetime(2014, today.month, today.day, 0, 0)),
+                    ("July 13th", datetime.datetime(2014, 7, 13, 0, 0)),
+                    ("July 14th", datetime.datetime(2014, 7, 14, 0, 0)),
+                ],
+            ),
+            # "a.m."/"p.m." is not mistaken for two one-letter sentences, and
+            # keeps its meridiem meaning instead of losing it to the
+            # "m" -> "minute" abbreviation and the "a" -> "1" simplification.
+            param(
+                text="Meeting at 8:45 p.m. sharp.",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 1, 1)},
+                expected=[("at 8:45 p.m", datetime.datetime(2020, 1, 1, 20, 45))],
+            ),
             # Dates not found
             param(text="", languages=None, settings=None, expected=None),
             # Language not detected
@@ -1229,10 +1409,34 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[("on 5 June 2019", datetime.datetime(2019, 6, 5, 0, 0))],
             ),
             param(
+                # The sentence splitter used to cut this chunk at "Sept."
+                # (not recognized as an abbreviation) before this point was
+                # reached, so the relative expression and the date were
+                # parsed as two independent chunks, yielding
+                # ("11, 2001", 2001-11-15) -- the day number read as a month.
+                # Keeping "Sept. 11, 2001" together now routes it through
+                # split_if_not_parsed() instead, whose comma-based split wins
+                # the tie-break over its period-based one (both leave the
+                # relative expression unparsed, but the comma split's
+                # surviving pieces all contain a digit), yielding the year
+                # alone. Neither result is the date a reader would pick; a
+                # better one needs choose_best_split()'s tie-break to change.
                 text="Twenty five years after the Sept. 11, 2001, attacks",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
-                expected=[("11, 2001", datetime.datetime(2001, 11, 15, 0, 0))],
+                expected=[("2001", datetime.datetime(2001, 6, 15, 0, 0))],
+            ),
+            param(
+                # "thirty two" is one number spelled across two words, so the
+                # "32" it translates to has no single word of the original to
+                # line up with, and split_around_skipped_words() gives up
+                # rather than align them wrongly. Nothing else in this file
+                # reaches that guard, so keep this case even though the
+                # result is None.
+                text="thirty two months after March 2010",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=None,
             ),
             param(
                 text="Sep 15, 2026 10:50 AM Fifty years after Paris",
@@ -2120,6 +2324,37 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(text="Do you have a car", strategy="split"),
+            param(text="bar", strategy="split"),
+            param(text="are", strategy="ngram"),
+            param(text="car", strategy="ngram"),
+            param(text="Mai", strategy="split"),
+            param(text="lun", strategy="ngram"),
+        ]
+    )
+    def test_search_dates_ignores_short_words_of_a_detected_language(
+        self, text: str, strategy: str
+    ) -> None:
+        self.assertIsNone(search_dates(text, strategy=strategy))
+
+    @parameterized.expand(
+        [
+            param(text="See you Mon", languages=None, expected="Mon"),
+            param(text="Nos vemos el lun", languages=["es"], expected="lun"),
+            param(text="hoy", languages=None, expected="hoy"),
+            param(text="Ouvert le lun", languages=None, expected="le lun"),
+            param(text="Wir sehen uns im Mai", languages=None, expected="im Mai"),
+        ]
+    )
+    def test_search_dates_finds_short_words(
+        self, text: str, languages: list[str] | None, expected: str
+    ) -> None:
+        result = search_dates(text, languages=languages)
+        assert result is not None
+        self.assertEqual([date[0] for date in result], [expected])
+
+    @parameterized.expand(
+        [
             param(text, strategy, period)
             for strategy in ("split", "ngram")
             for text, period in (
@@ -2188,6 +2423,67 @@ class TestTranslateSearch(BaseTestCase):
             [
                 ("for the past month (start)", base - timedelta(days=30), "day"),
                 ("for the past month (end)", base, "day"),
+            ],
+        )
+
+    @parameterized.expand(
+        [
+            param("next_split", "the next 120000 months", "split"),
+            param("last_split", "the last 120000 months", "split"),
+            param("past_year_0", "the past 24234 months", "split"),
+            param("next_ngram", "the next 120000 months", "ngram"),
+        ]
+    )
+    def test_time_span_outside_the_years_1_to_9999_is_left_out(
+        self, label: str, text: str, strategy: str
+    ) -> None:
+        self.assertIsNone(
+            search_dates(
+                text,
+                languages=["en"],
+                settings={
+                    "RETURN_TIME_SPAN": True,
+                    "RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12, 0),
+                },
+                strategy=strategy,
+            )
+        )
+
+    @parameterized.expand(
+        [
+            param("split", "on 12 January 2020"),
+            param("ngram", "12 January 2020"),
+        ]
+    )
+    def test_time_span_outside_the_years_1_to_9999_keeps_the_other_dates(
+        self, strategy: str, found: str
+    ) -> None:
+        self.assertEqual(
+            search_dates(
+                "Meeting on 12 January 2020. Totals for the last 120000 months.",
+                languages=["en"],
+                settings={
+                    "RETURN_TIME_SPAN": True,
+                    "RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12, 0),
+                },
+                strategy=strategy,
+            ),
+            [(found, datetime.datetime(2020, 1, 12))],
+        )
+
+    def test_time_span_starting_in_the_year_1_is_returned(self) -> None:
+        base = datetime.datetime(2020, 6, 15, 12, 0)
+        result = search_dates(
+            "the past 24233 months",
+            languages=["en"],
+            settings={"RETURN_TIME_SPAN": True, "RELATIVE_BASE": base},
+        )
+        assert result is not None
+        self.assertEqual(
+            result[-2:],
+            [
+                ("past 24233 months (start)", datetime.datetime(1, 1, 15, 12, 0)),
+                ("past 24233 months (end)", base),
             ],
         )
 
@@ -3097,6 +3393,60 @@ class TestNgramSearch(BaseTestCase):
             result, [("15032024", datetime.datetime(2024, 3, 15), "day", "en")]
         )
 
+    @parameterized.expand(
+        [
+            # (text, date formats, language, letter, the letter that the
+            # pattern of the names takes it for, expected result)
+            param(
+                "on \u017feptember 5 2020 ok",
+                ["%B %d %Y"],
+                "en",
+                "\u017f",
+                "s",
+                [("\u017feptember 5 2020", datetime.datetime(2020, 9, 5))],
+            ),
+            param(
+                "on 5 \u017fep 2020 ok",
+                ["%d %b %Y"],
+                "en",
+                "\u017f",
+                "s",
+                [("5 \u017fep 2020", datetime.datetime(2020, 9, 5))],
+            ),
+            param(
+                "on 5 ARALIK 2020 ok",
+                ["%d %B %Y"],
+                "tr",
+                "I",
+                "\u0131",
+                [("5 ARALIK 2020", datetime.datetime(2020, 12, 5))],
+            ),
+        ]
+    )
+    def test_date_formats_with_a_letter_equal_to_another_in_names(
+        self,
+        text: str,
+        date_formats: list[str],
+        language: str,
+        letter: str,
+        same_as: str,
+        expected: list[tuple[str, datetime.datetime]],
+    ) -> None:
+        # The lookup of the name used to raise KeyError for such a spelling, which
+        # the search caught and logged for each candidate, so only a part of the
+        # date, or a wrong date, was found.
+        if not regex.fullmatch(regex.escape(same_as), letter, flags=regex.IGNORECASE):
+            self.skipTest(f"the regex module does not take {letter!r} for {same_as!r}")
+        with self.assertNoLogs("dateparser.search.ngram_search", "WARNING"):
+            result = search_dates(
+                text,
+                languages=[language],
+                settings={"RELATIVE_BASE": datetime.datetime(2021, 6, 15)},
+                strategy="ngram",
+                date_formats=date_formats,
+            )
+        self.assertEqual(result, expected)
+
     def test_date_formats_require_ngram_strategy(self) -> None:
         with self.assertRaisesRegex(ValueError, "date_formats requires"):
             search_dates("15032024", languages=["en"], date_formats=[])
@@ -3110,3 +3460,78 @@ class TestNgramSearch(BaseTestCase):
     def test_unknown_strategy_raises_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "strategy must be"):
             search_dates("4 October 1957", languages=["en"], strategy="unknown")
+
+
+class TestSearchFirstDate(BaseTestCase):
+    @parameterized.expand(
+        [
+            param(
+                text, languages, settings, strategy, add_detected_language, add_period
+            )
+            for text, languages, settings in [
+                (
+                    "Launched on 4 October 1957, it fell on 4 January 1958.",
+                    ["en"],
+                    None,
+                ),
+                (
+                    "19 марта 2001 был хороший день. 20 марта тоже был хороший день.",
+                    ["en", "ru"],
+                    None,
+                ),
+                (
+                    "Em outubro de 1936, Alemanha e Itália formaram o Eixo Roma-Berlim.",
+                    None,
+                    {"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+                ),
+                (
+                    "Messages from the past month",
+                    ["en"],
+                    {
+                        "RETURN_TIME_SPAN": True,
+                        "RELATIVE_BASE": datetime.datetime(2025, 2, 15),
+                    },
+                ),
+                (
+                    "The case was heard yesterday and last Friday.",
+                    ["en"],
+                    {"RELATIVE_BASE": datetime.datetime(2025, 2, 15)},
+                ),
+                ("Hello world", ["en"], None),
+            ]
+            for strategy in ("split", "ngram")
+            for add_detected_language in (False, True)
+            for add_period in (False, True)
+        ]
+    )
+    def test_matches_first_search_dates_result(
+        self,
+        text: str,
+        languages: list[str],
+        settings: dict[str, Any] | None,
+        strategy: str,
+        add_detected_language: bool,
+        add_period: bool,
+    ) -> None:
+        kwargs: dict[str, Any] = {
+            "languages": languages,
+            "settings": settings,
+            "strategy": strategy,
+            "add_detected_language": add_detected_language,
+            "add_period": add_period,
+        }
+        expected = search_dates(text, **kwargs)
+        self.assertEqual(
+            search_first_date(text, **kwargs), expected[0] if expected else None
+        )
+
+    def test_date_formats(self) -> None:
+        text = "Launched on 04/10/1957, it fell on 04/01/1958."
+        kwargs: dict[str, Any] = {
+            "languages": ["en"],
+            "strategy": "ngram",
+            "date_formats": ["%d/%m/%Y"],
+        }
+        expected = search_dates(text, **kwargs)
+        assert expected is not None
+        self.assertEqual(search_first_date(text, **kwargs), expected[0])

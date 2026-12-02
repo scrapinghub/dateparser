@@ -7,6 +7,7 @@ from parameterized import param, parameterized
 from dateparser.conf import Settings, apply_settings
 from dateparser.parser import _no_spaces_parser, _parser, time_parser, tokenizer
 from tests import BaseTestCase
+from tests.year_warning import DAY_WITHOUT_YEAR_WARNING
 
 
 class TestTokenizer(BaseTestCase):
@@ -93,6 +94,30 @@ class TestTokenizer(BaseTestCase):
         ]
     )
     def test_tokenization(
+        self, date_string: str, expected_tokens: list[str], expected_types: list[int]
+    ) -> None:
+        self.given_tokenizer(date_string)
+        self.when_tokenized()
+        self.then_tokens_were(expected_tokens)
+        self.then_token_types_were(expected_types)
+
+    def test_empty_string_has_no_tokens(self) -> None:
+        self.given_tokenizer("")
+        self.when_tokenized()
+        self.then_tokens_were([])
+        self.then_token_types_were([])
+
+    @parameterized.expand(
+        [
+            param(date_string=" ", expected_tokens=[" "], expected_types=[2]),
+            param(date_string="a", expected_tokens=["a"], expected_types=[1]),
+            param(date_string="7", expected_tokens=["7"], expected_types=[0]),
+            param(date_string="-", expected_tokens=["-"], expected_types=[2]),
+            param(date_string="\t\n", expected_tokens=["\t\n"], expected_types=[2]),
+            param(date_string="1:", expected_tokens=["1:"], expected_types=[0]),
+        ]
+    )
+    def test_short_strings_keep_their_last_token(
         self, date_string: str, expected_tokens: list[str], expected_types: list[int]
     ) -> None:
         self.given_tokenizer(date_string)
@@ -552,6 +577,23 @@ class TestParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(date_string="", message="Nothing to parse"),
+            param(date_string=" ", message="Nothing to parse"),
+            param(date_string="\t\n", message="Nothing to parse"),
+            param(date_string="!?", message="Nothing to parse"),
+        ]
+    )
+    def test_nothing_to_parse_is_a_value_error(
+        self, date_string: str, message: str
+    ) -> None:
+        for mod_settings in ({}, {"DATE_ORDER": "DMY"}, {"DATE_ORDER": "YMD"}):
+            self.given_parser()
+            self.given_settings(settings=mod_settings)
+            with self.assertRaisesRegex(ValueError, message):
+                self.parser._parse_with_parts(date_string, self.settings)
+
+    @parameterized.expand(
+        [
             param(date_string="oct 14"),
             param(date_string="14-October-2025"),
             param(date_string="2024-11-27"),
@@ -563,16 +605,19 @@ class TestParser(BaseTestCase):
     def test_parser_does_not_raise_ambiguious_date_deprecation_warning(
         self, date_string: str
     ) -> None:
+        self.given_parser()
+        self.given_settings(settings={})
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             self.when_date_is_parsed(date_string)
             year_warnings = [
-                warn
-                for warn in w
-                if "day of month without a year specified is ambiguious"
-                in str(warn.message)
+                warn for warn in w if DAY_WITHOUT_YEAR_WARNING in str(warn.message)
             ]
             self.assertEqual(len(year_warnings), 0)
+        # The guard only checks something for the date strings that this
+        # parser reads, so that they do not stop being read unnoticed.
+        if date_string in ("oct 14", "14-October-2025", "2024-11-27"):
+            self.assertIs(self.error, NotImplemented, self.error)
 
 
 class TestTimeParser(BaseTestCase):
