@@ -155,8 +155,8 @@ class Locale:
     _wordchars: set[str] | None = None
     _relative_translations: dict[re.Pattern[str], str] | None = None
     _normalized_relative_translations: dict[re.Pattern[str], str] | None = None
-    _relative_phrase_triggers: set[str] | None = None
-    _normalized_relative_phrase_triggers: set[str] | None = None
+    _relative_phrase_triggers: tuple[set[str], set[str]] | None = None
+    _normalized_relative_phrase_triggers: tuple[set[str], set[str]] | None = None
     _abbreviations: list[str] | None = None
     _sentence_splitter: re.Pattern[str] | None = None
     _split_dictionary: dict[str, str | None] | None = None
@@ -482,12 +482,20 @@ class Locale:
 
     def _get_relative_phrase_triggers(
         self, settings: "Settings | None" = None
-    ) -> set[str]:
-        r"""Return the lowercased first word of every "relative-type-regex"
-        pattern (e.g. "za" from Czech "za (\d+) minutu"), used to cheaply
-        rule out, before :meth:`_match_relative_phrase` joins and regex-tests
-        a whole window of tokens, a token that could not possibly start a
-        relative-date phrase."""
+    ) -> tuple[set[str], set[str]]:
+        r"""Return two lowercased word sets built from every
+        "relative-type-regex" pattern, used to cheaply rule out, before
+        :meth:`_match_relative_phrase` joins and regex-tests a whole window
+        of tokens, a token that could not possibly start a relative-date
+        phrase:
+
+        - the pattern's own first word (e.g. "za" from Czech "za (\d+)
+          minutu"), checked against a non-digit token;
+        - for a pattern that instead starts with the digit group itself
+          (e.g. Azerbaijani "(\d+) gün öncə"), the word right after it
+          ("gün"), checked against the token *following* a digit token,
+          since the digit itself is too common in ordinary text (e.g. a
+          year) to be a useful trigger on its own."""
         assert settings is not None
         with self._lock:
             if settings.NORMALIZE:
@@ -502,19 +510,26 @@ class Locale:
                 )
             return self._relative_phrase_triggers
 
-    def _generate_relative_phrase_triggers(self, normalize: bool = False) -> set[str]:
-        triggers = set()
+    def _generate_relative_phrase_triggers(
+        self, normalize: bool = False
+    ) -> tuple[set[str], set[str]]:
+        leading_triggers: set[str] = set()
+        post_digit_triggers: set[str] = set()
         for patterns in self.info.get("relative-type-regex", {}).values():
             for pattern in patterns:
-                word = pattern.split(" ", 1)[0]
-                if word.startswith(("(", "\\d")):
-                    # The pattern starts with the digit group itself, e.g.
-                    # Azerbaijani "(\\d+) gün öncə"; no literal word to key on.
-                    continue
+                words = pattern.split(" ")
+                if words[0].startswith(("(", "\\d")):
+                    # The pattern starts with the digit group itself; the
+                    # word right after it is the trigger instead.
+                    if len(words) < 2:
+                        continue
+                    trigger_set, word = post_digit_triggers, words[1]
+                else:
+                    trigger_set, word = leading_triggers, words[0]
                 if normalize:
                     word = normalize_unicode(word)
-                triggers.add(word.lower())
-        return triggers
+                trigger_set.add(word.lower())
+        return leading_triggers, post_digit_triggers
 
     def translate_search(  # noqa: PLR0912, PLR0915
         self, search_string: str, settings: "Settings | None" = None
@@ -524,7 +539,9 @@ class Locale:
         sentences = self._sentence_split(search_string, settings=settings)
         dictionary = self._get_dictionary(settings=settings)
         relative_translations = self._get_relative_translations(settings=settings)
-        relative_phrase_triggers = self._get_relative_phrase_triggers(settings=settings)
+        leading_triggers, post_digit_triggers = self._get_relative_phrase_triggers(
+            settings=settings
+        )
         translated: list[Any] = []
         original: list[Any] = []
         for sentence in sentences:
@@ -587,7 +604,10 @@ class Locale:
                 relative_phrase = (
                     relative_translations
                     and word not in dashes
-                    and (word.isdigit() or word.lower() in relative_phrase_triggers)
+                    and (
+                        word.lower() in leading_triggers
+                        or (word.isdigit() and next_word.lower() in post_digit_triggers)
+                    )
                     and self._match_relative_phrase(
                         simplified_tokens,
                         i,
