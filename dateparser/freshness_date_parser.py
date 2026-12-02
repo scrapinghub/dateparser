@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 import regex as re
 from dateutil.relativedelta import relativedelta
 
+from dateparser.relative_ordinal_parser import is_relative_ordinal_phrase
 from dateparser.utils import (
     _get_localzone,
     apply_timezone,
@@ -194,6 +195,14 @@ class FreshnessDateDataParser:
         tuple[datetime, str, tuple[str, ...], RelativeDelta]
         | tuple[None, None, tuple[()], None]
     ):
+        # This deliberately applies regardless of whether "relative-ordinal"
+        # is actually enabled in settings.PARSERS, the same way this
+        # method's own _DAY_OF_MONTH handling isn't independently togglable
+        # either: both exist to keep this parser from silently misreading a
+        # shape it was never meant to own (e.g. summing "1" + "1 month" from
+        # "1st Friday of next month" as a plain compound duration).
+        if is_relative_ordinal_phrase(date_string):
+            return None, None, (), None
         if not self._are_all_words_units(date_string):
             return None, None, (), None
 
