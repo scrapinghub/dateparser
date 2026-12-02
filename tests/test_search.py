@@ -1453,6 +1453,26 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[("2024年3月12日", datetime.datetime(2024, 3, 12, 0, 0))],
             ),
             param(
+                text="Plot 2500 m², sold 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            # A year keeps its number before "M2" or "M3", which are also
+            # product names.
+            param(
+                text="Released 30 Oct 2023 M3 MacBook Pro",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("30 Oct 2023", datetime.datetime(2023, 10, 30, 0, 0))],
+            ),
+            param(
+                text="12 May 2024 m2",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("12 May 2024", datetime.datetime(2024, 5, 12, 0, 0))],
+            ),
+            param(
                 text="On 5 June 2019, 50 years ago",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
