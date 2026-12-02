@@ -658,6 +658,10 @@ class TestParseMany(BaseTestCase):
                 ["01/02/2015", "12/25/2015", "3 March 2015"],
                 [datetime(2015, 1, 2), datetime(2015, 12, 25), datetime(2015, 3, 3)],
             ),
+            param(
+                ["13/01/15", "01/02/15"],
+                [datetime(2015, 1, 13), datetime(2015, 2, 1)],
+            ),
         ]
     )
     def test_parse_many(

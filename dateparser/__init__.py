@@ -124,7 +124,9 @@ def parse_many(
     until a later date string settles the date order, so input that settles it
     late keeps many date strings in memory. Shuffling the input, where
     feasible, helps. Date strings still pending when the input ends, or once
-    more than *max_pending* are pending, are parsed as :func:`parse` would.
+    more than *max_pending* are pending, are parsed as :func:`parse` would if
+    that fits one of the date orders that fit the other date strings, and with
+    one of those date orders otherwise.
     """
     orders = list(date_order_chart if date_orders is None else date_orders)
     if not orders or not set(orders) <= set(date_order_chart):
@@ -171,12 +173,14 @@ def parse_many(
         return date_obj
 
     def pop(order: str | None) -> datetime | None:
-        date_string = pending.popleft()[0]
+        date_string, dates = pending.popleft()
         if date_string is None:
             return None
         if order is None:
             date_obj: datetime | None = parser.get_date_data(date_string)["date_obj"]
-            return date_obj
+            if date_obj in {dates[candidate] for candidate in orders}:
+                return date_obj
+            order = orders[0]
         return parse_in_order(date_string, order)
 
     # Pending date strings, or None for those that cannot be parsed, with what
