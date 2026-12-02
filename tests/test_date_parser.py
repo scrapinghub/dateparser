@@ -911,6 +911,45 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("11/10/78", 1900, datetime(1978, 11, 10)),
+            param("8/14/62", 1900, datetime(1962, 8, 14)),
+            param("1/1/05", 1900, datetime(1905, 1, 1)),
+            param("11/10/78", 2000, datetime(2078, 11, 10)),
+        ]
+    )
+    def test_preferably_century_dates(
+        self, date_string: str, prefer_century: int, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": prefer_century,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param("02/29/00", datetime(1896, 2, 29)),
+        ]
+    )
+    def test_preferably_century_dates_leap_year(
+        self, date_string: str, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": 1900,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
             param(
                 "February 2015",
                 today=datetime(2015, 1, 31),
@@ -2530,6 +2569,96 @@ class TestDateParser(BaseTestCase):
         self.assertEqual(2104, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
+
+    @parameterized.expand(
+        [
+            param(
+                date_string="11/10/78",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1978,
+                description="PREFER_CENTURY forces 19xx (agrees with default pivot)",
+            ),
+            param(
+                date_string="8/14/62",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1962,
+                description="PREFER_CENTURY forces 19xx (overrides default 20xx pivot)",
+            ),
+            param(
+                date_string="1/1/05",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1905,
+                description="PREFER_CENTURY resolves a gap PREFER_DATES_FROM can't (Issue #410)",
+            ),
+            param(
+                date_string="11/10/78",
+                date_format="%m/%d/%y",
+                prefer_century=2000,
+                expected_year=2078,
+                description="PREFER_CENTURY forces 20xx",
+            ),
+        ]
+    )
+    def test_prefer_century_with_date_formats(
+        self,
+        date_string: str,
+        date_format: str,
+        prefer_century: int,
+        expected_year: int,
+        description: str,
+    ) -> None:
+        """Test that PREFER_CENTURY forces an absolute century for %y (Issue #410)."""
+        result = parse(
+            date_string,
+            date_formats=[date_format],
+            settings={
+                "PREFER_CENTURY": prefer_century,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+
+        self.assertIsNotNone(result, f"Failed to parse: {description}")
+        assert result is not None
+        self.assertEqual(
+            expected_year,
+            result.year,
+            f"{description}: Expected year {expected_year}, got {result.year}",
+        )
+
+    def test_prefer_century_with_date_formats_feb29_non_leap(self) -> None:
+        """PREFER_CENTURY forcing Feb 29 onto a non-leap year falls back to the
+        nearest valid leap year (1900 is not a leap year)."""
+        result = parse(
+            "2/29/00",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 1900,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(1896, result.year)
+        self.assertEqual(2, result.month)
+        self.assertEqual(29, result.day)
+
+    def test_prefer_century_takes_precedence_over_prefer_dates_from(self) -> None:
+        """When both are set, PREFER_CENTURY wins for the 2-digit-year decision."""
+        result = parse(
+            "1/1/05",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 1900,
+                "PREFER_DATES_FROM": "future",
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(1905, result.year)
 
     @parameterized.expand(
         [

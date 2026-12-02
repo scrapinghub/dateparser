@@ -227,6 +227,7 @@ class InvalidSettingsTest(BaseTestCase):
             param("RETURN_AS_TIMEZONE_AWARE", "false", "", True),
             param("PREFER_DAY_OF_MONTH", False, "current_period", "current"),
             param("PREFER_DATES_FROM", True, "current", "current_period"),
+            param("PREFER_CENTURY", "1900", "", 1900),
             param("RELATIVE_BASE", "yesterday", "", datetime.now()),
             param("SKIP_TOKENS", "foo", "", ["foo"]),
             param("REQUIRE_PARTS", "day", "", ["month", "day"]),
@@ -263,6 +264,14 @@ class InvalidSettingsTest(BaseTestCase):
 
         # check that a valid value doesn't raise an error
         assert DateDataParser(settings={setting: valid_value})
+
+    def test_check_settings_extra_check_prefer_century(self) -> None:
+        with self.assertRaisesRegex(
+            SettingValidationError,
+            r'"1950" is not a valid value for "PREFER_CENTURY", it should be '
+            r"a multiple of 100",
+        ):
+            DateDataParser(settings={"PREFER_CENTURY": 1950})
 
     def test_check_settings_extra_check_require_parts(self) -> None:
         with self.assertRaisesRegex(
