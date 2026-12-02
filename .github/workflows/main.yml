@@ -12,6 +12,14 @@ on:
   # workflow answers none of its triggers, which would take pull request runs
   # down with it.
   workflow_call:
+
+# Superseded runs of the same pull request are cancelled. Outside pull requests
+# the group is unique per run, so a master baseline, and the Nightly runs that
+# call this workflow, are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -19,6 +27,9 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # OIDC authentication with Codecov
     strategy:
       fail-fast: false
       matrix:
@@ -64,8 +75,9 @@ jobs:
           pip install tox
       - name: Run tests
         run: |
-          TZ=${{ matrix.timezone || 'UTC' }} echo "Running tests with timezone: $TZ"
-          TZ=${{ matrix.timezone || 'UTC' }} tox -e ${{ matrix.toxenv || 'py' }}
+          export TZ=${{ matrix.timezone || 'UTC' }}
+          echo "Running tests with timezone: $TZ"
+          tox -e ${{ matrix.toxenv || 'py' }}
       - name: Upload coverage.xml to codecov
         # A nightly run, scheduled or dispatched, re-tests a commit that already
         # has a coverage report, so uploading again only repeats the Codecov
@@ -73,4 +85,11 @@ jobs:
         if: github.event_name == 'push' || github.event_name == 'pull_request'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
+      - name: Upload test results to codecov
+        # See the comment on the coverage upload step above about nightly runs.
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'pull_request') }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          report_type: test_results
+          use_oidc: true
