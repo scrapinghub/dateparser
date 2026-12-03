@@ -67,6 +67,8 @@ Key Features
    systems <#supported-calendars>`__.
 -  Support for dates with timezones abbreviations or UTC offsets
    (``"August 14, 2015 EST"``, ``"21 July 2013 10:15 pm +0500"``...)
+-  Fixed-offset timezones support ``localize()`` and ``normalize()`` for
+   compatibility with pytz-style timezone handling.
 -  `Search dates <#search-for-dates-in-longer-chunks-of-text>`__
    in longer texts.
 -  Time span detection for expressions like "past month", "last week".

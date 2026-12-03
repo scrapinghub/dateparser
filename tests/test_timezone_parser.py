@@ -301,6 +301,42 @@ class TestStaticTzInfo(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
 
+    @parameterized.expand([param(2), param(-5), param(5.5)])
+    def test_normalize_converts_an_aware_datetime(self, hours: float) -> None:
+        target = StaticTzInfo("fixed", timedelta(hours=hours))
+        value = datetime(2026, 11, 21, 5, tzinfo=dt.UTC)
+
+        result = target.normalize(value)
+
+        self.assertEqual(result, value)
+        self.assertIs(result.tzinfo, target)
+        self.assertEqual(
+            result.replace(tzinfo=None),
+            datetime(2026, 11, 21, 5) + timedelta(hours=hours),
+        )
+
+    def test_normalize_preserves_a_datetime_in_the_same_timezone(self) -> None:
+        target = StaticTzInfo("fixed", timedelta(hours=1))
+        value = datetime(2026, 11, 21, 5, tzinfo=target)
+
+        self.assertIs(target.normalize(value), value)
+        self.assertIs(target.normalize(value, is_dst=True), value)
+
+    def test_normalize_rejects_a_naive_datetime(self) -> None:
+        target = StaticTzInfo("fixed", timedelta(hours=1))
+
+        with self.assertRaisesRegex(ValueError, "Naive time - no tzinfo set"):
+            target.normalize(datetime(2026, 11, 21, 5))
+
+    def test_parsed_fixed_offset_supports_normalize(self) -> None:
+        value = parse("2026-11-21T05:00+01:00")
+        assert value is not None
+        target = value.tzinfo
+        assert isinstance(target, StaticTzInfo)
+
+        self.assertEqual(target.normalize(value), value)
+        self.assertEqual(target.normalize(value.astimezone(dt.UTC)), value)
+
     @parameterized.expand(
         [
             param(given_date=datetime(2007, 1, 18, tzinfo=timezone("UTC"))),
