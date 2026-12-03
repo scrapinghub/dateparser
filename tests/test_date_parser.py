@@ -769,7 +769,7 @@ class TestDateParser(BaseTestCase):
         self.given_parser(
             settings={
                 "PREFER_DATES_FROM": "past",
-                "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=timezone.utc),
+                "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=UTC),
             }
         )
         with patch(
@@ -815,13 +815,13 @@ class TestDateParser(BaseTestCase):
         [
             param(
                 "10:30",
-                datetime(1, 1, 1, tzinfo=timezone.utc),
+                datetime(1, 1, 1, tzinfo=UTC),
                 {"TIMEZONE": "America/New_York"},
                 datetime(1, 1, 1, 10, 30),
             ),
             param(
                 "10:30 JST",
-                datetime(9999, 12, 31, 23, 59, tzinfo=timezone.utc),
+                datetime(9999, 12, 31, 23, 59, tzinfo=UTC),
                 {},
                 datetime(9999, 12, 31, 10, 30),
             ),
@@ -1913,7 +1913,7 @@ class TestDateParser(BaseTestCase):
                 {
                     "PREFER_DATES_FROM": "future",
                     "TIMEZONE": "EDT",
-                    "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=timezone.utc),
+                    "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=UTC),
                 },
             ),
             param(

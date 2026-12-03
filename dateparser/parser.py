@@ -10,11 +10,11 @@ import regex as re
 
 from dateparser.languages.locale import _WEEKDAY_MODIFIERS
 from dateparser.utils import (
+    _force_century,
     _get_localzone,
     _get_missing_parts,
     _get_parts,
     _now,
-    _force_century,
     apply_timezone,
     get_last_day_of_month,
     get_next_leap_year,
@@ -781,7 +781,7 @@ class _parser:
 
         return self._get_datetime_obj(**params)
 
-    def _correct_for_time_frame(  # noqa: PLR0912
+    def _correct_for_time_frame(  # noqa: PLR0912, PLR0915
         self, dateobj: datetime
     ) -> datetime:
         days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
