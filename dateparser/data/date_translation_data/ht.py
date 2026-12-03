@@ -4,8 +4,7 @@ info = {
     "sentence_splitter_group": 1,
     "january": [
         "janv",
-        "janvye",
-        "jan"
+        "janvye"
     ],
     "february": [
         "fevr",
@@ -69,11 +68,9 @@ info = {
         "vandredi"
     ],
     "saturday": [
-        "sam",
         "samdi"
     ],
     "sunday": [
-        "dim",
         "dimanch"
     ],
     "am": [
@@ -305,6 +302,12 @@ info = {
         },
         {
             "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?h\\b": "\\1 è"
+        },
+        {
+            "jou\\s+(lendi|madi|mèkredi|jedi|vandredi|samdi|dimanch)": "\\1"
+        },
+        {
+            "mwa\\s+(janvye|fevriye|mas|avril|me|jen|jiyè|out|septanm|oktòb|novanm|desanm)": "\\1"
         },
         {
             "de\\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\\b|(?:jan|fevr|mas|avril|me|jen|jiyè|out|sept|okt|nov|des))": "2 \\1"

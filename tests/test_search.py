@@ -374,10 +374,23 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            # Haitian
             param(
                 "ht",
                 "Sa se yon bon jou. Reyinyon an te fèt 15 janvye 2024 bò isit la.",
                 [("15 janvye 2024", datetime.datetime(2024, 1, 15, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ht",
+                "Ekri jou mèkredi 7 oktòb 2020.",
+                [("jou mèkredi 7 oktòb 2020", datetime.datetime(2020, 10, 7, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ht",
+                "Menm jan ak nan mwa me 2021, se sam te di.",
+                [("nan mwa me 2021", datetime.datetime(2021, 5, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
             # Hebrew

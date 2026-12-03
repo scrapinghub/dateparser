@@ -5,7 +5,6 @@ sentence_splitter_group: 1
 january:
     - janv
     - janvye
-    - jan
 february:
     - fevr
     - fevriye
@@ -53,10 +52,8 @@ friday:
     - vand
     - vandredi
 saturday:
-    - sam
     - samdi
 sunday:
-    - dim
     - dimanch
 
 am:
@@ -215,6 +212,8 @@ simplifications:
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?s\b: \1 segond
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?m\b: \1 minit
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?h\b: \1 è
+    - jou\s+(lendi|madi|mèkredi|jedi|vandredi|samdi|dimanch): \1
+    - mwa\s+(janvye|fevriye|mas|avril|me|jen|jiyè|out|septanm|oktòb|novanm|desanm): \1
     - de\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\b|(?:jan|fevr|mas|avril|me|jen|jiyè|out|sept|okt|nov|des)): 2 \1
     - inè(?:dtan)?: 1 è
     - dezè(?:dtan)?: 2 è
