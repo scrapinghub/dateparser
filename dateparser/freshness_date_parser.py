@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 import regex as re
 from dateutil.relativedelta import relativedelta
+from pytz.tzinfo import DstTzInfo
 
 from dateparser.utils import (
     _get_localzone,
@@ -149,6 +150,11 @@ class FreshnessDateDataParser:
             settings.PREFER_DATES_FROM,
             settings.RETURN_TIME_AS_PERIOD,
         )
+        # Hours/minutes/seconds are elapsed-time units: "1 hour ago" means 3600
+        # seconds earlier, not "the same wall-clock hour label a day/calendar
+        # unit away". Only calendar units (day and up) get DST re-localization
+        # below, further down.
+        is_elapsed_time_unit = "time" in parts
 
         if date and day is not None:
             if period != "month":
@@ -171,6 +177,12 @@ class FreshnessDateDataParser:
                 period = "time"
             if isinstance(_time, time) and "time" not in parts:
                 parts += ("time",)
+
+            # Date arithmetic keeps the UTC offset `now` was localized with, which
+            # is wrong once the result lands on the other side of a DST transition.
+            # Re-localizing the resulting wall time recomputes the correct offset.
+            if not is_elapsed_time_unit and isinstance(date.tzinfo, DstTzInfo):
+                date = date.tzinfo.localize(date.replace(tzinfo=None))
 
             if settings.TO_TIMEZONE:
                 date = apply_timezone(date, settings.TO_TIMEZONE)
