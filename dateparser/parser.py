@@ -14,8 +14,8 @@ from dateparser.utils import (
     _get_missing_parts,
     _get_parts,
     _now,
+    _force_century,
     apply_timezone,
-    force_century,
     get_last_day_of_month,
     get_next_leap_year,
     get_previous_leap_year,
@@ -834,7 +834,7 @@ class _parser:
 
         if self._token_year and len(self._token_year[0]) == 2:
             if self.settings.PREFER_CENTURY is not None:
-                dateobj = force_century(dateobj, self.settings.PREFER_CENTURY)
+                dateobj = _force_century(dateobj, self.settings.PREFER_CENTURY)
             elif self.now.date() < dateobj.date():
                 if "past" in self.settings.PREFER_DATES_FROM:
                     dateobj = dateobj.replace(year=dateobj.year - 100)

@@ -265,13 +265,24 @@ class InvalidSettingsTest(BaseTestCase):
         # check that a valid value doesn't raise an error
         assert DateDataParser(settings={setting: valid_value})
 
-    def test_check_settings_extra_check_prefer_century(self) -> None:
+    @parameterized.expand(
+        [
+            param(1950),  # not a multiple of 100
+            param(0),  # below the allowed range
+            param(False),  # below the allowed range
+            param(-100),  # negative
+            param(10000),  # above the allowed range
+        ]
+    )
+    def test_check_settings_extra_check_prefer_century(
+        self, invalid_value: int
+    ) -> None:
         with self.assertRaisesRegex(
             SettingValidationError,
-            r'"1950" is not a valid value for "PREFER_CENTURY", it should be '
-            r"a multiple of 100",
+            rf'"{invalid_value}" is not a valid value for "PREFER_CENTURY", it '
+            r"should be a multiple of 100 between 100 and 9900",
         ):
-            DateDataParser(settings={"PREFER_CENTURY": 1950})
+            DateDataParser(settings={"PREFER_CENTURY": invalid_value})
 
     def test_check_settings_extra_check_require_parts(self) -> None:
         with self.assertRaisesRegex(

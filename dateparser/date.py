@@ -25,9 +25,9 @@ from dateparser.utils import (
     _get_localzone,
     _get_missing_parts,
     _get_parts,
+    _force_century,
     _now,
     apply_timezone_from_settings,
-    force_century,
     get_next_leap_year,
     get_previous_leap_year,
     get_timezone_from_tz_string,
@@ -365,7 +365,7 @@ def _apply_century_preference(
     Returns the adjusted datetime, or the original when no shift is needed.
     """
     if prefer_century is not None:
-        return force_century(date_obj, prefer_century)
+        return _force_century(date_obj, prefer_century)
 
     now_naive = now.replace(tzinfo=None)
     date_naive = date_obj.replace(tzinfo=None)

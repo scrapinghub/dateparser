@@ -1017,7 +1017,7 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
-            param("02/29/00", datetime(1896, 2, 29)),
+            param("02/29/00", datetime(1904, 2, 29)),
         ]
     )
     def test_preferably_century_dates_leap_year(
@@ -2751,7 +2751,8 @@ class TestDateParser(BaseTestCase):
 
     def test_prefer_century_with_date_formats_feb29_non_leap(self) -> None:
         """PREFER_CENTURY forcing Feb 29 onto a non-leap year falls back to the
-        nearest valid leap year (1900 is not a leap year)."""
+        next valid leap year, the only one guaranteed to stay in the century
+        (1900 is not a leap year)."""
         result = parse(
             "2/29/00",
             date_formats=["%m/%d/%y"],
@@ -2762,7 +2763,7 @@ class TestDateParser(BaseTestCase):
         )
         self.assertIsNotNone(result)
         assert result is not None
-        self.assertEqual(1896, result.year)
+        self.assertEqual(1904, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
 

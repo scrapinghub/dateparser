@@ -139,7 +139,7 @@ If date string is missing some part, this option ensures consistent results depe
     >>> parse('August', settings={'PREFER_DATES_FROM': 'past'})
     datetime.datetime(2014, 8, 16, 0, 0)
 
-``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` multiple of 100 (e.g. ``1900`` or ``2000``). It forces dateparser to resolve any ambiguous 2-digit year into that century, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``.
+``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` multiple of 100 between ``100`` and ``9900`` (e.g. ``1900`` or ``2000``). It forces dateparser to resolve any ambiguous 2-digit year into that century, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``.
 
 .. versionadded:: 1.6.0
 
