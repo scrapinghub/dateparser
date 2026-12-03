@@ -173,10 +173,15 @@ def date_range(begin: _D, end: _D, **kwargs: Any) -> Iterator[_D]:
 
     step = relativedelta(**kwargs) if kwargs else relativedelta(days=1)
 
+    # Add the step to ``begin`` a growing number of times instead of to the
+    # previous date, so that a day clipped to a short month (e.g. Jan 31 to
+    # Feb 29) does not carry over into the dates that follow it.
     date = begin
+    steps = 0
     while date < end:
         yield date
-        date += step
+        steps += 1
+        date = begin + step * steps
 
     # handles edge-case when iterating months and last interval is < 30 days
     if kwargs.get("months", 0) > 0 and (date.year, date.month) == (end.year, end.month):

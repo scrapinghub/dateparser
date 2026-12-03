@@ -79,6 +79,43 @@ class TestDateRangeFunction(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 4, 30, 12),
+                size={"months": 1},
+                expected=[
+                    datetime(2024, 1, 31),
+                    datetime(2024, 2, 29),
+                    datetime(2024, 3, 31),
+                    datetime(2024, 4, 30),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 2, 29),
+                end=datetime(2029, 1, 1),
+                size={"years": 1},
+                expected=[
+                    datetime(2024, 2, 29),
+                    datetime(2025, 2, 28),
+                    datetime(2026, 2, 28),
+                    datetime(2027, 2, 28),
+                    datetime(2028, 2, 29),
+                ],
+            ),
+        ]
+    )
+    def test_day_clipped_to_a_short_month_does_not_carry_over(
+        self,
+        begin: datetime,
+        end: datetime,
+        size: dict[str, int],
+        expected: list[datetime],
+    ) -> None:
+        self.when_date_range_generated(begin, end, **size)
+        self.assertEqual(expected, self.result)
+
+    @parameterized.expand(
+        [
             "year",
             "month",
             "week",
