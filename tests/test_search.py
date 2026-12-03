@@ -1349,9 +1349,7 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[
                     ("10 April 2020", datetime.datetime(2020, 4, 10, 0, 0)),
                 ],
-                description=(
-                    "Whole range recognized as one date, nothing to fix"
-                ),
+                description=("Whole range recognized as one date, nothing to fix"),
             ),
             param(
                 text="The event runs from the 28th to the 2nd of January 2024",
