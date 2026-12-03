@@ -1260,6 +1260,30 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0))],
             ),
             param(
+                text="5 May 2020 21%",
+                languages=["en"],
+                settings=None,
+                expected=[("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+            ),
+            param(
+                text="5 mai 2020 5,8 %",
+                languages=["fr"],
+                settings=None,
+                expected=[("5 mai 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+            ),
+            param(
+                text="2021-01-07 5.8 %",
+                languages=["zh"],
+                settings=None,
+                expected=[("2021-01-07", datetime.datetime(2021, 1, 7, 0, 0))],
+            ),
+            param(
+                text="日期：星期一 2020年12月28日",
+                languages=["zh"],
+                settings=None,
+                expected=[("2020年12月28日", datetime.datetime(2020, 12, 28, 0, 0))],
+            ),
+            param(
                 text="2 minggu lalu",
                 languages=["id"],
                 settings={"RELATIVE_BASE": datetime.datetime(2021, 4, 1)},

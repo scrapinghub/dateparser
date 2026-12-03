@@ -493,17 +493,13 @@ class Locale:
         # Indonesian "minggu" as Sunday, has that meaning unless a number
         # comes before it, e.g. "2 minggu" ("2 weeks").
         word = tokens[index]
-        if word_meanings:
-            before = index - 1
-            while before >= 0 and tokens[before].isspace():
-                before -= 1
-            if before < 0 or not tokens[before].isdigit():
-                stripped = word.strip(PUNCTUATION)
-                for pattern, meaning in word_meanings:
-                    if pattern.match(stripped):
-                        start = len(word) - len(word.lstrip(PUNCTUATION))
-                        end = len(word.rstrip(PUNCTUATION))
-                        return word[:start] + meaning + word[end:]
+        if word_meanings and (index == 0 or not tokens[index - 1].isdigit()):
+            stripped = word.strip(PUNCTUATION)
+            for pattern, meaning in word_meanings:
+                if pattern.match(stripped):
+                    start = len(word) - len(word.lstrip(PUNCTUATION))
+                    end = len(word.rstrip(PUNCTUATION))
+                    return word[:start] + meaning + word[end:]
         return self._translate_token(word, dictionary)
 
     def _get_relative_phrase_triggers(
@@ -710,18 +706,20 @@ class Locale:
                     )
                     original_chunk.append(original_tokens[i])
                 elif word.rstrip(PUNCTUATION).endswith("%"):
-                    # The number before a percent sign is a percentage, e.g.
-                    # "21%", "5,8 %", or "5.8%" where languages without word
-                    # spacing see 5.8.
-                    end = len(translated_chunk)
-                    while end and (translated_chunk[end - 1] or "").isspace():
-                        end -= 1
-                    start = end
-                    while start and _NUMBER_TOKEN.fullmatch(
-                        translated_chunk[start - 1] or ""
-                    ):
-                        start -= 1
-                    if start < end:
+                    # The number before a lone percent sign is a percentage,
+                    # e.g. "5,8 %", or "5.8%" where languages without word
+                    # spacing see 5, ., 8 and %.
+                    if word.rstrip(PUNCTUATION) == "%":
+                        end = len(translated_chunk)
+                        while end and (translated_chunk[end - 1] or "").isspace():
+                            end -= 1
+                        start = end
+                        while start and _NUMBER_TOKEN.fullmatch(
+                            translated_chunk[start - 1] or ""
+                        ):
+                            start -= 1
+                            if "no_word_spacing" not in self.info:
+                                break
                         del translated_chunk[start:]
                         del original_chunk[start:]
                     if translated_chunk:
