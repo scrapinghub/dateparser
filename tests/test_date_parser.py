@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import wraps
 from typing import Any
 from unittest.mock import Mock, patch
@@ -679,6 +679,12 @@ class TestDateParser(BaseTestCase):
                 datetime(2024, 1, 15, 9, 30, 0),
             ),
             param("2019-09-28WIB19:17:34+07:00", datetime(2019, 9, 28, 12, 17, 34)),
+            # Twitter-style date format, with the offset before the trailing
+            # year instead of at the end of the string, see GH-375.
+            param(
+                "Fri Jan 26 16:32:21 +0000 2018",
+                datetime(2018, 1, 26, 16, 32, 21),
+            ),
         ]
     )
     def test_parsing_with_utc_offsets(
@@ -694,6 +700,11 @@ class TestDateParser(BaseTestCase):
     def test_empty_dates_string_is_not_parsed(self) -> None:
         self.when_date_is_parsed_by_date_parser("")
         self.then_error_was_raised(ValueError, ["Empty string"])
+
+    def test_string_without_tokens_is_not_parsed(self) -> None:
+        # Only the braces are left once they are stripped.
+        self.when_date_is_parsed_by_date_parser("()")
+        self.then_error_was_raised(ValueError, ["Nothing to parse"])
 
     @parameterized.expand(
         [
@@ -1120,9 +1131,7 @@ class TestDateParser(BaseTestCase):
     @parameterized.expand(
         [
             param({}, datetime(2021, 4, 29, 6, tzinfo=timezone(timedelta(hours=2)))),
-            param(
-                {"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=timezone.utc)
-            ),
+            param({"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=UTC)),
             param({"RETURN_AS_TIMEZONE_AWARE": False}, datetime(2021, 4, 29, 6)),
         ]
     )
@@ -1857,7 +1866,7 @@ class TestDateParser(BaseTestCase):
         class UtilsDateTime(datetime):
             @classmethod
             def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
-                return datetime(2023, 11, 7, 2, 15, tzinfo=timezone.utc).astimezone(tz)
+                return datetime(2023, 11, 7, 2, 15, tzinfo=UTC).astimezone(tz)
 
         with patch("dateparser.utils.datetime", UtilsDateTime):
             result = parse(
@@ -2497,7 +2506,7 @@ class TestDateParser(BaseTestCase):
             date_formats=["%m/%d/%y"],
             settings={
                 "PREFER_DATES_FROM": "past",
-                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=timezone.utc),
+                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=UTC),
             },
         )
         self.assertIsNotNone(result)

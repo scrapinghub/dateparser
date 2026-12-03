@@ -23,6 +23,14 @@ See :ref:`performance` for ways to make parsing faster.
     >>> ddp.get_date_data('11 July 2012')
     DateData(date_obj=None, period='day', locale=None, parts=())
 
+For relative dates, :attr:`~dateparser.date.DateData.relative_delta` holds the
+parsed offset:
+
+    >>> ddp.get_date_data('vor 3 Jahren und 6 Monaten').relative_delta
+    RelativeDelta(years=-3, months=-6)
+
+.. autoclass:: dateparser.RelativeDelta
+
 Parsing dates written in the same order
 ---------------------------------------
 
