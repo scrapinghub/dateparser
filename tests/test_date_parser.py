@@ -1040,6 +1040,26 @@ class TestDateParser(BaseTestCase):
         self.then_date_was_parsed_by_date_parser()
         self.then_date_obj_exactly_is(expected)
 
+    def test_preferably_century_dates_leap_year_arbitrary_window_edge_case(
+        self,
+    ) -> None:
+        """Known limitation: for a century-aligned PREFER_CENTURY (e.g. 1900),
+        the next leap year fallback is always within 4 years, so it's
+        guaranteed to stay in the requested century. For an arbitrary,
+        non-century-aligned start year, that guarantee doesn't hold: here the
+        window is [2001, 2100], Feb 29 forced into the window lands on 2100
+        (not a leap year), and the next valid leap year, 2104, falls outside
+        the nominal 2001-2100 window."""
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": 2001,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed("02/29/00")
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(datetime(2104, 2, 29))
+
     @parameterized.expand(
         [
             param(
@@ -2785,6 +2805,29 @@ class TestDateParser(BaseTestCase):
         self.assertIsNotNone(result)
         assert result is not None
         self.assertEqual(1904, result.year)
+        self.assertEqual(2, result.month)
+        self.assertEqual(29, result.day)
+
+    def test_prefer_century_with_date_formats_feb29_arbitrary_window_edge_case(
+        self,
+    ) -> None:
+        """Known limitation: with an arbitrary, non-century-aligned start
+        year, the next-leap-year fallback for Feb 29 is not guaranteed to
+        stay inside the requested 100-year window. Here PREFER_CENTURY=2001
+        means the window is [2001, 2100]; Feb 29 forced into it lands on
+        2100 (not a leap year, since 2100 isn't divisible by 400), and the
+        next valid leap year, 2104, falls outside that window."""
+        result = parse(
+            "2/29/00",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 2001,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(2104, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
 
