@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import wraps
 from typing import Any
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 import pytz
@@ -329,6 +330,11 @@ class TestDateParser(BaseTestCase):
             param("12-12 июня 2021", datetime(2021, 6, 12, 0, 0)),
             param("5-5 juin 2021", datetime(2021, 6, 5, 0, 0)),
             param("12 - 14 czerwca 2021", datetime(2021, 6, 12, 0, 0)),
+            # 24-hour times without a colon
+            param("Jul 20, 2019, 1313", datetime(2019, 7, 20, 13, 13)),
+            param("2019-07-20 0800", datetime(2019, 7, 20, 8, 0)),
+            param("6/4/25 0730", datetime(2025, 6, 4, 7, 30)),
+            param("June 16-18, 1815", datetime(1815, 6, 16, 0, 0)),
             param("03/06/2010a", datetime(2010, 6, 3, 0, 0)),
             param("01.02.2011, godz. 08:39", datetime(2011, 2, 1, 8, 39)),
             param("22/09/2010 alle ore 14:31", datetime(2010, 9, 22, 14, 31)),
@@ -725,8 +731,7 @@ class TestDateParser(BaseTestCase):
             param("t", "Nothing to parse"),
             param("5 06 Mar 2009", "Unable to parse: march"),
             param("Mar 5 06 2009", "Too many numbers in date string"),
-            param("6/4/25 0730", "Too many numbers in date string"),
-            param("6-4-25 0730", "Too many numbers in date string"),
+            param("Sep 25, 2026 2014", "Too many numbers in date string"),
         ]
     )
     def test_dates_not_parsed(self, date_string: str, message: str) -> None:
@@ -754,6 +759,86 @@ class TestDateParser(BaseTestCase):
             settings={
                 "PREFER_DATES_FROM": "past",
                 "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    def test_aware_relative_base_in_local_timezone(self) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_DATES_FROM": "past",
+                "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=timezone.utc),
+            }
+        )
+        with patch(
+            "dateparser.parser._get_localzone",
+            return_value=ZoneInfo("America/Los_Angeles"),
+        ):
+            self.when_date_is_parsed("4pm")
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(datetime(2021, 10, 18, 16, 0))
+
+    @parameterized.expand([param("past"), param("future")])
+    def test_two_digit_year_on_the_relative_base_day(self, prefer: str) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_DATES_FROM": prefer,
+                "RELATIVE_BASE": datetime(2021, 4, 1, 14),
+            }
+        )
+        self.when_date_is_parsed("16:16 04/01/21")
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(datetime(2021, 4, 1, 16, 16))
+
+    @parameterized.expand(
+        [
+            param("1am", "past", datetime(2021, 4, 1, 0, 30), datetime(2021, 3, 31, 1)),
+            param(
+                "11pm",
+                "future",
+                datetime(2021, 3, 31, 23, 30),
+                datetime(2021, 4, 1, 23),
+            ),
+        ]
+    )
+    def test_time_shifted_into_another_month(
+        self, date_string: str, prefer: str, base: datetime, expected: datetime
+    ) -> None:
+        self.given_parser(settings={"PREFER_DATES_FROM": prefer, "RELATIVE_BASE": base})
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param(
+                "10:30",
+                datetime(1, 1, 1, tzinfo=timezone.utc),
+                {"TIMEZONE": "America/New_York"},
+                datetime(1, 1, 1, 10, 30),
+            ),
+            param(
+                "10:30 JST",
+                datetime(9999, 12, 31, 23, 59, tzinfo=timezone.utc),
+                {},
+                datetime(9999, 12, 31, 10, 30),
+            ),
+        ]
+    )
+    def test_relative_base_at_the_edge_of_the_year_range(
+        self,
+        date_string: str,
+        base: datetime,
+        settings: dict[str, Any],
+        expected: datetime,
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "RETURN_AS_TIMEZONE_AWARE": False,
+                **settings,
             }
         )
         self.when_date_is_parsed(date_string)
@@ -1376,6 +1461,23 @@ class TestDateParser(BaseTestCase):
                 "April MCCCCLXXVIIII", expected=datetime(1479, 4, 15), period="month"
             ),
             param("April MMX", expected=datetime(2010, 4, 15), period="month"),
+            # English year words
+            param(
+                "26th day of August, in the year Two Thousand Eight",
+                expected=datetime(2008, 8, 26),
+                period="day",
+            ),
+            param(
+                "1 May, one thousand nine hundred and ninety-nine",
+                expected=datetime(1999, 5, 1),
+                period="day",
+            ),
+            param(
+                "May nineteen ninety nine",
+                expected=datetime(1999, 5, 15),
+                period="month",
+            ),
+            param("nineteen oh five", expected=datetime(1905, 2, 15), period="year"),
             # Russian
             param("1000 год", expected=datetime(1000, 2, 15), period="year"),
             param("1001 год", expected=datetime(1001, 2, 15), period="year"),
@@ -1714,6 +1816,7 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("9am AEDT", datetime(2021, 10, 19, 22, 0), {"TIMEZONE": "UTC"}),
             param(
                 "4pm EDT",
                 datetime(2021, 10, 19, 20, 0),
@@ -1736,8 +1839,17 @@ class TestDateParser(BaseTestCase):
             ),
             param(
                 "4pm",
-                datetime(2021, 10, 19, 20, 0),
+                datetime(2021, 10, 20, 20, 0),
                 {"PREFER_DATES_FROM": "future", "TIMEZONE": "EDT"},
+            ),
+            param(
+                "4pm",
+                datetime(2021, 10, 19, 20, 0),
+                {
+                    "PREFER_DATES_FROM": "future",
+                    "TIMEZONE": "EDT",
+                    "RELATIVE_BASE": datetime(2021, 10, 19, 18, 0, tzinfo=timezone.utc),
+                },
             ),
             param(
                 "10pm",
@@ -1751,8 +1863,17 @@ class TestDateParser(BaseTestCase):
             ),
             param(
                 "11pm",
-                datetime(2021, 10, 19, 12, 0),
+                datetime(2021, 10, 18, 12, 0),
                 {"PREFER_DATES_FROM": "past", "TIMEZONE": "AEDT"},
+            ),
+            param(
+                "1:30am",
+                datetime(2021, 11, 7, 6, 30),
+                {
+                    "PREFER_DATES_FROM": "past",
+                    "TIMEZONE": "America/New_York",
+                    "RELATIVE_BASE": datetime(2021, 11, 7, 8, 30),
+                },
             ),
         ]
     )
@@ -2664,6 +2785,20 @@ class TestDateParser(BaseTestCase):
         ]
     )
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
+
+    @parameterized.expand(
+        [
+            param("fifteen twenty years ago"),
+            param("two thousand five hundred and fifty workers"),
+            param("in may, two thousand five hundred and fifty workers"),
+            param("in the year two thousand eight years ago"),
+            param("in the year twenty twenty-six years ago"),
+        ]
+    )
+    def test_english_number_words_outside_dates_are_not_parsed(
+        self, date_string: str
+    ) -> None:
         self.assertIsNone(parse(date_string, languages=["en"]))
 
     @parameterized.expand([param("next 2020-05-05"), param("last 10:00")])

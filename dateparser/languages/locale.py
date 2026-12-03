@@ -37,6 +37,97 @@ NUMERAL_PATTERN = re.compile(r"(\d+)", re.U)
 _NUMBER_TOKEN = re.compile(r"[\d.,]+")
 _MAX_TRANSLATIONS = 16
 
+_ENGLISH_UNITS = [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+]
+_ENGLISH_TEENS = [
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+]
+_ENGLISH_TENS = [
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+]
+_ENGLISH_NUMBER_WORDS = {
+    **{word: value for value, word in enumerate(_ENGLISH_UNITS, 1)},
+    **{word: value for value, word in enumerate(_ENGLISH_TEENS, 10)},
+    **{word: value * 10 for value, word in enumerate(_ENGLISH_TENS, 2)},
+}
+_ENGLISH_UNIT = f"(?:{'|'.join(_ENGLISH_UNITS)})"
+_ENGLISH_TENS_UNIT = rf"(?:{'|'.join(_ENGLISH_TENS)})(?:[\s-]{_ENGLISH_UNIT})?"
+_ENGLISH_10_99 = f"(?:{_ENGLISH_TENS_UNIT}|{'|'.join(_ENGLISH_TEENS)})"
+_ENGLISH_1_99 = f"(?:{_ENGLISH_10_99}|{_ENGLISH_UNIT})"
+# Pairs starting below thirteen, like "ten twenty", are times of the day.
+_ENGLISH_13_99 = f"(?:{_ENGLISH_TENS_UNIT}|{'|'.join(_ENGLISH_TEENS[3:])})"
+_ENGLISH_YEAR = (
+    rf"(?P<year>{_ENGLISH_UNIT}\s+thousand"
+    rf"(?:\s+(?:and\s+)?{_ENGLISH_UNIT}\s+hundred)?\s+(?:and\s+)?{_ENGLISH_1_99}"
+    rf"|{_ENGLISH_10_99}\s+hundred\s+(?:and\s+)?{_ENGLISH_1_99}"
+    rf"|(?P<century>{_ENGLISH_13_99})\s+(?P<rest>oh\s+{_ENGLISH_UNIT}|{_ENGLISH_10_99})"
+    r")"
+)
+_ENGLISH_MONTH = (
+    "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    "|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+)
+_ENGLISH_TIME_UNIT = "(?:year|month|week|day|hour|minute|second)s?"
+_ENGLISH_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+# Number words are only read as a year on their own, or after "year" or a
+# month name, since they are otherwise usually amounts.
+_RE_ENGLISH_YEAR = re.compile(rf"\s*{_ENGLISH_YEAR}\s*")
+_RE_ENGLISH_YEAR_IN_DATE = re.compile(
+    rf"(\b(?:year|{_ENGLISH_DAY}\s+(?:of\s+)?(?:{_ENGLISH_MONTH})\.?,?"
+    rf"|(?:{_ENGLISH_MONTH})\.?(?:\s+{_ENGLISH_DAY},?)?)\s+)"
+    rf"{_ENGLISH_YEAR}\b(?!-|\s+(?:hundred|thousand|{_ENGLISH_TIME_UNIT})\b)"
+)
+
+
+def _english_year_to_digits(match: re.Match[str]) -> str:
+    words = match["year"]
+    if match["century"]:
+        words = f"{match['century']} hundred {match['rest']}"
+    total = current = 0
+    for word in re.split(r"[\s-]+", words):
+        if word == "thousand":
+            total += current * 1000
+            current = 0
+        elif word == "hundred":
+            current *= 100
+        else:
+            current += _ENGLISH_NUMBER_WORDS.get(word, 0)
+    return str(total + current)
+
+
+def _simplify_english_years(date_string: str) -> str:
+    if match := _RE_ENGLISH_YEAR.fullmatch(date_string):
+        return _english_year_to_digits(match)
+    return _RE_ENGLISH_YEAR_IN_DATE.sub(
+        lambda match: match[1] + _english_year_to_digits(match), date_string
+    )
+
+
 # Arabic and Persian text is often typed with the yeh and kaf of the other
 # language, so both the language data and the input of these languages use the
 # Arabic letters, which are also what Unicode normalization turns ئ into.
@@ -890,8 +981,13 @@ class Locale:
         original_tokens = self._word_split(
             self._break_standalone_marks(original), settings=settings
         )
+        # A year made of several words would leave fewer words in the
+        # translation than in the original text, which search_dates() splits
+        # in parallel.
         simplified_tokens = self._word_split(
-            self._simplify(normalize_unicode(original), settings=settings),
+            self._simplify(
+                normalize_unicode(original), settings=settings, english_year_words=False
+            ),
             settings=settings,
         )
         if len(original_tokens) == len(simplified_tokens):
@@ -1155,8 +1251,15 @@ class Locale:
 
         return re.search(r"\d+", token) is not None
 
-    def _simplify(self, date_string: str, settings: "Settings | None" = None) -> str:
+    def _simplify(
+        self,
+        date_string: str,
+        settings: "Settings | None" = None,
+        english_year_words: bool = True,
+    ) -> str:
         date_string = date_string.lower()
+        if english_year_words and self.shortname.split("-")[0] == "en":
+            date_string = _simplify_english_years(date_string)
         if self._translates_letters:
             date_string = _translate_letters(date_string)
         simplifications = self._get_simplifications(settings=settings)

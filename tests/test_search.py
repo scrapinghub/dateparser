@@ -1498,6 +1498,18 @@ class TestTranslateSearch(BaseTestCase):
             ),
             param(text="a Americ", languages=None, settings=None, expected=None),
             param(
+                text="September 21, 2026: six thousand islands and fifteen hundred lanterns.",
+                languages=["en"],
+                settings=None,
+                expected=[("September 21, 2026", datetime.datetime(2026, 9, 21, 0, 0))],
+            ),
+            param(
+                text="Two thousand five hundred and fifty workers went on strike.",
+                languages=["en"],
+                settings=None,
+                expected=None,
+            ),
+            param(
                 text="in the sample papers. The year of mention refers ",
                 languages=None,
                 settings=None,
