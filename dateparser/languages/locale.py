@@ -33,24 +33,28 @@ _MONTH_KEYS = KNOWN_WORD_TOKENS[
 ]
 
 NUMERAL_PATTERN = re.compile(r"(\d+)", re.U)
-_DIGIT_RUN_PATTERN = re.compile(r"\d+")
-_CURRENCY_OR_PERCENT_CHARS = "$€£%"
 _MAX_TRANSLATIONS = 16
+
+
+def _is_currency_or_percent(char: str) -> bool:
+    return char == "%" or unicodedata.category(char) == "Sc"
 
 
 def _is_symbol_glued_amount(token: str) -> bool:
     """A number directly touching a currency/percent sign, e.g. "$20",
     "20$", "50%" or "$1000", which is not part of a date. A sign right
     before the digits always means an amount, however many digits it has
-    ("$1000", "$2024"). A sign right after the digits usually means a
-    percentage, except for a 4-digit run, which reads as a year instead,
-    e.g. "2024%" in "Took 5 Jan 2024% of the time"."""
-    for match in _DIGIT_RUN_PATTERN.finditer(token):
+    ("$1000", "$2024"): a year is never written with a currency sign in
+    front of it. A sign right after the digits also means an amount,
+    except a 4-digit run right before a "%", which reads as a year
+    instead, e.g. "2024%" in "Took 5 Jan 2024% of the time" -- a year is
+    never followed by a currency sign, only possibly by "%"."""
+    for match in NUMERAL_PATTERN.finditer(token):
         start, end = match.span()
-        if start > 0 and token[start - 1] in _CURRENCY_OR_PERCENT_CHARS:
+        if start > 0 and _is_currency_or_percent(token[start - 1]):
             return True
-        if end < len(token) and token[end] in _CURRENCY_OR_PERCENT_CHARS:
-            if len(match.group()) == 4:
+        if end < len(token) and _is_currency_or_percent(token[end]):
+            if token[end] == "%" and len(match.group()) == 4:
                 continue
             return True
     return False
