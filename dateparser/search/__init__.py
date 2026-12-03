@@ -1,5 +1,4 @@
 from collections.abc import Callable, Iterable
-from datetime import datetime
 from typing import Any
 
 from dateparser.conf import Settings
@@ -17,12 +16,8 @@ def search_dates(
     strategy: str = "split",
     date_formats: Iterable[str] | None = None,
     add_period: bool = False,
-) -> (
-    list[tuple[str, datetime]]
-    | list[tuple[str, datetime, str | None]]
-    | list[tuple[str, datetime, str | None, str | None]]
-    | None
-):
+    add_positions: bool = False,
+) -> list[tuple[Any, ...]] | None:
     """Find all substrings of the given string which represent date and/or time and parse them.
 
     :param text:
@@ -71,10 +66,19 @@ def search_dates(
         .. versionadded:: 1.5.0
     :type add_period: bool
 
+    :param add_positions:
+        Indicates if we want the ``(start, end)`` character span of each date
+        within *text* returned in the tuple, before the detected language.
+        ``None`` where the substring could not be found in *text*, which
+        should not normally happen.
+
+        .. versionadded:: VERSION
+    :type add_positions: bool
+
     :return: Returns list of tuples containing:
         substrings representing date and/or time, corresponding :mod:`datetime.datetime`
-        object, period if *add_period* is True and detected language if
-        *add_detected_language* is True.
+        object, period if *add_period* is True, position if *add_positions* is True, and
+        detected language if *add_detected_language* is True.
         Returns None if no dates that can be parsed are found.
     :rtype: list
     :raises: ValueError - Unknown Language
@@ -93,6 +97,11 @@ def search_dates(
     [('in March 3rd, 2004 and', datetime.datetime(2004, 3, 3, 0, 0)),
      ('on May 6th 2004', datetime.datetime(2004, 5, 6, 0, 0))]
 
+    >>> search_dates('Launched on 4 October 1957, it fell on 4 January 1958.',
+    >>>              add_positions=True)
+    [('on 4 October 1957', datetime.datetime(1957, 10, 4, 0, 0), (9, 26)),
+     ('on 4 January 1958', datetime.datetime(1958, 1, 4, 0, 0), (38, 55))]
+
     """
     text = _search_with_detection.preprocess_text(text, languages)
 
@@ -106,13 +115,17 @@ def search_dates(
     )
     if not dates:
         return None
-    if add_period:
+    results = []
+    for substring, date_obj, period, position in dates:
+        result: list[Any] = [substring, date_obj]
+        if add_period:
+            result.append(period)
+        if add_positions:
+            result.append(position)
         if add_detected_language:
-            return [(*date, language) for date in dates]
-        return dates
-    if add_detected_language:
-        return [(*date[:2], language) for date in dates]
-    return [date[:2] for date in dates]
+            result.append(language)
+        results.append(tuple(result))
+    return results
 
 
 def search_first_date(
@@ -124,12 +137,8 @@ def search_first_date(
     strategy: str = "split",
     date_formats: Iterable[str] | None = None,
     add_period: bool = False,
-) -> (
-    tuple[str, datetime]
-    | tuple[str, datetime, str | None]
-    | tuple[str, datetime, str | None, str | None]
-    | None
-):
+    add_positions: bool = False,
+) -> tuple[Any, ...] | None:
     """Return the first item that :func:`search_dates` would return for the
     same arguments, or ``None`` if it would return ``None``.
 
@@ -155,7 +164,12 @@ def search_first_date(
     )
     if not dates:
         return None
-    date = dates[0] if add_period else dates[0][:2]
+    substring, date_obj, period, position = dates[0]
+    result: list[Any] = [substring, date_obj]
+    if add_period:
+        result.append(period)
+    if add_positions:
+        result.append(position)
     if add_detected_language:
-        return (*date, language)
-    return date
+        result.append(language)
+    return tuple(result)

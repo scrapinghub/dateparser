@@ -2830,6 +2830,98 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(
+                "split",
+                "Launched on 4 October 1957, it fell on 4 January 1958.",
+                [(9, 26), (36, 53)],
+            ),
+            param(
+                "ngram",
+                "Launched on 4 October 1957, it fell on 4 January 1958.",
+                [(12, 26), (39, 53)],
+            ),
+        ]
+    )
+    def test_search_dates_returning_positions_if_requested(
+        self, strategy: str, text: str, positions: list[tuple[int, int]]
+    ) -> None:
+        result = search_dates(
+            text, languages=["en"], strategy=strategy, add_positions=True
+        )
+        assert result is not None
+        self.assertEqual([date[2] for date in result], positions)
+        for substring, _date_obj, (start, end) in result:
+            self.assertEqual(text[start:end], substring)
+
+    @parameterized.expand([param("split"), param("ngram")])
+    def test_search_dates_returning_positions_of_duplicate_dates(
+        self, strategy: str
+    ) -> None:
+        text = "8/21/2019 and again 8/21/2019 later"
+        result = search_dates(
+            text, languages=["en"], strategy=strategy, add_positions=True
+        )
+        assert result is not None
+        for substring, _date_obj, (start, end) in result:
+            self.assertEqual(text[start:end], substring)
+        self.assertEqual([date[2] for date in result][-1], (20, 29))
+
+    def test_search_dates_returning_positions_before_detected_language(self) -> None:
+        result = search_dates(
+            "15 de outubro de 1936", add_positions=True, add_detected_language=True
+        )
+        self.assertEqual(
+            result,
+            [
+                (
+                    "15 de outubro de 1936",
+                    datetime.datetime(1936, 10, 15, 0, 0),
+                    (0, 21),
+                    "pt",
+                )
+            ],
+        )
+
+    def test_search_dates_returning_period_and_positions(self) -> None:
+        result = search_dates(
+            "15 de outubro de 1936", add_period=True, add_positions=True
+        )
+        self.assertEqual(
+            result,
+            [
+                (
+                    "15 de outubro de 1936",
+                    datetime.datetime(1936, 10, 15, 0, 0),
+                    "day",
+                    (0, 21),
+                )
+            ],
+        )
+
+    def test_search_dates_returning_positions_of_time_spans(self) -> None:
+        base = datetime.datetime(2025, 2, 15, 12, 0)
+        text = "messages received for the past month"
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RETURN_TIME_SPAN": True, "RELATIVE_BASE": base},
+            add_positions=True,
+        )
+        assert result is not None
+        self.assertEqual(
+            result[-2:],
+            [
+                (
+                    "for the past month (start)",
+                    base - timedelta(days=30),
+                    (18, 36),
+                ),
+                ("for the past month (end)", base, (18, 36)),
+            ],
+        )
+
+    @parameterized.expand(
+        [
             param("next_split", "the next 120000 months", "split"),
             param("last_split", "the last 120000 months", "split"),
             param("past_year_0", "the past 24234 months", "split"),
@@ -3868,7 +3960,13 @@ class TestSearchFirstDate(BaseTestCase):
     @parameterized.expand(
         [
             param(
-                text, languages, settings, strategy, add_detected_language, add_period
+                text,
+                languages,
+                settings,
+                strategy,
+                add_detected_language,
+                add_period,
+                add_positions,
             )
             for text, languages, settings in [
                 (
@@ -3904,6 +4002,7 @@ class TestSearchFirstDate(BaseTestCase):
             for strategy in ("split", "ngram")
             for add_detected_language in (False, True)
             for add_period in (False, True)
+            for add_positions in (False, True)
         ]
     )
     def test_matches_first_search_dates_result(
@@ -3914,6 +4013,7 @@ class TestSearchFirstDate(BaseTestCase):
         strategy: str,
         add_detected_language: bool,
         add_period: bool,
+        add_positions: bool,
     ) -> None:
         kwargs: dict[str, Any] = {
             "languages": languages,
@@ -3921,6 +4021,7 @@ class TestSearchFirstDate(BaseTestCase):
             "strategy": strategy,
             "add_detected_language": add_detected_language,
             "add_period": add_period,
+            "add_positions": add_positions,
         }
         expected = search_dates(text, **kwargs)
         self.assertEqual(
