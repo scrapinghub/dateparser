@@ -1370,6 +1370,18 @@ class TestTranslateSearch(BaseTestCase):
             ),
             param(text="a Americ", languages=None, settings=None, expected=None),
             param(
+                text="September 21, 2026: six thousand islands and fifteen hundred lanterns.",
+                languages=["en"],
+                settings=None,
+                expected=[("September 21, 2026", datetime.datetime(2026, 9, 21, 0, 0))],
+            ),
+            param(
+                text="Two thousand five hundred and fifty workers went on strike.",
+                languages=["en"],
+                settings=None,
+                expected=None,
+            ),
+            param(
                 text="in the sample papers. The year of mention refers ",
                 languages=None,
                 settings=None,
@@ -1456,6 +1468,59 @@ class TestTranslateSearch(BaseTestCase):
                     ("Sep 15, 2026 10:50 AM", datetime.datetime(2026, 9, 15, 10, 50)),
                     ("fifty years after", datetime.datetime(2070, 6, 15, 12, 0)),
                 ],
+            ),
+            # Square metres are not minutes.
+            param(
+                text="Apartment 85 m², published on 12 March 2024",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 12 March 2024", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            # Nor dates in any other language, which language detection can
+            # pick: here Norwegian Nynorsk, where "m" is also "minute".
+            param(
+                text="The plot is 25 m² on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="The plot is 25 m^2 on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="Wohnung 85 m², veröffentlicht am 12. März 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("am 12. März 2024", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            param(
+                text="85m2 2024年3月12日",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("2024年3月12日", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            param(
+                text="Plot 2500 m², sold 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            # A year keeps its number before "M2" or "M3", which are also
+            # product names.
+            param(
+                text="Released 30 Oct 2023 M3 MacBook Pro",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("30 Oct 2023", datetime.datetime(2023, 10, 30, 0, 0))],
+            ),
+            param(
+                text="12 May 2024 m2",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("12 May 2024", datetime.datetime(2024, 5, 12, 0, 0))],
             ),
             param(
                 text="On 5 June 2019, 50 years ago",
@@ -1836,6 +1901,37 @@ class TestTranslateSearch(BaseTestCase):
                 languages=["cs"],
                 expected=[("před měsíc", relative_base - relativedelta(months=1))],
             ),
+            # A unit whose exact inflected form is not itself listed as a
+            # dictionary word, only inside "relative-type-regex" (gh-1620):
+            # the expression is still read as a whole, same as ``parse`` reads it
+            param(
+                text="za minutu",
+                languages=["cs"],
+                expected=[("za minutu", relative_base + timedelta(minutes=1))],
+            ),
+            param(
+                text="prieš metus",
+                languages=["lt"],
+                expected=[("prieš metus", relative_base - relativedelta(years=1))],
+            ),
+            param(
+                text="prieš mėnesį",
+                languages=["lt"],
+                expected=[("prieš mėnesį", relative_base - relativedelta(months=1))],
+            ),
+            # Already worked before gh-1620's fix, since "hodinu" and "diena"
+            # (normalized from "dieną") are themselves listed as plain
+            # dictionary words - kept here as a regression guard
+            param(
+                text="za hodinu",
+                languages=["cs"],
+                expected=[("za hodinu", relative_base + timedelta(hours=1))],
+            ),
+            param(
+                text="prieš dieną",
+                languages=["lt"],
+                expected=[("dieną", relative_base - timedelta(days=1))],
+            ),
         ]
     )
     def test_search_dates_with_a_relative_expression_reads_its_direction(
@@ -1878,6 +1974,20 @@ class TestTranslateSearch(BaseTestCase):
             text, languages=languages, settings={"RELATIVE_BASE": relative_base}
         )
         self.assertIsNone(result)
+
+    def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
+        self,
+    ) -> None:
+        # gh-1620: a narrow fix that only added "minutu" as a dictionary word
+        # for "minute" lost the "1" here, because the two changes misaligned
+        # by coincidence; matching the whole phrase at once, as ``parse``
+        # already does, does not have that problem
+        result = search_dates(
+            "Zavolej mámě, pak odejdu za minutu",
+            languages=["cs"],
+            settings={"RELATIVE_BASE": relative_base},
+        )
+        self.assertEqual(result, [("za minutu", relative_base + timedelta(minutes=1))])
 
     @parameterized.expand(
         [

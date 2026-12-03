@@ -139,7 +139,9 @@ If date string is missing some part, this option ensures consistent results depe
     >>> parse('August', settings={'PREFER_DATES_FROM': 'past'})
     datetime.datetime(2014, 8, 16, 0, 0)
 
-``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` multiple of 100 (e.g. ``1900`` or ``2000``). It forces dateparser to resolve any ambiguous 2-digit year into that century, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``:
+``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` multiple of 100 (e.g. ``1900`` or ``2000``). It forces dateparser to resolve any ambiguous 2-digit year into that century, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``.
+
+.. versionadded:: 1.6.0
 
     >>> from dateparser import parse
     >>> parse('11/10/78')
@@ -152,8 +154,10 @@ If date string is missing some part, this option ensures consistent results depe
     >>> parse('8/14/62', settings={'PREFER_CENTURY': 1900})
     datetime.datetime(1962, 8, 14, 0, 0)
 
-``RELATIVE_BASE``: allows setting the base datetime to use for interpreting partial or relative date strings.
-Defaults to the current date and time.
+``RELATIVE_BASE``: allows setting the base datetime to use for interpreting
+partial or relative date strings. Defaults to the current date and time. If
+you set ``TIMEZONE`` to a timezone other than the local one, a naive
+``RELATIVE_BASE`` is read in that timezone.
 
 For example, assuming current date is `June 16, 2015`:
 
