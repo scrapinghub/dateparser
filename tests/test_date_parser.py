@@ -18,7 +18,7 @@ from dateparser.date_parser import DateParser, date_parser
 from dateparser.freshness_date_parser import freshness_date_parser
 from dateparser.parser import _parse_absolute
 from dateparser.timezone_parser import StaticTzInfo
-from dateparser.utils import normalize_unicode
+from dateparser.utils import _force_century, normalize_unicode
 from tests import BaseTestCase
 
 
@@ -1043,13 +1043,12 @@ class TestDateParser(BaseTestCase):
     def test_preferably_century_dates_leap_year_arbitrary_window_edge_case(
         self,
     ) -> None:
-        """Known limitation: for a century-aligned PREFER_CENTURY (e.g. 1900),
-        the next leap year fallback is always within 4 years, so it's
-        guaranteed to stay in the requested century. For an arbitrary,
-        non-century-aligned start year, that guarantee doesn't hold: here the
-        window is [2001, 2100], Feb 29 forced into the window lands on 2100
-        (not a leap year), and the next valid leap year, 2104, falls outside
-        the nominal 2001-2100 window."""
+        """For an arbitrary, non-century-aligned start year, Feb 29 forced
+        into the window can land on a century year that isn't a leap year
+        (here PREFER_CENTURY=2001 means the window is [2001, 2100], and the
+        "00" token lands on 2100). The next valid leap year, 2104, would
+        fall outside that window, so the previous one, 2096, is used
+        instead — it is always guaranteed to stay within the window."""
         self.given_parser(
             settings={
                 "PREFER_CENTURY": 2001,
@@ -1058,7 +1057,7 @@ class TestDateParser(BaseTestCase):
         )
         self.when_date_is_parsed("02/29/00")
         self.then_date_was_parsed_by_date_parser()
-        self.then_date_obj_exactly_is(datetime(2104, 2, 29))
+        self.then_date_obj_exactly_is(datetime(2096, 2, 29))
 
     @parameterized.expand(
         [
@@ -2811,12 +2810,13 @@ class TestDateParser(BaseTestCase):
     def test_prefer_century_with_date_formats_feb29_arbitrary_window_edge_case(
         self,
     ) -> None:
-        """Known limitation: with an arbitrary, non-century-aligned start
-        year, the next-leap-year fallback for Feb 29 is not guaranteed to
-        stay inside the requested 100-year window. Here PREFER_CENTURY=2001
-        means the window is [2001, 2100]; Feb 29 forced into it lands on
-        2100 (not a leap year, since 2100 isn't divisible by 400), and the
-        next valid leap year, 2104, falls outside that window."""
+        """With an arbitrary, non-century-aligned start year, Feb 29 forced
+        into the window can land on a century year that isn't a leap year.
+        Here PREFER_CENTURY=2001 means the window is [2001, 2100]; the "00"
+        token lands on 2100 (not a leap year, since 2100 isn't divisible by
+        400). The next valid leap year, 2104, would fall outside that
+        window, so the previous one, 2096, is used instead — it is always
+        guaranteed to stay within the window."""
         result = parse(
             "2/29/00",
             date_formats=["%m/%d/%y"],
@@ -2827,9 +2827,24 @@ class TestDateParser(BaseTestCase):
         )
         self.assertIsNotNone(result)
         assert result is not None
-        self.assertEqual(2104, result.year)
+        self.assertEqual(2096, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
+
+    def test_force_century_feb29_always_stays_within_window(self) -> None:
+        """Exhaustive proof: any 100-year window is wider than the largest
+        possible gap between two leap years (8 years), so it always
+        contains at least one. For every valid PREFER_CENTURY start year,
+        forcing the "00" token (the only one that can land on a non-leap
+        century year) must resolve to a year within [start, start + 99]."""
+        date_obj = datetime(2000, 2, 29)
+        for start_year in range(1, 9901):
+            result = _force_century(date_obj, start_year)
+            self.assertTrue(
+                start_year <= result.year <= start_year + 99,
+                f"PREFER_CENTURY={start_year} resolved to {result.year}, "
+                f"outside the window [{start_year}, {start_year + 99}]",
+            )
 
     def test_prefer_century_takes_precedence_over_prefer_dates_from(self) -> None:
         """When both are set, PREFER_CENTURY wins for the 2-digit-year decision."""
