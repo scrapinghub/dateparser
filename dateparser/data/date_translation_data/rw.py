@@ -19,6 +19,7 @@ info = {
     ],
     "may": [
         "gic",
+        "gicurasi",
         "gicuransi"
     ],
     "june": [
@@ -96,7 +97,8 @@ info = {
         "day"
     ],
     "hour": [
-        "hour"
+        "hour",
+        "hr"
     ],
     "minute": [
         "minute"
@@ -165,5 +167,19 @@ info = {
         "]",
         "|",
         "，"
+    ],
+    "simplifications": [
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }

@@ -127,119 +127,163 @@ info = {
             "šajā minūtē"
         ],
         "0 month ago": [
+            "šajā mēn",
             "šajā mēnesī"
         ],
         "0 second ago": [
             "tagad"
         ],
         "0 week ago": [
+            "šajā ned",
             "šajā nedēļā"
         ],
         "0 year ago": [
+            "šajā g",
             "šajā gadā"
         ],
         "1 day ago": [
             "vakar"
         ],
         "1 month ago": [
+            "pag mēn",
             "pagājušajā mēnesī"
         ],
         "1 week ago": [
+            "pag ned",
             "pagājušajā nedēļā"
         ],
         "1 year ago": [
+            "pag gadā",
             "pagājušajā gadā"
         ],
         "in 1 day": [
             "rīt"
         ],
         "in 1 month": [
+            "nāk mēn",
             "nākamajā mēnesī"
         ],
         "in 1 week": [
+            "nāk ned",
             "nākamajā nedēļā"
         ],
         "in 1 year": [
+            "nāk gadā",
             "nākamajā gadā"
         ]
     },
     "relative-type-regex": {
         "\\1 day ago": [
-            "pirms (\\d+[.,]?\\d*) d",
-            "pirms (\\d+[.,]?\\d*) dienas",
-            "pirms (\\d+[.,]?\\d*) dienām"
+            "pirms (\\d++[.,]?\\d*+) d",
+            "pirms (\\d++[.,]?\\d*+) dienas",
+            "pirms (\\d++[.,]?\\d*+) dienām"
         ],
         "\\1 hour ago": [
-            "pirms (\\d+[.,]?\\d*) h",
-            "pirms (\\d+[.,]?\\d*) st",
-            "pirms (\\d+[.,]?\\d*) stundas",
-            "pirms (\\d+[.,]?\\d*) stundām"
+            "pirms (\\d++[.,]?\\d*+) h",
+            "pirms (\\d++[.,]?\\d*+) st",
+            "pirms (\\d++[.,]?\\d*+) stundas",
+            "pirms (\\d++[.,]?\\d*+) stundām"
         ],
         "\\1 minute ago": [
-            "pirms (\\d+[.,]?\\d*) min",
-            "pirms (\\d+[.,]?\\d*) minūtes",
-            "pirms (\\d+[.,]?\\d*) minūtēm"
+            "pirms (\\d++[.,]?\\d*+) min",
+            "pirms (\\d++[.,]?\\d*+) minūtes",
+            "pirms (\\d++[.,]?\\d*+) minūtēm"
         ],
         "\\1 month ago": [
-            "pirms (\\d+[.,]?\\d*) mēn",
-            "pirms (\\d+[.,]?\\d*) mēneša",
-            "pirms (\\d+[.,]?\\d*) mēnešiem"
+            "pirms (\\d++[.,]?\\d*+) mēn",
+            "pirms (\\d++[.,]?\\d*+) mēneša",
+            "pirms (\\d++[.,]?\\d*+) mēnešiem"
         ],
         "\\1 second ago": [
-            "pirms (\\d+[.,]?\\d*) s",
-            "pirms (\\d+[.,]?\\d*) sek",
-            "pirms (\\d+[.,]?\\d*) sekundes",
-            "pirms (\\d+[.,]?\\d*) sekundēm"
+            "pirms (\\d++[.,]?\\d*+) s",
+            "pirms (\\d++[.,]?\\d*+) sek",
+            "pirms (\\d++[.,]?\\d*+) sekundes",
+            "pirms (\\d++[.,]?\\d*+) sekundēm"
         ],
         "\\1 week ago": [
-            "pirms (\\d+[.,]?\\d*) ned",
-            "pirms (\\d+[.,]?\\d*) nedēļas",
-            "pirms (\\d+[.,]?\\d*) nedēļām"
+            "pirms (\\d++[.,]?\\d*+) ned",
+            "pirms (\\d++[.,]?\\d*+) nedēļas",
+            "pirms (\\d++[.,]?\\d*+) nedēļām"
         ],
         "\\1 year ago": [
-            "pirms (\\d+[.,]?\\d*) g",
-            "pirms (\\d+[.,]?\\d*) gada",
-            "pirms (\\d+[.,]?\\d*) gadiem"
+            "pirms (\\d++[.,]?\\d*+) g",
+            "pirms (\\d++[.,]?\\d*+) gada",
+            "pirms (\\d++[.,]?\\d*+) gadiem"
         ],
         "in \\1 day": [
-            "pēc (\\d+[.,]?\\d*) d",
-            "pēc (\\d+[.,]?\\d*) dienas",
-            "pēc (\\d+[.,]?\\d*) dienām"
+            "pēc (\\d++[.,]?\\d*+) d",
+            "pēc (\\d++[.,]?\\d*+) dienas",
+            "pēc (\\d++[.,]?\\d*+) dienām"
         ],
         "in \\1 hour": [
-            "pēc (\\d+[.,]?\\d*) h",
-            "pēc (\\d+[.,]?\\d*) st",
-            "pēc (\\d+[.,]?\\d*) stundas",
-            "pēc (\\d+[.,]?\\d*) stundām"
+            "pēc (\\d++[.,]?\\d*+) h",
+            "pēc (\\d++[.,]?\\d*+) st",
+            "pēc (\\d++[.,]?\\d*+) stundas",
+            "pēc (\\d++[.,]?\\d*+) stundām"
         ],
         "in \\1 minute": [
-            "pēc (\\d+[.,]?\\d*) min",
-            "pēc (\\d+[.,]?\\d*) minūtes",
-            "pēc (\\d+[.,]?\\d*) minūtēm"
+            "pēc (\\d++[.,]?\\d*+) min",
+            "pēc (\\d++[.,]?\\d*+) minūtes",
+            "pēc (\\d++[.,]?\\d*+) minūtēm"
         ],
         "in \\1 month": [
-            "pēc (\\d+[.,]?\\d*) mēn",
-            "pēc (\\d+[.,]?\\d*) mēneša",
-            "pēc (\\d+[.,]?\\d*) mēnešiem"
+            "pēc (\\d++[.,]?\\d*+) mēn",
+            "pēc (\\d++[.,]?\\d*+) mēneša",
+            "pēc (\\d++[.,]?\\d*+) mēnešiem"
         ],
         "in \\1 second": [
-            "pēc (\\d+[.,]?\\d*) s",
-            "pēc (\\d+[.,]?\\d*) sek",
-            "pēc (\\d+[.,]?\\d*) sekundes",
-            "pēc (\\d+[.,]?\\d*) sekundēm"
+            "pēc (\\d++[.,]?\\d*+) s",
+            "pēc (\\d++[.,]?\\d*+) sek",
+            "pēc (\\d++[.,]?\\d*+) sekundes",
+            "pēc (\\d++[.,]?\\d*+) sekundēm"
         ],
         "in \\1 week": [
-            "pēc (\\d+[.,]?\\d*) ned",
-            "pēc (\\d+[.,]?\\d*) nedēļas",
-            "pēc (\\d+[.,]?\\d*) nedēļām"
+            "pēc (\\d++[.,]?\\d*+) ned",
+            "pēc (\\d++[.,]?\\d*+) nedēļas",
+            "pēc (\\d++[.,]?\\d*+) nedēļām"
         ],
         "in \\1 year": [
-            "pēc (\\d+[.,]?\\d*) g",
-            "pēc (\\d+[.,]?\\d*) gada",
-            "pēc (\\d+[.,]?\\d*) gadiem"
+            "pēc (\\d++[.,]?\\d*+) g",
+            "pēc (\\d++[.,]?\\d*+) gada",
+            "pēc (\\d++[.,]?\\d*+) gadiem"
         ]
     },
     "locale_specific": {},
+    "simplifications": [
+        {
+            "(?<=pirms\\s+)nedēļas\\b(?!\\s+\\S)": "1 nedēļas"
+        },
+        {
+            "(?<=pirms\\s+)mēneša\\b(?!\\s+\\d)(?!\\s+(?:septembris|decembris|februāris|novembris|janvāris|oktobris|aprīlis|augusts|jūlijs|jūnijs|maijs|marts|febr|janv|sept|apr|aug|dec|jūl|jūn|nov|okt)\\b)": "1 mēneša"
+        },
+        {
+            "(?<=pirms\\s+)gada\\b(?!\\s+\\S)": "1 gada"
+        },
+        {
+            "(?<=pirms\\s+)dienas\\b(?!\\s+\\S)": "1 dienas"
+        },
+        {
+            "(?<=pirms\\s+)stundas\\b(?!\\s+\\S)": "1 stundas"
+        },
+        {
+            "(?<=pirms\\s+)minūtes\\b(?!\\s+\\S)": "1 minūtes"
+        },
+        {
+            "(?<=pirms\\s+)sekundes\\b(?!\\s+\\S)": "1 sekundes"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
+    ],
     "skip": [
         " ",
         "'",

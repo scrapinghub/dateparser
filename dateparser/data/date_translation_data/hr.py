@@ -141,7 +141,8 @@ info = {
     ],
     "hour": [
         "h",
-        "sat"
+        "sat",
+        "sati"
     ],
     "minute": [
         "min",
@@ -261,88 +262,88 @@ info = {
     },
     "relative-type-regex": {
         "\\1 day ago": [
-            "prije (\\d+[.,]?\\d*) d",
-            "prije (\\d+[.,]?\\d*) dan",
-            "prije (\\d+[.,]?\\d*) dana"
+            "prije (\\d++[.,]?\\d*+) d",
+            "prije (\\d++[.,]?\\d*+) dan",
+            "prije (\\d++[.,]?\\d*+) dana"
         ],
         "\\1 hour ago": [
-            "prije (\\d+[.,]?\\d*) h",
-            "prije (\\d+[.,]?\\d*) sat",
-            "prije (\\d+[.,]?\\d*) sati",
-            "prije (\\d+[.,]?\\d*) sata"
+            "prije (\\d++[.,]?\\d*+) h",
+            "prije (\\d++[.,]?\\d*+) sat",
+            "prije (\\d++[.,]?\\d*+) sati",
+            "prije (\\d++[.,]?\\d*+) sata"
         ],
         "\\1 minute ago": [
-            "prije (\\d+[.,]?\\d*) min",
-            "prije (\\d+[.,]?\\d*) minuta",
-            "prije (\\d+[.,]?\\d*) minutu",
-            "prije (\\d+[.,]?\\d*) minute"
+            "prije (\\d++[.,]?\\d*+) min",
+            "prije (\\d++[.,]?\\d*+) minuta",
+            "prije (\\d++[.,]?\\d*+) minutu",
+            "prije (\\d++[.,]?\\d*+) minute"
         ],
         "\\1 month ago": [
-            "prije (\\d+[.,]?\\d*) mj",
-            "prije (\\d+[.,]?\\d*) mjesec",
-            "prije (\\d+[.,]?\\d*) mjeseci",
-            "prije (\\d+[.,]?\\d*) mjeseca"
+            "prije (\\d++[.,]?\\d*+) mj",
+            "prije (\\d++[.,]?\\d*+) mjesec",
+            "prije (\\d++[.,]?\\d*+) mjeseci",
+            "prije (\\d++[.,]?\\d*+) mjeseca"
         ],
         "\\1 second ago": [
-            "prije (\\d+[.,]?\\d*) s",
-            "prije (\\d+[.,]?\\d*) sekundi",
-            "prije (\\d+[.,]?\\d*) sekundu",
-            "prije (\\d+[.,]?\\d*) sekunde",
-            "prije (\\d+[.,]?\\d*) sekundu"
+            "prije (\\d++[.,]?\\d*+) s",
+            "prije (\\d++[.,]?\\d*+) sekundi",
+            "prije (\\d++[.,]?\\d*+) sekundu",
+            "prije (\\d++[.,]?\\d*+) sekunde",
+            "prije (\\d++[.,]?\\d*+) sekundu"
         ],
         "\\1 week ago": [
-            "prije (\\d+[.,]?\\d*) tj",
-            "prije (\\d+[.,]?\\d*) tjedan",
-            "prije (\\d+[.,]?\\d*) tjedana",
-            "prije (\\d+[.,]?\\d*) tjedna"
+            "prije (\\d++[.,]?\\d*+) tj",
+            "prije (\\d++[.,]?\\d*+) tjedan",
+            "prije (\\d++[.,]?\\d*+) tjedana",
+            "prije (\\d++[.,]?\\d*+) tjedna"
         ],
         "\\1 year ago": [
-            "prije (\\d+[.,]?\\d*) g",
-            "prije (\\d+[.,]?\\d*) godina",
-            "prije (\\d+[.,]?\\d*) godinu",
-            "prije (\\d+[.,]?\\d*) godine"
+            "prije (\\d++[.,]?\\d*+) g",
+            "prije (\\d++[.,]?\\d*+) godina",
+            "prije (\\d++[.,]?\\d*+) godinu",
+            "prije (\\d++[.,]?\\d*+) godine"
         ],
         "in \\1 day": [
-            "za (\\d+[.,]?\\d*) d",
-            "za (\\d+[.,]?\\d*) dan",
-            "za (\\d+[.,]?\\d*) dana"
+            "za (\\d++[.,]?\\d*+) d",
+            "za (\\d++[.,]?\\d*+) dan",
+            "za (\\d++[.,]?\\d*+) dana"
         ],
         "in \\1 hour": [
-            "za (\\d+[.,]?\\d*) h",
-            "za (\\d+[.,]?\\d*) sat",
-            "za (\\d+[.,]?\\d*) sati",
-            "za (\\d+[.,]?\\d*) sata"
+            "za (\\d++[.,]?\\d*+) h",
+            "za (\\d++[.,]?\\d*+) sat",
+            "za (\\d++[.,]?\\d*+) sati",
+            "za (\\d++[.,]?\\d*+) sata"
         ],
         "in \\1 minute": [
-            "za (\\d+[.,]?\\d*) min",
-            "za (\\d+[.,]?\\d*) minuta",
-            "za (\\d+[.,]?\\d*) minutu",
-            "za (\\d+[.,]?\\d*) minute"
+            "za (\\d++[.,]?\\d*+) min",
+            "za (\\d++[.,]?\\d*+) minuta",
+            "za (\\d++[.,]?\\d*+) minutu",
+            "za (\\d++[.,]?\\d*+) minute"
         ],
         "in \\1 month": [
-            "za (\\d+[.,]?\\d*) mj",
-            "za (\\d+[.,]?\\d*) mjesec",
-            "za (\\d+[.,]?\\d*) mjeseci",
-            "za (\\d+[.,]?\\d*) mjeseca"
+            "za (\\d++[.,]?\\d*+) mj",
+            "za (\\d++[.,]?\\d*+) mjesec",
+            "za (\\d++[.,]?\\d*+) mjeseci",
+            "za (\\d++[.,]?\\d*+) mjeseca"
         ],
         "in \\1 second": [
-            "za (\\d+[.,]?\\d*) s",
-            "za (\\d+[.,]?\\d*) sekundi",
-            "za (\\d+[.,]?\\d*) sekundu",
-            "za (\\d+[.,]?\\d*) sekunde",
-            "za (\\d+[.,]?\\d*) sekundu"
+            "za (\\d++[.,]?\\d*+) s",
+            "za (\\d++[.,]?\\d*+) sekundi",
+            "za (\\d++[.,]?\\d*+) sekundu",
+            "za (\\d++[.,]?\\d*+) sekunde",
+            "za (\\d++[.,]?\\d*+) sekundu"
         ],
         "in \\1 week": [
-            "za (\\d+[.,]?\\d*) tj",
-            "za (\\d+[.,]?\\d*) tjedan",
-            "za (\\d+[.,]?\\d*) tjedana",
-            "za (\\d+[.,]?\\d*) tjedna"
+            "za (\\d++[.,]?\\d*+) tj",
+            "za (\\d++[.,]?\\d*+) tjedan",
+            "za (\\d++[.,]?\\d*+) tjedana",
+            "za (\\d++[.,]?\\d*+) tjedna"
         ],
         "in \\1 year": [
-            "za (\\d+[.,]?\\d*) g",
-            "za (\\d+[.,]?\\d*) godina",
-            "za (\\d+[.,]?\\d*) godinu",
-            "za (\\d+[.,]?\\d*) godine"
+            "za (\\d++[.,]?\\d*+) g",
+            "za (\\d++[.,]?\\d*+) godina",
+            "za (\\d++[.,]?\\d*+) godinu",
+            "za (\\d++[.,]?\\d*+) godine"
         ]
     },
     "locale_specific": {
@@ -359,6 +360,39 @@ info = {
         },
         {
             "ponoć": "00:00"
+        },
+        {
+            "(?<=prije\\s+)tjedan(?:\\s+dana)?(?!\\s+\\S)": "1 tjedan"
+        },
+        {
+            "(?<=prije\\s+)mjesec(?:\\s+dana)?(?!\\s+\\d)(?!\\s+(?:listopadom|kolovozom|listopada|listopadu|prosincem|siječnjem|studenoga|studenome|studenomu|kolovoza|kolovozu|listopad|prosinac|prosinca|prosincu|siječanj|siječnja|siječnju|studenim|studenog|studenom|svibnjem|travnjem|veljačom|kolovoz|lipnjem|ožujkom|srpnjem|studeni|svibanj|svibnja|svibnju|travanj|travnja|travnju|veljača|veljače|veljači|lipanj|lipnja|lipnju|ožujak|ožujka|ožujku|rujnom|srpanj|srpnja|srpnju|rujan|rujna|rujnu|velj|kol|lip|lis|ožu|pro|ruj|sij|srp|stu|svi|tra)\\b)": "1 mjesec"
+        },
+        {
+            "(?<=prije\\s+)godinu(?:\\s+dana)?(?!\\s+\\S)": "1 godinu"
+        },
+        {
+            "(?<=prije\\s+)sat(?:\\s+vremena)?(?!\\s+\\S)": "1 sat"
+        },
+        {
+            "(?<=prije\\s+)dan\\b(?!\\s+\\S)": "1 dan"
+        },
+        {
+            "(?<=prije\\s+)minutu\\b(?!\\s+\\S)": "1 minutu"
+        },
+        {
+            "(?<=prije\\s+)sekundu\\b(?!\\s+\\S)": "1 sekundu"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ],
     "skip": [

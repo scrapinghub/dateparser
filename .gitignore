@@ -29,6 +29,7 @@ pip-log.txt
 nosetests.xml
 htmlcov
 coverage.xml
+*.junit.xml
 
 # Translations
 *.mo
@@ -49,6 +50,12 @@ docs/_build
 *.swp
 .idea
 .vscode/
+
+# CLDR
+/cldr-json/
+
+# CodSpeed
+.codspeed
 
 # Other
 raw_data
