@@ -337,13 +337,13 @@ def check_settings(settings: Settings) -> None:
         # it would break callers, so keep accepting it and warn.
         if isinstance(setting_value, bool) and setting_props["type"] is int:
             warnings.warn(
-                'Passing a bool for "{}" is deprecated and will be rejected in a '
+                f'Passing a bool for "{setting_name}" is deprecated and will be rejected in a '
                 "future release. Pass an int instead (0 disables CACHE_SIZE_LIMIT). "
-                "Got {!r}.".format(setting_name, setting_value),
+                f"Got {setting_value!r}.",
                 DeprecationWarning,
                 stacklevel=2,
             )
-            setting_value = int(setting_value)
+            setting_value = int(setting_value)  # noqa: PLW2901
             setattr(settings, setting_name, setting_value)
             # Copy on the first coercion. Later keys in this call update the copy.
             if modified_settings is caller_settings and isinstance(

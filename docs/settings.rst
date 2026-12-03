@@ -159,6 +159,8 @@ For example, assuming current date is `June 16, 2015`:
 
 When enabled, `search_dates` detects time span expressions (e.g., "past month", "last week") and returns start/end dates instead of single dates.
 
+The spans are relative to the current time in the ``TIMEZONE`` setting, or to ``RELATIVE_BASE`` when that is set. ``TO_TIMEZONE`` and ``RETURN_AS_TIMEZONE_AWARE`` apply to their start and end dates as to the other relative dates, with one exception: with the default ``RETURN_AS_TIMEZONE_AWARE``, the dates of a span from a timezone-aware ``RELATIVE_BASE`` are timezone-aware. ``RETURN_AS_TIMEZONE_AWARE=False`` makes them naive.
+
 ``DEFAULT_START_OF_WEEK``
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -195,6 +197,10 @@ For example, assuming current date is `June 16, 2019`:
     datetime.datetime(2012, 3, 12, 0, 0)
     >>> parse('March 12, 2012', settings={'REQUIRE_PARTS': ['day', 'month', 'year']})
     datetime.datetime(2012, 3, 12, 0, 0)
+
+.. note:: ``STRICT_PARSING`` and ``REQUIRE_PARTS`` only apply to dates handled by the
+   ``absolute-time`` and ``no-spaces-time`` parsers. To only accept dates handled by
+   those parsers, filter the ``PARSERS`` setting as described below.
 
 ``IGNORE_SURROUNDING_TEXT``: defaults to ``False``. By default, the whole input string
 must be a date, so a date wrapped in surrounding text is not parsed. When this setting
