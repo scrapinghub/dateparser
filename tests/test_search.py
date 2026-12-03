@@ -6,11 +6,12 @@ from unittest.mock import patch
 
 import pytz
 import regex
+from dateutil.relativedelta import relativedelta
 from parameterized import param, parameterized
 
 from dateparser.conf import Settings, apply_settings
 from dateparser.date import DateDataParser
-from dateparser.search import search_dates
+from dateparser.search import search_dates, search_first_date
 from dateparser.search.search import DateSearchWithDetection
 from dateparser.timezone_parser import StaticTzInfo
 from dateparser_data.settings import default_parsers
@@ -1041,6 +1042,43 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual([date[:2] for date in result], expected)
 
+    def test_no_relative_base_leak_across_split_candidates(self) -> None:
+        """The first date of a text must not inherit RELATIVE_BASE left over
+        from a different, unrelated candidate split explored earlier for the
+        same substring.
+        """
+        text = "March 3, 2001, April 9 2001, May 10, June, 14 2002, July 2"
+
+        result = search_dates(text, languages=["en"])
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(today.year, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 3, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 3, 0, 0)),
+                ("May 10", datetime.datetime(2001, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2001, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 14, 0, 0)),
+            ],
+        )
+
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+        )
+        self.assertEqual(
+            result,
+            [
+                ("March 3", datetime.datetime(2000, 3, 3, 0, 0)),
+                ("2001, April", datetime.datetime(2001, 4, 1, 0, 0)),
+                ("9 2001", datetime.datetime(2001, 9, 1, 0, 0)),
+                ("May 10", datetime.datetime(2000, 5, 10, 0, 0)),
+                ("June, 14", datetime.datetime(2000, 6, 14, 0, 0)),
+                ("2002, July", datetime.datetime(2002, 7, 1, 0, 0)),
+            ],
+        )
+
     @parameterized.expand(
         [
             # Arabic
@@ -1454,6 +1492,18 @@ class TestTranslateSearch(BaseTestCase):
             ),
             param(text="a Americ", languages=None, settings=None, expected=None),
             param(
+                text="September 21, 2026: six thousand islands and fifteen hundred lanterns.",
+                languages=["en"],
+                settings=None,
+                expected=[("September 21, 2026", datetime.datetime(2026, 9, 21, 0, 0))],
+            ),
+            param(
+                text="Two thousand five hundred and fifty workers went on strike.",
+                languages=["en"],
+                settings=None,
+                expected=None,
+            ),
+            param(
                 text="in the sample papers. The year of mention refers ",
                 languages=None,
                 settings=None,
@@ -1540,6 +1590,59 @@ class TestTranslateSearch(BaseTestCase):
                     ("Sep 15, 2026 10:50 AM", datetime.datetime(2026, 9, 15, 10, 50)),
                     ("fifty years after", datetime.datetime(2070, 6, 15, 12, 0)),
                 ],
+            ),
+            # Square metres are not minutes.
+            param(
+                text="Apartment 85 m², published on 12 March 2024",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 12 March 2024", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            # Nor dates in any other language, which language detection can
+            # pick: here Norwegian Nynorsk, where "m" is also "minute".
+            param(
+                text="The plot is 25 m² on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="The plot is 25 m^2 on 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("on 5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            param(
+                text="Wohnung 85 m², veröffentlicht am 12. März 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("am 12. März 2024", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            param(
+                text="85m2 2024年3月12日",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("2024年3月12日", datetime.datetime(2024, 3, 12, 0, 0))],
+            ),
+            param(
+                text="Plot 2500 m², sold 5 Jan 2024",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("5 Jan 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+            ),
+            # A year keeps its number before "M2" or "M3", which are also
+            # product names.
+            param(
+                text="Released 30 Oct 2023 M3 MacBook Pro",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("30 Oct 2023", datetime.datetime(2023, 10, 30, 0, 0))],
+            ),
+            param(
+                text="12 May 2024 m2",
+                languages=None,
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("12 May 2024", datetime.datetime(2024, 5, 12, 0, 0))],
             ),
             param(
                 text="On 5 June 2019, 50 years ago",
@@ -1824,6 +1927,133 @@ class TestTranslateSearch(BaseTestCase):
                 languages=["en"],
                 expected=[("in three weeks", relative_base + timedelta(weeks=3))],
             ),
+            # A weekday named with "يوم" is not "1 day ago"
+            param(
+                text="قبل يوم الجمعة",
+                languages=["ar"],
+                expected=[("الجمعة", datetime.datetime(2020, 2, 7, 0, 0))],
+            ),
+            param(
+                text="قبل يوم",
+                languages=["ar"],
+                expected=[("يوم", relative_base - timedelta(days=1))],
+            ),
+            # "month" next to a month name is not "1 month ago"
+            param(
+                text="منذ شهر مايو",
+                languages=["ar"],
+                expected=[("مايو", datetime.datetime(2020, 5, 13, 0, 0))],
+            ),
+            # "year" before a number is "since the year 2010", not "1 year ago"
+            param(
+                text="منذ سنة 2010",
+                languages=["ar"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="пред година 2010",
+                languages=["mk"],
+                expected=[("година 2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="prije godinu 2010",
+                languages=["hr"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="před rok 2010",
+                languages=["cs"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="pred letom 2010",
+                languages=["sl"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="prieš metus 2010",
+                languages=["lt"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="pirms gada 2010",
+                languages=["lv"],
+                expected=[("2010", datetime.datetime(2010, 2, 13, 0, 0))],
+            ),
+            param(
+                text="לפני חודש מרץ",
+                languages=["he"],
+                expected=[("מרץ", datetime.datetime(2020, 3, 13, 0, 0))],
+            ),
+            param(
+                text="преди месец май",
+                languages=["bg"],
+                expected=[("май", datetime.datetime(2020, 5, 13, 0, 0))],
+            ),
+            param(
+                text="пред месец мај",
+                languages=["mk"],
+                expected=[("мај", datetime.datetime(2020, 5, 13, 0, 0))],
+            ),
+            param(
+                text="prije mjesec ožujak",
+                languages=["hr"],
+                expected=[("ožujak", datetime.datetime(2020, 3, 13, 0, 0))],
+            ),
+            # A month unit followed by an ordinary (non-month, non-numeric)
+            # word still reads as "1 month ago": unlike the other units,
+            # the guard here only excludes a number or an actual month name
+            param(
+                text="prije mjesec bio je lijep dan",
+                languages=["hr"],
+                expected=[("mjesec", relative_base - relativedelta(months=1))],
+            ),
+            param(
+                text="пред месец беше убаво време",
+                languages=["mk"],
+                expected=[("месец", relative_base - relativedelta(months=1))],
+            ),
+            param(
+                text="преди месец беше хубаво време",
+                languages=["bg"],
+                expected=[("преди месец", relative_base - relativedelta(months=1))],
+            ),
+            param(
+                text="před měsíc bylo hezky",
+                languages=["cs"],
+                expected=[("před měsíc", relative_base - relativedelta(months=1))],
+            ),
+            # A unit whose exact inflected form is not itself listed as a
+            # dictionary word, only inside "relative-type-regex" (gh-1620):
+            # the expression is still read as a whole, same as ``parse`` reads it
+            param(
+                text="za minutu",
+                languages=["cs"],
+                expected=[("za minutu", relative_base + timedelta(minutes=1))],
+            ),
+            param(
+                text="prieš metus",
+                languages=["lt"],
+                expected=[("prieš metus", relative_base - relativedelta(years=1))],
+            ),
+            param(
+                text="prieš mėnesį",
+                languages=["lt"],
+                expected=[("prieš mėnesį", relative_base - relativedelta(months=1))],
+            ),
+            # Already worked before gh-1620's fix, since "hodinu" and "diena"
+            # (normalized from "dieną") are themselves listed as plain
+            # dictionary words - kept here as a regression guard
+            param(
+                text="za hodinu",
+                languages=["cs"],
+                expected=[("za hodinu", relative_base + timedelta(hours=1))],
+            ),
+            param(
+                text="prieš dieną",
+                languages=["lt"],
+                expected=[("dieną", relative_base - timedelta(days=1))],
+            ),
         ]
     )
     def test_search_dates_with_a_relative_expression_reads_its_direction(
@@ -1836,6 +2066,87 @@ class TestTranslateSearch(BaseTestCase):
             text, languages=languages, settings={"RELATIVE_BASE": relative_base}
         )
         self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
+            param(text="Počkej minutu.", languages=["cs"]),
+            param(text="před dnem nezávislosti", languages=["cs"]),
+            param(text="לפני יום הולדת", languages=["he"]),
+            param(text="לפני יום כיפור", languages=["he"]),
+            # A unit before another word is not "1 unit ago", same as the
+            # cs/he cases above
+            param(text="před den D", languages=["cs"]),
+            param(text="prieš dieną Kalėdų", languages=["lt"]),
+            param(text="пред час по математика", languages=["mk"]),
+            # A unit before a number is not "1 unit ago" either
+            param(text="před den 5", languages=["cs"]),
+            param(text="prieš dieną 5", languages=["lt"]),
+            param(text="пред ден 5", languages=["mk"]),
+            # A month unit before a number is not "1 month ago" either
+            param(text="prije mjesec 5", languages=["hr"]),
+            param(text="пред месец 5", languages=["mk"]),
+            param(text="преди месец 5", languages=["bg"]),
+            param(text="před měsíc 5", languages=["cs"]),
+        ]
+    )
+    def test_search_dates_does_not_read_a_noun_as_a_relative_date(
+        self, text: str, languages: list[str]
+    ) -> None:
+        result = search_dates(
+            text, languages=languages, settings={"RELATIVE_BASE": relative_base}
+        )
+        self.assertIsNone(result)
+
+    def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
+        self,
+    ) -> None:
+        # gh-1620: a narrow fix that only added "minutu" as a dictionary word
+        # for "minute" lost the "1" here, because the two changes misaligned
+        # by coincidence; matching the whole phrase at once, as ``parse``
+        # already does, does not have that problem
+        result = search_dates(
+            "Zavolej mámě, pak odejdu za minutu",
+            languages=["cs"],
+            settings={"RELATIVE_BASE": relative_base},
+        )
+        self.assertEqual(result, [("za minutu", relative_base + timedelta(minutes=1))])
+
+    @parameterized.expand(
+        [
+            param(
+                text="قبل ساعة الصفر",
+                languages=["ar"],
+                not_expected=relative_base - timedelta(hours=1),
+            ),
+            param(
+                text="قبل سنة الهجرة",
+                languages=["ar"],
+                not_expected=relative_base - relativedelta(years=1),
+            ),
+            param(
+                text="قبل أسبوع الامتحانات",
+                languages=["ar"],
+                not_expected=relative_base - timedelta(weeks=1),
+            ),
+            param(
+                text="לפני שבוע הספר",
+                languages=["he"],
+                not_expected=relative_base - timedelta(weeks=1),
+            ),
+            param(
+                text="לפני שנה הבאה",
+                languages=["he"],
+                not_expected=relative_base - relativedelta(years=1),
+            ),
+        ]
+    )
+    def test_search_dates_does_not_read_a_unit_before_a_definite_noun_as_ago(
+        self, text: str, languages: list[str], not_expected: datetime.datetime
+    ) -> None:
+        result = search_dates(
+            text, languages=languages, settings={"RELATIVE_BASE": relative_base}
+        )
+        self.assertNotIn(not_expected, [item[1] for item in result or []])
 
     @parameterized.expand(
         [
@@ -2406,6 +2717,37 @@ class TestTranslateSearch(BaseTestCase):
     ) -> None:
         result = search_dates(text, add_detected_language=add_detected_language)
         self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
+            param(text="Do you have a car", strategy="split"),
+            param(text="bar", strategy="split"),
+            param(text="are", strategy="ngram"),
+            param(text="car", strategy="ngram"),
+            param(text="Mai", strategy="split"),
+            param(text="lun", strategy="ngram"),
+        ]
+    )
+    def test_search_dates_ignores_short_words_of_a_detected_language(
+        self, text: str, strategy: str
+    ) -> None:
+        self.assertIsNone(search_dates(text, strategy=strategy))
+
+    @parameterized.expand(
+        [
+            param(text="See you Mon", languages=None, expected="Mon"),
+            param(text="Nos vemos el lun", languages=["es"], expected="lun"),
+            param(text="hoy", languages=None, expected="hoy"),
+            param(text="Ouvert le lun", languages=None, expected="le lun"),
+            param(text="Wir sehen uns im Mai", languages=None, expected="im Mai"),
+        ]
+    )
+    def test_search_dates_finds_short_words(
+        self, text: str, languages: list[str] | None, expected: str
+    ) -> None:
+        result = search_dates(text, languages=languages)
+        assert result is not None
+        self.assertEqual([date[0] for date in result], [expected])
 
     @parameterized.expand(
         [
@@ -3514,3 +3856,78 @@ class TestNgramSearch(BaseTestCase):
     def test_unknown_strategy_raises_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "strategy must be"):
             search_dates("4 October 1957", languages=["en"], strategy="unknown")
+
+
+class TestSearchFirstDate(BaseTestCase):
+    @parameterized.expand(
+        [
+            param(
+                text, languages, settings, strategy, add_detected_language, add_period
+            )
+            for text, languages, settings in [
+                (
+                    "Launched on 4 October 1957, it fell on 4 January 1958.",
+                    ["en"],
+                    None,
+                ),
+                (
+                    "19 марта 2001 был хороший день. 20 марта тоже был хороший день.",
+                    ["en", "ru"],
+                    None,
+                ),
+                (
+                    "Em outubro de 1936, Alemanha e Itália formaram o Eixo Roma-Berlim.",
+                    None,
+                    {"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+                ),
+                (
+                    "Messages from the past month",
+                    ["en"],
+                    {
+                        "RETURN_TIME_SPAN": True,
+                        "RELATIVE_BASE": datetime.datetime(2025, 2, 15),
+                    },
+                ),
+                (
+                    "The case was heard yesterday and last Friday.",
+                    ["en"],
+                    {"RELATIVE_BASE": datetime.datetime(2025, 2, 15)},
+                ),
+                ("Hello world", ["en"], None),
+            ]
+            for strategy in ("split", "ngram")
+            for add_detected_language in (False, True)
+            for add_period in (False, True)
+        ]
+    )
+    def test_matches_first_search_dates_result(
+        self,
+        text: str,
+        languages: list[str],
+        settings: dict[str, Any] | None,
+        strategy: str,
+        add_detected_language: bool,
+        add_period: bool,
+    ) -> None:
+        kwargs: dict[str, Any] = {
+            "languages": languages,
+            "settings": settings,
+            "strategy": strategy,
+            "add_detected_language": add_detected_language,
+            "add_period": add_period,
+        }
+        expected = search_dates(text, **kwargs)
+        self.assertEqual(
+            search_first_date(text, **kwargs), expected[0] if expected else None
+        )
+
+    def test_date_formats(self) -> None:
+        text = "Launched on 04/10/1957, it fell on 04/01/1958."
+        kwargs: dict[str, Any] = {
+            "languages": ["en"],
+            "strategy": "ngram",
+            "date_formats": ["%d/%m/%Y"],
+        }
+        expected = search_dates(text, **kwargs)
+        assert expected is not None
+        self.assertEqual(search_first_date(text, **kwargs), expected[0])

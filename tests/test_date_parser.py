@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import wraps
 from typing import Any
 from unittest.mock import Mock, patch
@@ -329,6 +329,11 @@ class TestDateParser(BaseTestCase):
             param("12-12 июня 2021", datetime(2021, 6, 12, 0, 0)),
             param("5-5 juin 2021", datetime(2021, 6, 5, 0, 0)),
             param("12 - 14 czerwca 2021", datetime(2021, 6, 12, 0, 0)),
+            # 24-hour times without a colon
+            param("Jul 20, 2019, 1313", datetime(2019, 7, 20, 13, 13)),
+            param("2019-07-20 0800", datetime(2019, 7, 20, 8, 0)),
+            param("6/4/25 0730", datetime(2025, 6, 4, 7, 30)),
+            param("June 16-18, 1815", datetime(1815, 6, 16, 0, 0)),
             param("03/06/2010a", datetime(2010, 6, 3, 0, 0)),
             param("01.02.2011, godz. 08:39", datetime(2011, 2, 1, 8, 39)),
             param("22/09/2010 alle ore 14:31", datetime(2010, 9, 22, 14, 31)),
@@ -679,6 +684,12 @@ class TestDateParser(BaseTestCase):
                 datetime(2024, 1, 15, 9, 30, 0),
             ),
             param("2019-09-28WIB19:17:34+07:00", datetime(2019, 9, 28, 12, 17, 34)),
+            # Twitter-style date format, with the offset before the trailing
+            # year instead of at the end of the string, see GH-375.
+            param(
+                "Fri Jan 26 16:32:21 +0000 2018",
+                datetime(2018, 1, 26, 16, 32, 21),
+            ),
         ]
     )
     def test_parsing_with_utc_offsets(
@@ -694,6 +705,11 @@ class TestDateParser(BaseTestCase):
     def test_empty_dates_string_is_not_parsed(self) -> None:
         self.when_date_is_parsed_by_date_parser("")
         self.then_error_was_raised(ValueError, ["Empty string"])
+
+    def test_string_without_tokens_is_not_parsed(self) -> None:
+        # Only the braces are left once they are stripped.
+        self.when_date_is_parsed_by_date_parser("()")
+        self.then_error_was_raised(ValueError, ["Nothing to parse"])
 
     @parameterized.expand(
         [
@@ -714,8 +730,7 @@ class TestDateParser(BaseTestCase):
             param("t", "Nothing to parse"),
             param("5 06 Mar 2009", "Unable to parse: march"),
             param("Mar 5 06 2009", "Too many numbers in date string"),
-            param("6/4/25 0730", "Too many numbers in date string"),
-            param("6-4-25 0730", "Too many numbers in date string"),
+            param("Sep 25, 2026 2014", "Too many numbers in date string"),
         ]
     )
     def test_dates_not_parsed(self, date_string: str, message: str) -> None:
@@ -1120,9 +1135,7 @@ class TestDateParser(BaseTestCase):
     @parameterized.expand(
         [
             param({}, datetime(2021, 4, 29, 6, tzinfo=timezone(timedelta(hours=2)))),
-            param(
-                {"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=timezone.utc)
-            ),
+            param({"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=UTC)),
             param({"RETURN_AS_TIMEZONE_AWARE": False}, datetime(2021, 4, 29, 6)),
         ]
     )
@@ -1367,6 +1380,23 @@ class TestDateParser(BaseTestCase):
                 "April MCCCCLXXVIIII", expected=datetime(1479, 4, 15), period="month"
             ),
             param("April MMX", expected=datetime(2010, 4, 15), period="month"),
+            # English year words
+            param(
+                "26th day of August, in the year Two Thousand Eight",
+                expected=datetime(2008, 8, 26),
+                period="day",
+            ),
+            param(
+                "1 May, one thousand nine hundred and ninety-nine",
+                expected=datetime(1999, 5, 1),
+                period="day",
+            ),
+            param(
+                "May nineteen ninety nine",
+                expected=datetime(1999, 5, 15),
+                period="month",
+            ),
+            param("nineteen oh five", expected=datetime(1905, 2, 15), period="year"),
             # Russian
             param("1000 год", expected=datetime(1000, 2, 15), period="year"),
             param("1001 год", expected=datetime(1001, 2, 15), period="year"),
@@ -1857,7 +1887,7 @@ class TestDateParser(BaseTestCase):
         class UtilsDateTime(datetime):
             @classmethod
             def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
-                return datetime(2023, 11, 7, 2, 15, tzinfo=timezone.utc).astimezone(tz)
+                return datetime(2023, 11, 7, 2, 15, tzinfo=UTC).astimezone(tz)
 
         with patch("dateparser.utils.datetime", UtilsDateTime):
             result = parse(
@@ -2497,7 +2527,7 @@ class TestDateParser(BaseTestCase):
             date_formats=["%m/%d/%y"],
             settings={
                 "PREFER_DATES_FROM": "past",
-                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=timezone.utc),
+                "RELATIVE_BASE": datetime(1980, 1, 1, tzinfo=UTC),
             },
         )
         self.assertIsNotNone(result)
@@ -2655,6 +2685,20 @@ class TestDateParser(BaseTestCase):
         ]
     )
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
+
+    @parameterized.expand(
+        [
+            param("fifteen twenty years ago"),
+            param("two thousand five hundred and fifty workers"),
+            param("in may, two thousand five hundred and fifty workers"),
+            param("in the year two thousand eight years ago"),
+            param("in the year twenty twenty-six years ago"),
+        ]
+    )
+    def test_english_number_words_outside_dates_are_not_parsed(
+        self, date_string: str
+    ) -> None:
         self.assertIsNone(parse(date_string, languages=["en"]))
 
     @parameterized.expand([param("next 2020-05-05"), param("last 10:00")])

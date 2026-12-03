@@ -60,6 +60,97 @@ def _is_symbol_glued_amount(token: str) -> bool:
     return False
 
 
+_ENGLISH_UNITS = [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+]
+_ENGLISH_TEENS = [
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+]
+_ENGLISH_TENS = [
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+]
+_ENGLISH_NUMBER_WORDS = {
+    **{word: value for value, word in enumerate(_ENGLISH_UNITS, 1)},
+    **{word: value for value, word in enumerate(_ENGLISH_TEENS, 10)},
+    **{word: value * 10 for value, word in enumerate(_ENGLISH_TENS, 2)},
+}
+_ENGLISH_UNIT = f"(?:{'|'.join(_ENGLISH_UNITS)})"
+_ENGLISH_TENS_UNIT = rf"(?:{'|'.join(_ENGLISH_TENS)})(?:[\s-]{_ENGLISH_UNIT})?"
+_ENGLISH_10_99 = f"(?:{_ENGLISH_TENS_UNIT}|{'|'.join(_ENGLISH_TEENS)})"
+_ENGLISH_1_99 = f"(?:{_ENGLISH_10_99}|{_ENGLISH_UNIT})"
+# Pairs starting below thirteen, like "ten twenty", are times of the day.
+_ENGLISH_13_99 = f"(?:{_ENGLISH_TENS_UNIT}|{'|'.join(_ENGLISH_TEENS[3:])})"
+_ENGLISH_YEAR = (
+    rf"(?P<year>{_ENGLISH_UNIT}\s+thousand"
+    rf"(?:\s+(?:and\s+)?{_ENGLISH_UNIT}\s+hundred)?\s+(?:and\s+)?{_ENGLISH_1_99}"
+    rf"|{_ENGLISH_10_99}\s+hundred\s+(?:and\s+)?{_ENGLISH_1_99}"
+    rf"|(?P<century>{_ENGLISH_13_99})\s+(?P<rest>oh\s+{_ENGLISH_UNIT}|{_ENGLISH_10_99})"
+    r")"
+)
+_ENGLISH_MONTH = (
+    "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    "|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+)
+_ENGLISH_TIME_UNIT = "(?:year|month|week|day|hour|minute|second)s?"
+_ENGLISH_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+# Number words are only read as a year on their own, or after "year" or a
+# month name, since they are otherwise usually amounts.
+_RE_ENGLISH_YEAR = re.compile(rf"\s*{_ENGLISH_YEAR}\s*")
+_RE_ENGLISH_YEAR_IN_DATE = re.compile(
+    rf"(\b(?:year|{_ENGLISH_DAY}\s+(?:of\s+)?(?:{_ENGLISH_MONTH})\.?,?"
+    rf"|(?:{_ENGLISH_MONTH})\.?(?:\s+{_ENGLISH_DAY},?)?)\s+)"
+    rf"{_ENGLISH_YEAR}\b(?!-|\s+(?:hundred|thousand|{_ENGLISH_TIME_UNIT})\b)"
+)
+
+
+def _english_year_to_digits(match: re.Match[str]) -> str:
+    words = match["year"]
+    if match["century"]:
+        words = f"{match['century']} hundred {match['rest']}"
+    total = current = 0
+    for word in re.split(r"[\s-]+", words):
+        if word == "thousand":
+            total += current * 1000
+            current = 0
+        elif word == "hundred":
+            current *= 100
+        else:
+            current += _ENGLISH_NUMBER_WORDS.get(word, 0)
+    return str(total + current)
+
+
+def _simplify_english_years(date_string: str) -> str:
+    if match := _RE_ENGLISH_YEAR.fullmatch(date_string):
+        return _english_year_to_digits(match)
+    return _RE_ENGLISH_YEAR_IN_DATE.sub(
+        lambda match: match[1] + _english_year_to_digits(match), date_string
+    )
+
+
 # Arabic and Persian text is often typed with the yeh and kaf of the other
 # language, so both the language data and the input of these languages use the
 # Arabic letters, which are also what Unicode normalization turns ئ into.
@@ -125,6 +216,24 @@ _ENCLOSED_TIME = re.compile(r"\d{1,2}(?::\d{2}(?::\d{2})?)?(?:am|pm)?")
 _ENCLOSED_WORDS = {"am", "pm", *_WEEKDAYS}
 _BLANK_OR_WEEKDAYS = {"", *_WEEKDAYS}
 
+# The longest relative-date expression in any locale's "relative-type-regex"
+# data is 7 words (Ewe's "le ƒe ... si va yi me"); this bounds how many
+# simplified tokens _match_relative_phrase tries to join into one.
+_MAX_RELATIVE_PHRASE_WORDS = 8
+
+_FRESHNESS_WORDS = {
+    "century",
+    "decade",
+    "fortnight",
+    "day",
+    "week",
+    "month",
+    "year",
+    "hour",
+    "minute",
+    "second",
+}
+
 
 def _first_non_weekday(chunk: Sequence[str | None], start: int) -> int:
     """Return the index of the first token of *chunk*, from index *start* on,
@@ -162,6 +271,8 @@ class Locale:
     _wordchars: set[str] | None = None
     _relative_translations: dict[re.Pattern[str], str] | None = None
     _normalized_relative_translations: dict[re.Pattern[str], str] | None = None
+    _relative_phrase_triggers: tuple[set[str], set[str]] | None = None
+    _normalized_relative_phrase_triggers: tuple[set[str], set[str]] | None = None
     _abbreviations: list[str] | None = None
     _sentence_splitter: re.Pattern[str] | None = None
     _split_dictionary: dict[str, str | None] | None = None
@@ -485,6 +596,57 @@ class Locale:
             relative_dictionary[compiled_pattern] = key
         return relative_dictionary
 
+    def _get_relative_phrase_triggers(
+        self, settings: "Settings | None" = None
+    ) -> tuple[set[str], set[str]]:
+        r"""Return two lowercased word sets built from every
+        "relative-type-regex" pattern, used to cheaply rule out, before
+        :meth:`_match_relative_phrase` joins and regex-tests a whole window
+        of tokens, a token that could not possibly start a relative-date
+        phrase:
+
+        - the pattern's own first word (e.g. "za" from Czech "za (\d+)
+          minutu"), checked against a non-digit token;
+        - for a pattern that instead starts with the digit group itself
+          (e.g. Azerbaijani "(\d+) gün öncə"), the word right after it
+          ("gün"), checked against the token *following* a digit token,
+          since the digit itself is too common in ordinary text (e.g. a
+          year) to be a useful trigger on its own."""
+        assert settings is not None
+        with self._lock:
+            if settings.NORMALIZE:
+                if self._normalized_relative_phrase_triggers is None:
+                    self._normalized_relative_phrase_triggers = (
+                        self._generate_relative_phrase_triggers(normalize=True)
+                    )
+                return self._normalized_relative_phrase_triggers
+            if self._relative_phrase_triggers is None:
+                self._relative_phrase_triggers = (
+                    self._generate_relative_phrase_triggers(normalize=False)
+                )
+            return self._relative_phrase_triggers
+
+    def _generate_relative_phrase_triggers(
+        self, normalize: bool = False
+    ) -> tuple[set[str], set[str]]:
+        leading_triggers: set[str] = set()
+        post_digit_triggers: set[str] = set()
+        for patterns in self.info.get("relative-type-regex", {}).values():
+            for pattern in patterns:
+                words = pattern.split(" ")
+                if words[0].startswith(("(", "\\d")):
+                    # The pattern starts with the digit group itself; the
+                    # word right after it is the trigger instead.
+                    if len(words) < 2:
+                        continue
+                    trigger_set, word = post_digit_triggers, words[1]
+                else:
+                    trigger_set, word = leading_triggers, words[0]
+                if normalize:
+                    word = normalize_unicode(word)
+                trigger_set.add(word.lower())
+        return leading_triggers, post_digit_triggers
+
     def translate_search(  # noqa: PLR0912, PLR0915
         self, search_string: str, settings: "Settings | None" = None
     ) -> tuple[list[str], list[str]]:
@@ -492,6 +654,10 @@ class Locale:
         word_joint_unsupported_languages = ["zh", "ja"]
         sentences = self._sentence_split(search_string, settings=settings)
         dictionary = self._get_dictionary(settings=settings)
+        relative_translations = self._get_relative_translations(settings=settings)
+        leading_triggers, post_digit_triggers = self._get_relative_phrase_triggers(
+            settings=settings
+        )
         translated: list[Any] = []
         original: list[Any] = []
         for sentence in sentences:
@@ -501,7 +667,7 @@ class Locale:
             translated_chunk: list[str | None] = []
             original_chunk: list[str] = []
             last_token_index = len(simplified_tokens) - 1
-            skip_next_token = False
+            skip_until = -1
             # Without spaces between words, brackets enclose parts of a date,
             # e.g. the weekday of "2016年3月21日(月)".
             enclosed_dates = "no_word_spacing" not in self.info
@@ -514,8 +680,7 @@ class Locale:
                 current_and_next_joined = self._join_chunk(
                     [word, next_word], settings=settings
                 )
-                if skip_next_token:
-                    skip_next_token = False
+                if i <= skip_until:
                     continue
 
                 if (
@@ -552,9 +717,38 @@ class Locale:
                         original.append(original_chunk)
                         original_chunk = []
 
+                relative_phrase = (
+                    relative_translations
+                    and word not in dashes
+                    and (
+                        word.lower() in leading_triggers
+                        or (word.isdigit() and next_word.lower() in post_digit_triggers)
+                    )
+                    and self._match_relative_phrase(
+                        simplified_tokens,
+                        i,
+                        relative_translations,
+                        dictionary,
+                        settings=settings,
+                    )
+                )
                 if word in {"", " "}:
                     translated_chunk.append(word)
                     original_chunk.append(original_tokens[i])
+                elif relative_phrase:
+                    translated_text, consumed = relative_phrase
+                    translated_chunk.append(translated_text)
+                    original_chunk.append(
+                        self._join_chunk(
+                            [
+                                token
+                                for token in original_tokens[i : i + consumed]
+                                if token
+                            ],
+                            settings=settings,
+                        )
+                    )
+                    skip_until = i + consumed - 1
                 elif (
                     next_word
                     and (
@@ -590,7 +784,7 @@ class Locale:
                             settings=settings,
                         )
                     )
-                    skip_next_token = True
+                    skip_until = i + 1
                 elif word in dictionary and word not in dashes:
                     translated_chunk.append(dictionary[word])
                     original_chunk.append(original_tokens[i])
@@ -607,7 +801,7 @@ class Locale:
                     translated_chunk = []
                     original.append(original_chunk)
                     original_chunk = []
-                last_index = i + 1 if skip_next_token else i
+                last_index = max(skip_until, i)
                 if (
                     enclosed_dates
                     and translated_chunk
@@ -754,8 +948,13 @@ class Locale:
         original_tokens = self._word_split(
             self._break_standalone_marks(original), settings=settings
         )
+        # A year made of several words would leave fewer words in the
+        # translation than in the original text, which search_dates() splits
+        # in parallel.
         simplified_tokens = self._word_split(
-            self._simplify(normalize_unicode(original), settings=settings),
+            self._simplify(
+                normalize_unicode(original), settings=settings, english_year_words=False
+            ),
             settings=settings,
         )
         if len(original_tokens) == len(simplified_tokens):
@@ -919,6 +1118,47 @@ class Locale:
         end = len(token.rstrip(PUNCTUATION))
         return token[:start] + translation + token[end:]
 
+    def _match_relative_phrase(
+        self,
+        simplified_tokens: list[str],
+        start: int,
+        relative_translations: dict[re.Pattern[str], str],
+        dictionary: Dictionary,
+        settings: "Settings | None",
+    ) -> tuple[str, int] | None:
+        """Return the English translation and the number of tokens consumed
+        for the relative-date phrase (e.g. Czech "za 1 minutu") that starts
+        at *start* in *simplified_tokens*, matched with the same per-phrase
+        regexes :meth:`_translate` applies to a single token that
+        :class:`Dictionary` kept whole for the same reason - or None if no
+        such phrase starts there.
+
+        A window that already has, anywhere in it, a plain dictionary word
+        for a unit of time (e.g. "hodinu", or "weeks'" in "in three weeks'
+        time") is skipped: the existing word-by-word translation already
+        completes the "quantity + unit" meaning there on its own, and stops
+        in the same place without this method's help. Only a window whose
+        unit word the dictionary never resolves by itself anywhere (e.g.
+        "minutu") needs the whole phrase matched at once. The longest window
+        that passes this check wins, since a shorter prefix of a phrase can
+        itself be a different, shorter phrase."""
+        last = min(len(simplified_tokens), start + _MAX_RELATIVE_PHRASE_WORDS)
+        for end in range(last, start, -1):
+            window = simplified_tokens[start:end]
+            if any(token in ("", " ") for token in window):
+                continue
+            if any(
+                dictionary[token.strip(PUNCTUATION)] in _FRESHNESS_WORDS
+                for token in window
+                if token.strip(PUNCTUATION) in dictionary
+            ):
+                continue
+            joined = self._join_chunk(window, settings=settings)
+            for pattern, replacement in relative_translations.items():
+                if pattern.match(joined):
+                    return pattern.sub(replacement, joined), end - start
+        return None
+
     @staticmethod
     def _attached_group_end(
         simplified_tokens: list[str],
@@ -981,8 +1221,15 @@ class Locale:
 
         return re.search(r"\d+", token) is not None
 
-    def _simplify(self, date_string: str, settings: "Settings | None" = None) -> str:
+    def _simplify(
+        self,
+        date_string: str,
+        settings: "Settings | None" = None,
+        english_year_words: bool = True,
+    ) -> str:
         date_string = date_string.lower()
+        if english_year_words and self.shortname.split("-")[0] == "en":
+            date_string = _simplify_english_years(date_string)
         if self._translates_letters:
             date_string = _translate_letters(date_string)
         simplifications = self._get_simplifications(settings=settings)
@@ -1084,23 +1331,11 @@ class Locale:
         return simplifications
 
     def _clear_future_words(self, words: list[str]) -> list[str]:
-        freshness_words = {
-            "century",
-            "decade",
-            "fortnight",
-            "day",
-            "week",
-            "month",
-            "year",
-            "hour",
-            "minute",
-            "second",
-        }
         # A unit keeps the punctuation it was written next to, so "2 hours,"
         # becomes "hour,". That is still the unit of a future expression, and
         # dropping the "in" of one is what turns it into a past date.
         bare_words = {word.strip(PUNCTUATION) for word in words if word}
-        if bare_words.isdisjoint(freshness_words):
+        if bare_words.isdisjoint(_FRESHNESS_WORDS):
             words[words.index("in")] = ""
         return words
 
