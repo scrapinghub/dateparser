@@ -295,7 +295,7 @@ info = {
             "(\\d++[.,]?\\d*+|yon|de|twa|kat|senk|sis|sèt|uit|nèf|dis|onz|douz) (sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni) aprè": "nan \\1 \\2"
         },
         {
-            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?(minit|segond|è)": "\\1 \\2"
+            "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?(min(?:it)?|sec|segon[nd]|z?è|èdtan|jou)": "\\1 \\2"
         },
         {
             "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?s\\b": "\\1 segond"
