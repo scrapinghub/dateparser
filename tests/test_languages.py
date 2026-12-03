@@ -525,6 +525,7 @@ class TestBundledLanguages(BaseTestCase):
             param("hsb", "štwórtk 2000 awg 14", "thursday 2000 august 14"),
             # ht
             param("ht", "15 janvye 2023", "15 january 2023"),
+            param("ht", "15 janvye 2023 a 5 è", "15 january 2023 5:00"),
             param("ht", "3 fevriye 2021 14:30", "3 february 2021 14:30"),
             param("ht", "2 me", "2 may"),
             param("ht", "lendi 5 jen 2023", "monday 5 june 2023"),
