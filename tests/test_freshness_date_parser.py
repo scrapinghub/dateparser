@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from functools import wraps
 from time import monotonic
 from typing import Any
@@ -2718,7 +2718,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
         self.then_date_was_parsed_by_freshness_parser()
         self.assertEqual(
             expected_utc,
-            self.result["date_obj"].astimezone(timezone.utc).isoformat(),
+            self.result["date_obj"].astimezone(UTC).isoformat(),
         )
 
     def test_freshness_date_with_to_timezone_setting(self) -> None:
