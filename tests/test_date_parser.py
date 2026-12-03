@@ -1376,6 +1376,23 @@ class TestDateParser(BaseTestCase):
                 "April MCCCCLXXVIIII", expected=datetime(1479, 4, 15), period="month"
             ),
             param("April MMX", expected=datetime(2010, 4, 15), period="month"),
+            # English year words
+            param(
+                "26th day of August, in the year Two Thousand Eight",
+                expected=datetime(2008, 8, 26),
+                period="day",
+            ),
+            param(
+                "1 May, one thousand nine hundred and ninety-nine",
+                expected=datetime(1999, 5, 1),
+                period="day",
+            ),
+            param(
+                "May nineteen ninety nine",
+                expected=datetime(1999, 5, 15),
+                period="month",
+            ),
+            param("nineteen oh five", expected=datetime(1905, 2, 15), period="year"),
             # Russian
             param("1000 год", expected=datetime(1000, 2, 15), period="year"),
             param("1001 год", expected=datetime(1001, 2, 15), period="year"),
@@ -2664,6 +2681,20 @@ class TestDateParser(BaseTestCase):
         ]
     )
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
+
+    @parameterized.expand(
+        [
+            param("fifteen twenty years ago"),
+            param("two thousand five hundred and fifty workers"),
+            param("in may, two thousand five hundred and fifty workers"),
+            param("in the year two thousand eight years ago"),
+            param("in the year twenty twenty-six years ago"),
+        ]
+    )
+    def test_english_number_words_outside_dates_are_not_parsed(
+        self, date_string: str
+    ) -> None:
         self.assertIsNone(parse(date_string, languages=["en"]))
 
     @parameterized.expand([param("next 2020-05-05"), param("last 10:00")])
