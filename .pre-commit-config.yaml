@@ -14,3 +14,7 @@ repos:
   rev: v1.7.12
   hooks:
     - id: actionlint
+- repo: https://github.com/scrapy/sphinx-scrapy
+  rev: 0.15.0
+  hooks:
+    - id: sphinx-scrapy
