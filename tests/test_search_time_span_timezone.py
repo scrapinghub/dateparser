@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from datetime import timezone as dt_timezone
 from typing import Any
 from unittest.mock import patch
@@ -9,7 +9,7 @@ import pytest
 
 from dateparser.search import search_dates
 
-_INSTANT = datetime(2020, 5, 5, 23, 30, tzinfo=dt_timezone.utc)
+_INSTANT = datetime(2020, 5, 5, 23, 30, tzinfo=UTC)
 # A local time zone far from UTC, as a fixed offset that needs no tz database.
 _LOCAL_ZONE = dt_timezone(timedelta(hours=14))
 
@@ -146,11 +146,11 @@ def test_time_span_is_converted_to_to_timezone(
     ) == {"past 1 day (start)": start, "past 1 day (end)": end}
 
 
-_AWARE_BASE = datetime(2019, 1, 10, 12, 0, tzinfo=dt_timezone.utc)
+_AWARE_BASE = datetime(2019, 1, 10, 12, 0, tzinfo=UTC)
 
 # 2020-10-25 00:30 UTC is 02:30 CEST in Berlin, the first of the two 02:30s of
 # that night: the offset of the time cannot be told from its wall clock.
-_REPEATED_HOUR = datetime(2020, 10, 25, 0, 30, tzinfo=dt_timezone.utc)
+_REPEATED_HOUR = datetime(2020, 10, 25, 0, 30, tzinfo=UTC)
 
 
 def test_time_span_from_an_aware_relative_base_is_naive_when_asked() -> None:
