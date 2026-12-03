@@ -1155,6 +1155,15 @@ class TestTranslateSearch(BaseTestCase):
                 ],
             ),
             param(
+                text="july 2018 - december 2020",
+                languages=["en", "fr"],
+                settings={"PREFER_DAY_OF_MONTH": "first"},
+                expected=[
+                    ("july 2018", datetime.datetime(2018, 7, 1, 0, 0)),
+                    ("december 2020", datetime.datetime(2020, 12, 1, 0, 0)),
+                ],
+            ),
+            param(
                 text="um 10 Uhr am 5. Mai 2021",
                 languages=["de"],
                 settings=None,
@@ -1167,6 +1176,124 @@ class TestTranslateSearch(BaseTestCase):
                 languages=["de"],
                 settings=None,
                 expected=[("1990 am 3. März in", datetime.datetime(1990, 3, 3, 0, 0))],
+            ),
+            param(
+                text="20/10/2020 06:00 am",
+                languages=["en"],
+                settings=None,
+                expected=[
+                    ("20/10/2020 06:00 am", datetime.datetime(2020, 10, 20, 6, 0))
+                ],
+            ),
+            param(
+                text="2020-10-15 09:14 阅读:",
+                languages=None,
+                settings=None,
+                expected=[("2020-10-15 09:14", datetime.datetime(2020, 10, 15, 9, 14))],
+            ),
+            param(
+                text="18/08/2020 01.44 PM",
+                languages=["en"],
+                settings=None,
+                expected=[
+                    ("18/08/2020 01.44 PM", datetime.datetime(2020, 8, 18, 13, 44))
+                ],
+            ),
+            param(
+                text="发布时间： 2020-11-07 16:22:24",
+                languages=["zh"],
+                settings=None,
+                expected=[
+                    (
+                        "2020-11-07 16:22:24",
+                        datetime.datetime(2020, 11, 7, 16, 22, 24),
+                    )
+                ],
+            ),
+            param(
+                text="Erhverv - 07. januar 2021 kl. 10:05",
+                languages=["da", "en"],
+                settings=None,
+                expected=[
+                    (
+                        "07. januar 2021 kl. 10:05",
+                        datetime.datetime(2021, 1, 7, 10, 5),
+                    )
+                ],
+            ),
+            param(
+                text="Minggu, 11 Oktober 2020",
+                languages=["id"],
+                settings=None,
+                expected=[
+                    ("Minggu, 11 Oktober 2020", datetime.datetime(2020, 10, 11, 0, 0))
+                ],
+            ),
+            param(
+                text="Week, 15 November 2020",
+                languages=["en"],
+                settings=None,
+                expected=[("15 November 2020", datetime.datetime(2020, 11, 15, 0, 0))],
+            ),
+            param(
+                text="Jumat 23 Oct 2020 04:55 WIB",
+                languages=["id", "en"],
+                settings=None,
+                expected=[
+                    (
+                        "23 Oct 2020 04:55 WIB",
+                        datetime.datetime(
+                            2020,
+                            10,
+                            23,
+                            4,
+                            55,
+                            tzinfo=StaticTzInfo("WIB", timedelta(hours=7)),
+                        ),
+                    )
+                ],
+            ),
+            param(
+                text="5 May 2020 up 21%",
+                languages=["en"],
+                settings=None,
+                expected=[("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+            ),
+            param(
+                text="5 May 2020 21%",
+                languages=["en"],
+                settings=None,
+                expected=[("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+            ),
+            param(
+                text="5 mai 2020 5,8 %",
+                languages=["fr"],
+                settings=None,
+                expected=[("5 mai 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+            ),
+            param(
+                text="2021-01-07 5.8 %",
+                languages=["zh"],
+                settings=None,
+                expected=[("2021-01-07", datetime.datetime(2021, 1, 7, 0, 0))],
+            ),
+            param(
+                text="日期：星期一 2020年12月28日",
+                languages=["zh"],
+                settings=None,
+                expected=[("2020年12月28日", datetime.datetime(2020, 12, 28, 0, 0))],
+            ),
+            param(
+                text="2 minggu lalu",
+                languages=["id"],
+                settings={"RELATIVE_BASE": datetime.datetime(2021, 4, 1)},
+                expected=[("2 minggu lalu", datetime.datetime(2021, 3, 25, 0, 0))],
+            ),
+            param(
+                text="全年負增長5.8% 2021-01-07",
+                languages=["zh"],
+                settings=None,
+                expected=[("2021-01-07", datetime.datetime(2021, 1, 7, 0, 0))],
             ),
             # The period of an abbreviated month or weekday name, e.g. "Jan.",
             # is not mistaken for the end of a sentence.
@@ -1314,6 +1441,7 @@ class TestTranslateSearch(BaseTestCase):
             param(text="", languages=None, settings=None, expected=None),
             # Language not detected
             param(text="Привет", languages=["en"], settings=None, expected=None),
+            param(text="Привет", languages=None, settings=None, expected=None),
             # ZeroDivisionError
             param(
                 text="DECEMBER 21 19.87 87",
@@ -2405,7 +2533,7 @@ class TestTranslateSearch(BaseTestCase):
             param(
                 text="Minggu, 14 Feb 2021 20:31 WIB",
                 language="id",
-                expected=["Feb 2021", "20:31 WIB"],
+                expected=["Minggu, 14 Feb 2021 20:31 WIB"],
             ),
         ]
     )
