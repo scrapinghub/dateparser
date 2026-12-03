@@ -243,10 +243,10 @@ def _check_between_0_and_1(setting_name: str, setting_value: float) -> None:
 
 
 def _check_prefer_century(setting_name: str, setting_value: int) -> None:
-    if not (100 <= setting_value <= 9900) or setting_value % 100 != 0:
+    if not (1 <= setting_value <= 9900):
         raise SettingValidationError(
             f'"{setting_value}" is not a valid value for "{setting_name}", it '
-            "should be a multiple of 100 between 100 and 9900, e.g. 1900 or 2000."
+            "should be an int between 1 and 9900, e.g. 1900 or 1950."
         )
 
 

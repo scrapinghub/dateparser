@@ -139,7 +139,7 @@ If date string is missing some part, this option ensures consistent results depe
     >>> parse('August', settings={'PREFER_DATES_FROM': 'past'})
     datetime.datetime(2014, 8, 16, 0, 0)
 
-``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` multiple of 100 between ``100`` and ``9900`` (e.g. ``1900`` or ``2000``). It forces dateparser to resolve any ambiguous 2-digit year into that century, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``.
+``PREFER_CENTURY``: defaults to ``None`` and, when set, must be an ``int`` between ``1`` and ``9900``. It forces dateparser to resolve any ambiguous 2-digit year into the 100-year window ``[PREFER_CENTURY, PREFER_CENTURY + 99]``, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``. A value that is a multiple of 100, like ``1900``, resolves into that century (``1900``-``1999``); any other value, like ``1950``, resolves into the matching 100-year window instead (``1950``-``2049``):
 
 .. versionadded:: 1.6.0
 
@@ -153,6 +153,11 @@ If date string is missing some part, this option ensures consistent results depe
     datetime.datetime(1978, 11, 10, 0, 0)
     >>> parse('8/14/62', settings={'PREFER_CENTURY': 1900})
     datetime.datetime(1962, 8, 14, 0, 0)
+    >>> # resolve into an arbitrary 100-year window instead of a century
+    >>> parse('8/14/62', settings={'PREFER_CENTURY': 1950})
+    datetime.datetime(1962, 8, 14, 0, 0)
+    >>> parse('1/1/30', settings={'PREFER_CENTURY': 1950})
+    datetime.datetime(2030, 1, 1, 0, 0)
 
 ``RELATIVE_BASE``: allows setting the base datetime to use for interpreting
 partial or relative date strings. Defaults to the current date and time. If

@@ -236,18 +236,23 @@ def get_next_leap_year(year: int) -> int:
     return _get_leap_year(year, future=True)
 
 
-def _force_century(date_obj: datetime, century: int) -> datetime:
-    """Force *date_obj*'s year into *century* (e.g. 1900, 2000), to satisfy
+def _force_century(date_obj: datetime, start_year: int) -> datetime:
+    """Force *date_obj*'s 2-digit year into the 100-year window starting at
+    *start_year* (e.g. 1900 for 1900-1999, or 1950 for 1950-2049), to satisfy
     PREFER_CENTURY. This is used to resolve a 2-digit year unambiguously,
     independently of PREFER_DATES_FROM or the current date.
 
     When the forced year falls on Feb 29 in a non-leap year, the next valid
-    leap year is used instead — it is the only one guaranteed to stay within
-    the requested century.
+    leap year is used instead.
 
     Returns the adjusted datetime, or the original when no shift is needed.
     """
-    target_year = century + date_obj.year % 100
+    century_floor = start_year - start_year % 100
+    remainder = date_obj.year % 100
+    if remainder >= start_year % 100:
+        target_year = century_floor + remainder
+    else:
+        target_year = century_floor + 100 + remainder
     try:
         return date_obj.replace(year=target_year)
     except ValueError:

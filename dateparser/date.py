@@ -353,9 +353,9 @@ def _apply_century_preference(
     """Shift *date_obj* to satisfy PREFER_CENTURY or PREFER_DATES_FROM.
 
     When *prefer_century* is set, it takes precedence and *date_obj*'s year
-    is forced into that century outright (see :func:`_force_century`).
-    Otherwise, *date_obj* is shifted by ±100 years to satisfy
-    PREFER_DATES_FROM.
+    is forced into the 100-year window starting at that value outright (see
+    :func:`_force_century`). Otherwise, *date_obj* is shifted by ±100 years
+    to satisfy PREFER_DATES_FROM.
 
     *date_obj* and *now* are compared as naive datetimes, so either of them
     can be tz-aware.  When the shifted year falls on Feb 29 in a non-leap

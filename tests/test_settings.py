@@ -267,10 +267,10 @@ class InvalidSettingsTest(BaseTestCase):
 
     @parameterized.expand(
         [
-            param(1950),  # not a multiple of 100
             param(0),  # below the allowed range
             param(False),  # below the allowed range
             param(-100),  # negative
+            param(9901),  # above the allowed range
             param(10000),  # above the allowed range
         ]
     )
@@ -280,9 +280,22 @@ class InvalidSettingsTest(BaseTestCase):
         with self.assertRaisesRegex(
             SettingValidationError,
             rf'"{invalid_value}" is not a valid value for "PREFER_CENTURY", it '
-            r"should be a multiple of 100 between 100 and 9900",
+            r"should be an int between 1 and 9900",
         ):
             DateDataParser(settings={"PREFER_CENTURY": invalid_value})
+
+    @parameterized.expand(
+        [
+            param(1),
+            param(1900),
+            param(1950),  # not a multiple of 100, but a valid start year
+            param(9900),
+        ]
+    )
+    def test_check_settings_prefer_century_accepts_any_start_year(
+        self, valid_value: int
+    ) -> None:
+        assert DateDataParser(settings={"PREFER_CENTURY": valid_value})
 
     def test_check_settings_extra_check_require_parts(self) -> None:
         with self.assertRaisesRegex(

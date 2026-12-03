@@ -1000,6 +1000,13 @@ class TestDateParser(BaseTestCase):
             param("8/14/62", 1900, datetime(1962, 8, 14)),
             param("1/1/05", 1900, datetime(1905, 1, 1)),
             param("11/10/78", 2000, datetime(2078, 11, 10)),
+            # PREFER_CENTURY also accepts an arbitrary start year, resolving
+            # into the 100-year window [start, start + 99], not just a
+            # century-aligned one.
+            param("8/14/62", 1950, datetime(1962, 8, 14)),
+            param("1/1/30", 1950, datetime(2030, 1, 1)),
+            param("1/1/50", 1950, datetime(1950, 1, 1)),  # lower bound
+            param("1/1/49", 1950, datetime(2049, 1, 1)),  # upper bound
         ]
     )
     def test_preferably_century_dates(
@@ -2720,6 +2727,20 @@ class TestDateParser(BaseTestCase):
                 prefer_century=2000,
                 expected_year=2078,
                 description="PREFER_CENTURY forces 20xx",
+            ),
+            param(
+                date_string="8/14/62",
+                date_format="%m/%d/%y",
+                prefer_century=1950,
+                expected_year=1962,
+                description="PREFER_CENTURY accepts an arbitrary start year (1950-2049)",
+            ),
+            param(
+                date_string="1/1/30",
+                date_format="%m/%d/%y",
+                prefer_century=1950,
+                expected_year=2030,
+                description="PREFER_CENTURY with arbitrary start year, upper half of window",
             ),
         ]
     )
