@@ -5,12 +5,17 @@ import regex as re
 
 from dateparser.conf import Settings, apply_settings, check_settings
 from dateparser.custom_language_detection.language_mapping import map_languages
-from dateparser.date import DateDataParser
+from dateparser.date import DateData, DateDataParser
 from dateparser.languages.loader import LocaleDataLoader
 from dateparser.search.text_detection import FullTextLanguageDetector
 from dateparser.utils.time_spans import detect_time_span, generate_time_span
 
 RELATIVE_REG = re.compile("(ago|in|from now|tomorrow|today|yesterday)")
+
+# A fragment made up of just a (possibly ordinal) day number, e.g. "12th" in
+# "12th - 13th April 2019": the first half of an explicit date range whose
+# month/year must be filled in from the second, complete, half.
+BARE_DAY_REG = re.compile(r"^(\d{1,2})(?:st|nd|rd|th)?\.?$", re.IGNORECASE)
 
 
 def date_is_relative(translation):
@@ -72,6 +77,7 @@ class _ExactLanguageSearch:
         return (
             possible_parsed_splits[best_index],
             possible_substrings_splits[best_index],
+            best_index,
         )
 
     def split_by(self, item, original, splitter):
@@ -118,6 +124,7 @@ class _ExactLanguageSearch:
     def parse_found_objects(self, parser, to_parse, original, translated, settings):
         parsed = []
         substrings = []
+        parsed_items_text = []
         need_relative_base = True
         if settings.RELATIVE_BASE:
             need_relative_base = False
@@ -131,6 +138,7 @@ class _ExactLanguageSearch:
             if parsed_item["date_obj"]:
                 parsed.append((parsed_item, is_relative))
                 substrings.append(original[i].strip(" .,:()[]-'"))
+                parsed_items_text.append(item)
                 continue
 
             possible_splits = self.split_if_not_parsed(item, original[i])
@@ -139,9 +147,11 @@ class _ExactLanguageSearch:
 
             possible_parsed = []
             possible_substrings = []
+            possible_items_text = []
             for split_translated, split_original in possible_splits:
                 current_parsed = []
                 current_substrings = []
+                current_items_text = []
                 if split_translated:
                     for j, jtem in enumerate(split_translated):
                         if len(jtem) <= 2:
@@ -155,16 +165,60 @@ class _ExactLanguageSearch:
                         )
                         current_parsed.append((parsed_jtem, is_relative_jtem))
                         current_substrings.append(split_original[j].strip(" .,:()[]-"))
+                        current_items_text.append(jtem)
                 possible_parsed.append(current_parsed)
                 possible_substrings.append(current_substrings)
-            parsed_best, substrings_best = self.choose_best_split(
+                possible_items_text.append(current_items_text)
+            parsed_best, substrings_best, best_index = self.choose_best_split(
                 possible_parsed, possible_substrings
             )
+            items_text_best = possible_items_text[best_index]
             for k in range(len(parsed_best)):
                 if parsed_best[k][0]["date_obj"]:
                     parsed.append(parsed_best[k])
                     substrings.append(substrings_best[k])
+                    parsed_items_text.append(items_text_best[k])
+
+        self.fix_date_range_fragments(parsed, parsed_items_text)
         return parsed, substrings
+
+    @staticmethod
+    def fix_date_range_fragments(parsed, parsed_items_text):
+        """
+        Fix bare day fragments from an explicit date range, such as "12th"
+        in "12th - 13th April 2019": parsed on its own, a lone day number is
+        ambiguous (it can be read as a month number) and ends up resolved
+        against today's date instead of the month/year of the range it
+        belongs to. When such a fragment is immediately followed by a fully
+        resolved date, the day number is applied to that date's month/year
+        instead.
+        """
+        for i in range(len(parsed) - 1):
+            current_item, current_is_relative = parsed[i]
+            next_item, next_is_relative = parsed[i + 1]
+
+            if current_is_relative or next_is_relative:
+                continue
+            if next_item["date_obj"] is None or next_item["period"] != "day":
+                continue
+
+            match = BARE_DAY_REG.match(parsed_items_text[i].strip())
+            if not match:
+                continue
+
+            day = int(match.group(1))
+            if not 1 <= day <= 31:
+                continue
+
+            try:
+                fixed_date = next_item["date_obj"].replace(day=day)
+            except ValueError:
+                continue
+
+            fixed_item = DateData(
+                date_obj=fixed_date, period="day", locale=current_item["locale"]
+            )
+            parsed[i] = (fixed_item, current_is_relative)
 
     def search_parse(self, shortname, text, settings):
         translated, original = self.search(shortname, text, settings)

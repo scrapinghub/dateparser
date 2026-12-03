@@ -1333,3 +1333,57 @@ class TestTranslateSearch(BaseTestCase):
         if result:
             span_results = [r for r in result if "(start)" in r[0] or "(end)" in r[0]]
             self.assertEqual(len(span_results), 0)
+
+    @parameterized.expand(
+        [
+            param(
+                text="12th - 13th April 2019",
+                expected=[
+                    ("12th", datetime.datetime(2019, 4, 12, 0, 0)),
+                    ("13th April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description="Issue #522: ordinal day range before a full date",
+            ),
+            param(
+                text="5 - 10 April 2020",
+                expected=[
+                    ("10 April 2020", datetime.datetime(2020, 4, 10, 0, 0)),
+                ],
+                description=(
+                    "Whole range recognized as one date, nothing to fix"
+                ),
+            ),
+            param(
+                text="The event runs from the 28th to the 2nd of January 2024",
+                expected=[
+                    ("the 28th", datetime.datetime(2024, 1, 28, 0, 0)),
+                    (
+                        "the 2nd of January 2024",
+                        datetime.datetime(2024, 1, 2, 0, 0),
+                    ),
+                ],
+                description="Bare day fragment introduced by 'the'",
+            ),
+        ]
+    )
+    def test_search_dates_explicit_date_range(self, text, expected, description):
+        """
+        Test that a bare day fragment opening an explicit date range (e.g.
+        "12th - 13th April 2019") is resolved against the month/year of the
+        full date that closes the range, instead of against today's date.
+        See https://github.com/scrapinghub/dateparser/issues/522.
+        """
+        result = search_dates(text)
+        self.assertEqual(result, expected)
+
+    def test_search_dates_date_range_does_not_affect_unrelated_dates(self):
+        """
+        Two unrelated, independently coarse dates (no fully resolved date
+        follows them) must not be reinterpreted as a range.
+        """
+        result = search_dates("I was born in 1990. I graduated in 2015.")
+        expected = [
+            ("in 1990", datetime.datetime(1990, today.month, today.day, 0, 0)),
+            ("in 2015", datetime.datetime(2015, today.month, today.day, 0, 0)),
+        ]
+        self.assertEqual(result, expected)
