@@ -1889,6 +1889,37 @@ class TestTranslateSearch(BaseTestCase):
                 languages=["cs"],
                 expected=[("před měsíc", relative_base - relativedelta(months=1))],
             ),
+            # A unit whose exact inflected form is not itself listed as a
+            # dictionary word, only inside "relative-type-regex" (gh-1620):
+            # the expression is still read as a whole, same as ``parse`` reads it
+            param(
+                text="za minutu",
+                languages=["cs"],
+                expected=[("za minutu", relative_base + timedelta(minutes=1))],
+            ),
+            param(
+                text="prieš metus",
+                languages=["lt"],
+                expected=[("prieš metus", relative_base - relativedelta(years=1))],
+            ),
+            param(
+                text="prieš mėnesį",
+                languages=["lt"],
+                expected=[("prieš mėnesį", relative_base - relativedelta(months=1))],
+            ),
+            # Already worked before gh-1620's fix, since "hodinu" and "diena"
+            # (normalized from "dieną") are themselves listed as plain
+            # dictionary words - kept here as a regression guard
+            param(
+                text="za hodinu",
+                languages=["cs"],
+                expected=[("za hodinu", relative_base + timedelta(hours=1))],
+            ),
+            param(
+                text="prieš dieną",
+                languages=["lt"],
+                expected=[("dieną", relative_base - timedelta(days=1))],
+            ),
         ]
     )
     def test_search_dates_with_a_relative_expression_reads_its_direction(
@@ -1931,6 +1962,20 @@ class TestTranslateSearch(BaseTestCase):
             text, languages=languages, settings={"RELATIVE_BASE": relative_base}
         )
         self.assertIsNone(result)
+
+    def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
+        self,
+    ) -> None:
+        # gh-1620: a narrow fix that only added "minutu" as a dictionary word
+        # for "minute" lost the "1" here, because the two changes misaligned
+        # by coincidence; matching the whole phrase at once, as ``parse``
+        # already does, does not have that problem
+        result = search_dates(
+            "Zavolej mámě, pak odejdu za minutu",
+            languages=["cs"],
+            settings={"RELATIVE_BASE": relative_base},
+        )
+        self.assertEqual(result, [("za minutu", relative_base + timedelta(minutes=1))])
 
     @parameterized.expand(
         [
