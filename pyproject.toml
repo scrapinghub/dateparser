@@ -18,14 +18,14 @@ classifiers = [
     "Intended Audience :: Developers",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["readme"]
 
 dependencies = [
@@ -38,6 +38,9 @@ dependencies = [
 [project.optional-dependencies]
 calendars = ["convertdate>=2.2.1", "hijridate"]
 langdetect = ["langdetect>=1.0.0"]
+
+[dependency-groups]
+docs = ["sphinx-rtd-theme"]
 
 [project.urls]
 Source = "https://github.com/scrapinghub/dateparser"
@@ -53,6 +56,9 @@ zip-safe = false
 [tool.setuptools.packages.find]
 namespaces = false
 exclude = ["tests", "tests.*"]
+
+[tool.sphinx-scrapy]
+python-version = "3.14"  # Keep in sync with .github/workflows/main.yml
 
 [tool.bumpversion]
 commit = true
@@ -79,6 +85,7 @@ serialize = ["{major}.{minor}"]
 
 [tool.coverage.run]
 source = ["dateparser"]
+branch = true
 
 [tool.mypy]
 strict = true

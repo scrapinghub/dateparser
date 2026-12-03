@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from functools import wraps
 from time import monotonic
 from typing import Any
@@ -745,6 +745,41 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 ago={"minutes": 2, "seconds": 45},
                 period="day",
             ),
+            param("před týden", ago={"weeks": 1}, period="week"),
+            param("před měsíc", ago={"months": 1}, period="month"),
+            param("před rok", ago={"years": 1}, period="year"),
+            param("před den", ago={"days": 1}, period="day"),
+            param("לפני יום 15", ago={"days": 15}, period="day"),  # he
+            param("před hodinu", ago={"hours": 1}, period="day"),
+            param("před minutu", ago={"minutes": 1}, period="day"),
+            param("před sekundu", ago={"seconds": 1}, period="day"),
+            param("قبل أسبوع", ago={"weeks": 1}, period="week"),  # ar
+            param("قبل ساعة", ago={"hours": 1}, period="day"),  # ar
+            param("тыдзень таму", ago={"weeks": 1}, period="week"),  # be
+            param("год таму", ago={"years": 1}, period="year"),  # be
+            param("преди месец", ago={"months": 1}, period="month"),  # bg
+            param("viikko sitten", ago={"weeks": 1}, period="week"),  # fi
+            param("tunti sitten", ago={"hours": 1}, period="day"),  # fi
+            param("minuutti sitten", ago={"minutes": 1}, period="day"),  # fi
+            param("sekunti sitten", ago={"seconds": 1}, period="day"),  # fi
+            param("לפני שבוע", ago={"weeks": 1}, period="week"),  # he
+            param("לפני שעה", ago={"hours": 1}, period="day"),  # he
+            param("prije tjedan dana", ago={"weeks": 1}, period="week"),  # hr
+            param("prije mjesec dana", ago={"months": 1}, period="month"),  # hr
+            param("prije sat vremena", ago={"hours": 1}, period="day"),  # hr
+            param("prieš savaitę", ago={"weeks": 1}, period="week"),  # lt
+            param("prieš metus", ago={"years": 1}, period="year"),  # lt
+            param("pirms nedēļas", ago={"weeks": 1}, period="week"),  # lv
+            param("pirms gada", ago={"years": 1}, period="year"),  # lv
+            param("пред седмица", ago={"weeks": 1}, period="week"),  # mk
+            param("пред месец", ago={"months": 1}, period="month"),  # mk
+            param("tydzień temu", ago={"weeks": 1}, period="week"),  # pl
+            param("miesiąc temu", ago={"months": 1}, period="month"),  # pl
+            param("godzinę temu", ago={"hours": 1}, period="day"),  # pl
+            param("pred tednom", ago={"weeks": 1}, period="week"),  # sl
+            param("pred uro", ago={"hours": 1}, period="day"),  # sl
+            param("тиждень тому", ago={"weeks": 1}, period="week"),  # uk
+            param("рік тому", ago={"years": 1}, period="year"),  # uk
             # cy
             param("5 wythnos yn ôl", ago={"weeks": 5}, period="week"),
             param(
@@ -2058,6 +2093,12 @@ class TestFreshnessDateDataParser(BaseTestCase):
             ),
             # bn
             param("10 সেকেন্ডে", in_future={"seconds": 10}, period="day"),
+            param("৩ সপ্তাহ পর", in_future={"weeks": 3}, period="week"),
+            param(
+                "২ দিন ৩ ঘণ্টা পরে",
+                in_future={"days": 2, "hours": 3},
+                period="day",
+            ),
             # br
             param("a-benn 20 vloaz", in_future={"years": 20}, period="year"),
             param(
@@ -2598,6 +2639,87 @@ class TestFreshnessDateDataParser(BaseTestCase):
         self.when_date_is_parsed()
         self.then_date_is(date)
         self.then_time_is(time)
+
+    @parameterized.expand(
+        [
+            param(
+                "tomorrow at 12:00",
+                datetime(2024, 3, 9, 12),
+                "2024-03-10T12:00:00-04:00",
+            ),
+            param(
+                "yesterday at 12:00",
+                datetime(2024, 3, 10, 12),
+                "2024-03-09T12:00:00-05:00",
+            ),
+            param(
+                "tomorrow at 12:00",
+                datetime(2024, 11, 2, 12),
+                "2024-11-03T12:00:00-05:00",
+            ),
+            param(
+                "yesterday at 12:00",
+                datetime(2024, 11, 3, 12),
+                "2024-11-02T12:00:00-04:00",
+            ),
+            param("today at 12:00", datetime(2024, 3, 10), "2024-03-10T12:00:00-04:00"),
+            param("tomorrow", datetime(2024, 3, 9, 12), "2024-03-10T12:00:00-04:00"),
+            param("in 2 days", datetime(2024, 3, 8, 12), "2024-03-10T12:00:00-04:00"),
+        ]
+    )
+    def test_freshness_date_across_dst(
+        self, date_string: str, base: datetime, expected: str
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        self.assertEqual(expected, self.result["date_obj"].isoformat())
+
+    @parameterized.expand(
+        [
+            param(
+                "1 hour ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:30:00+00:00",
+            ),
+            param(
+                "90 minutes ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:00:00+00:00",
+            ),
+            param(
+                "2 hours ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T05:30:00+00:00",
+            ),
+        ]
+    )
+    def test_freshness_date_with_elapsed_time_units_across_dst(
+        self, date_string: str, base: datetime, expected_utc: str
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        self.assertEqual(
+            expected_utc,
+            self.result["date_obj"].astimezone(timezone.utc).isoformat(),
+        )
 
     def test_freshness_date_with_to_timezone_setting(self) -> None:
         _settings = settings.replace(

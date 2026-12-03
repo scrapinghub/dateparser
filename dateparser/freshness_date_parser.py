@@ -1,9 +1,11 @@
 import contextlib
-from datetime import datetime, time, timezone, tzinfo
+from dataclasses import dataclass, fields
+from datetime import UTC, datetime, time, tzinfo
 from typing import TYPE_CHECKING, Any
 
 import regex as re
 from dateutil.relativedelta import relativedelta
+from pytz.tzinfo import DstTzInfo
 
 from dateparser.utils import (
     _get_localzone,
@@ -30,6 +32,34 @@ PATTERN = re.compile(
 _GLUED_QUANTITY = re.compile(rf"\d\s*(?:{_UNITS})\b", re.I)
 # "the 1st of last month" translates to " 1 1 month ago".
 _DAY_OF_MONTH = re.compile(r"^\s*(\d{1,2})\s+(?=(?:in\s+)?\d+\s+month\b)")
+
+
+@dataclass(frozen=True)
+class RelativeDelta:
+    """Offset from the current date that a relative date string expresses,
+    e.g. ``RelativeDelta(hours=-2)`` for ``"2 hours ago"``.
+
+    See :attr:`DateData.relative_delta
+    <dateparser.date.DateData.relative_delta>`.
+
+    .. versionadded:: VERSION
+    """
+
+    years: float = 0
+    months: float = 0
+    weeks: float = 0
+    days: float = 0
+    hours: float = 0
+    minutes: float = 0
+    seconds: float = 0
+
+    def __repr__(self) -> str:
+        args = ", ".join(
+            f"{field.name}={value!r}"
+            for field in fields(self)
+            if (value := getattr(self, field.name))
+        )
+        return f"RelativeDelta({args})"
 
 
 class FreshnessDateDataParser:
@@ -61,12 +91,12 @@ class FreshnessDateDataParser:
     def parse(
         self, date_string: str, settings: "Settings"
     ) -> tuple[datetime | None, str | None]:
-        date, period, _ = self._parse_with_parts(date_string, settings)
+        date, period, _, _ = self._parse(date_string, settings)
         return date, period
 
-    def _parse_with_parts(  # noqa: PLR0912, PLR0915
+    def _parse(  # noqa: PLR0912, PLR0915
         self, date_string: str, settings: "Settings"
-    ) -> tuple[datetime | None, str | None, tuple[str, ...]]:
+    ) -> tuple[datetime | None, str | None, tuple[str, ...], RelativeDelta | None]:
         date_string = strip_braces(date_string)
         date_string, ptz = pop_tz_offset_from_string(date_string, settings=settings)
         day = None
@@ -109,25 +139,30 @@ class FreshnessDateDataParser:
                 now = apply_timezone(localized_now, settings.TIMEZONE)
 
         elif "local" not in _settings_tz:
-            utc_dt = datetime.now(tz=timezone.utc)
+            utc_dt = datetime.now(tz=UTC)
             now = apply_timezone(utc_dt, settings.TIMEZONE)
         else:
             now = datetime.now(self.get_local_tz())
 
-        date, period, parts = self._parse_date(
+        date, period, parts, delta = self._parse_date(
             date_string,
             now,
             settings.PREFER_DATES_FROM,
             settings.RETURN_TIME_AS_PERIOD,
         )
+        # Hours/minutes/seconds are elapsed-time units: "1 hour ago" means 3600
+        # seconds earlier, not "the same wall-clock hour label a day/calendar
+        # unit away". Only calendar units (day and up) get DST re-localization
+        # below, further down.
+        is_elapsed_time_unit = "time" in parts
 
         if date and day is not None:
             if period != "month":
-                return None, None, ()
+                return None, None, (), None
             try:
                 date = date.replace(day=day)
             except ValueError:
-                return None, None, ()
+                return None, None, (), None
             period = "day"
             parts += ("day",)
 
@@ -143,6 +178,12 @@ class FreshnessDateDataParser:
             if isinstance(_time, time) and "time" not in parts:
                 parts += ("time",)
 
+            # Date arithmetic keeps the UTC offset `now` was localized with, which
+            # is wrong once the result lands on the other side of a DST transition.
+            # Re-localizing the resulting wall time recomputes the correct offset.
+            if not is_elapsed_time_unit and isinstance(date.tzinfo, DstTzInfo):
+                date = date.tzinfo.localize(date.replace(tzinfo=None))
+
             if settings.TO_TIMEZONE:
                 date = apply_timezone(date, settings.TO_TIMEZONE)
 
@@ -153,7 +194,7 @@ class FreshnessDateDataParser:
             ):
                 date = date.replace(tzinfo=None)
 
-        return date, period, parts
+        return date, period, parts, delta
 
     def _parse_date(  # noqa: PLR0912
         self,
@@ -161,9 +202,12 @@ class FreshnessDateDataParser:
         now: datetime,
         prefer_dates_from: str,
         return_time_as_period: bool,
-    ) -> tuple[datetime, str, tuple[str, ...]] | tuple[None, None, tuple[()]]:
+    ) -> (
+        tuple[datetime, str, tuple[str, ...], RelativeDelta]
+        | tuple[None, None, tuple[()], None]
+    ):
         if not self._are_all_words_units(date_string):
-            return None, None, ()
+            return None, None, (), None
 
         result = self.get_kwargs(date_string)
         if isinstance(result, tuple):
@@ -173,7 +217,7 @@ class FreshnessDateDataParser:
             explicit_signs = {}
 
         if not kwargs:
-            return None, None, ()
+            return None, None, (), None
         period = "day"
         if return_time_as_period and any(
             unit in kwargs for unit in ("hours", "minutes", "seconds")
@@ -215,9 +259,7 @@ class FreshnessDateDataParser:
                     base, 0
                 ) + factor * adjusted_kwargs.pop(unit)
 
-        td = relativedelta(**adjusted_kwargs)
-
-        date = now + td
+        date = now + relativedelta(**adjusted_kwargs)
 
         # The smallest unit in the string determines which parts of the
         # resulting date are meaningful.
@@ -231,7 +273,13 @@ class FreshnessDateDataParser:
         else:
             parts = ("year",)
 
-        return date, period, parts
+        delta = RelativeDelta(
+            **{
+                key: int(value) if value.is_integer() else value
+                for key, value in adjusted_kwargs.items()
+            }
+        )
+        return date, period, parts, delta
 
     def get_kwargs(
         self, date_string: str
@@ -254,8 +302,11 @@ class FreshnessDateDataParser:
     def get_date_data(self, date_string: str, settings: "Settings") -> "DateData":
         from dateparser.date import DateData  # noqa: PLC0415
 
-        date, period, parts = self._parse_with_parts(date_string, settings)
-        return DateData(date_obj=date, period=period, parts=parts)
+        date, period, parts, delta = self._parse(date_string, settings)
+        date_data = DateData(date_obj=date, period=period, parts=parts)
+        if delta is not None:
+            date_data.relative_delta = delta
+        return date_data
 
 
 freshness_date_parser = FreshnessDateDataParser()

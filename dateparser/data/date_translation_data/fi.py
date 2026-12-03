@@ -342,6 +342,39 @@ info = {
     "simplifications": [
         {
             "(\\d++[.,]?\\d*+) (sekunnin|sekuntin|minuutin|tunnin|päivän|viikon|kuukauden|vuoden) (päästä|kuluttua)": "\\3 \\1 \\2"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)viikko(?=\\s+sitten)": "1 viikko"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)kuukausi(?=\\s+sitten)": "1 kuukausi"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)vuosi(?=\\s+sitten)": "1 vuosi"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)päivä(?=\\s+sitten)": "1 päivä"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)tunti(?=\\s+sitten)": "1 tunti"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)minuutti(?=\\s+sitten)": "1 minuutti"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)sekunti(?=\\s+sitten)": "1 sekunti"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }
