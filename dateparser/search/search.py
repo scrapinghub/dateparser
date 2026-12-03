@@ -38,10 +38,15 @@ _NON_MERIDIEM_AM_REG = re.compile(
 # "car" is an abbreviation of Wednesday in Turkish.
 _AMBIGUOUS_ABBREVIATION_REG = re.compile(r"[a-zA-Z]{1,3}")
 
-# A fragment made up of just a (possibly ordinal) day number, e.g. "12th" in
-# "12th - 13th April 2019": the first half of an explicit date range whose
-# month/year must be filled in from the second, complete, half.
-_BARE_DAY_REG = re.compile(r"^(\d{1,2})(?:st|nd|rd|th)?\.?$", re.IGNORECASE)
+# A fragment made up of just a (possibly ordinal) day number, with at most a
+# connector word before it, e.g. "12th" in "12th - 13th April 2019", or "the
+# 28th" in "from the 28th to the 2nd of January 2024": the first half of an
+# explicit date range whose month/year must be filled in from the second,
+# complete, half.
+_BARE_DAY_REG = re.compile(
+    r"(?:^|\b(?:the|from|between|on)\s+)(\d{1,2})(?:st|nd|rd|th)?\.?$",
+    re.IGNORECASE,
+)
 
 
 # A quantity of time ending a translated chunk, e.g. "50 year in" from "50
@@ -913,7 +918,7 @@ class _ExactLanguageSearch:
             if next_item["date_obj"] is None or next_item["period"] != "day":
                 continue
 
-            match = _BARE_DAY_REG.match(substrings[i].strip())
+            match = _BARE_DAY_REG.search(substrings[i].strip())
             if not match:
                 continue
 
