@@ -186,7 +186,7 @@ class FreshnessDateDataParser:
             try:
                 _validate_leap_second(validate_date, convert_tz)
             except ValueError:
-                return None, None, ()
+                return None, None, (), None
             if settings.RETURN_TIME_AS_PERIOD and old_date != date:
                 period = "time"
             if isinstance(_time, time) and "time" not in parts:
