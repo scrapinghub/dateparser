@@ -38,6 +38,16 @@ _NON_MERIDIEM_AM_REG = re.compile(
 # "car" is an abbreviation of Wednesday in Turkish.
 _AMBIGUOUS_ABBREVIATION_REG = re.compile(r"[a-zA-Z]{1,3}")
 
+# A fragment made up of just a (possibly ordinal) day number, with at most a
+# connector word before it, e.g. "12th" in "12th - 13th April 2019", or "the
+# 28th" in "from the 28th to the 2nd of January 2024": the first half of an
+# explicit date range whose month/year must be filled in from the second,
+# complete, half.
+_BARE_DAY_REG = re.compile(
+    r"(?:^|\b(?:the|from|between|on)\s+)(\d{1,2})(?:st|nd|rd|th)?\.?$",
+    re.IGNORECASE,
+)
+
 
 # A quantity of time ending a translated chunk, e.g. "50 year in" from "50
 # years after".
@@ -886,6 +896,46 @@ class _ExactLanguageSearch:
                 substrings.extend(sub_substrings)
         return parsed, substrings
 
+    @staticmethod
+    def fix_date_range_fragments(
+        parsed: list[tuple[DateData, bool]], substrings: list[str]
+    ) -> None:
+        """
+        Fix bare day fragments from an explicit date range, such as "12th"
+        in "12th - 13th April 2019": parsed on its own, a lone day number is
+        ambiguous (it can be read as a month number) and ends up resolved
+        against today's date instead of the month/year of the range it
+        belongs to. When such a fragment is immediately followed by a fully
+        resolved date, the day number is applied to that date's month/year
+        instead.
+        """
+        for i in range(len(parsed) - 1):
+            current_item, current_is_relative = parsed[i]
+            next_item, next_is_relative = parsed[i + 1]
+
+            if current_is_relative or next_is_relative:
+                continue
+            if next_item["date_obj"] is None or next_item["period"] != "day":
+                continue
+
+            match = _BARE_DAY_REG.search(substrings[i].strip())
+            if not match:
+                continue
+
+            day = int(match[1])
+            if not 1 <= day <= 31:
+                continue
+
+            try:
+                fixed_date = next_item["date_obj"].replace(day=day)
+            except ValueError:
+                continue
+
+            fixed_item = DateData(
+                date_obj=fixed_date, period="day", locale=current_item["locale"]
+            )
+            parsed[i] = (fixed_item, current_is_relative)
+
     def search_parse(
         self,
         shortname: str,
@@ -919,6 +969,7 @@ class _ExactLanguageSearch:
 
         skip = {word.lower() for word in language.info.get("skip", [])}
         substrings = _trim_connectors(text, substrings, skip)
+        self.fix_date_range_fragments(parsed, substrings)
         results: list[_DateResult] = [
             (substring, date_data["date_obj"], date_data["period"])
             for substring, (date_data, _) in zip(substrings, parsed, strict=True)
