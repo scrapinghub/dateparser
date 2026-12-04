@@ -1,7 +1,7 @@
 import copy
 import threading
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from functools import cached_property
 from itertools import chain, islice, product
 from string import punctuation
@@ -157,6 +157,103 @@ def _parse_bool(value: object) -> bool:
     return False
 
 
+# Chinese dates are written with numerals, and those have to be read as a whole:
+# a year is read digit by digit (二〇一七 is 2017), while 十 marks a tens place in
+# a month or a day (二十三 is 23, not 2 and 3). The dictionary cannot translate
+# those forms and a substitution cannot do arithmetic, so whole dates are
+# converted in one pass, before the other simplifications format them.
+_CHINESE_ZEROS = "〇零○◯"
+_CHINESE_DIGITS = {
+    **dict.fromkeys(_CHINESE_ZEROS, "0"),
+    **{char: str(value) for value, char in enumerate("一二三四五六七八九", 1)},
+}
+_CHINESE_NUMERALS = f"{_CHINESE_ZEROS}一二三四五六七八九十"
+_CHINESE_DIGIT_CLASS = f"0-9{_CHINESE_ZEROS}一二三四五六七八九"
+# Months and days are matched as the numbers they can only be, so a date that
+# does not match is left to behave exactly as it would without this code.
+_CHINESE_MONTH = r"(?:十[一二]?|[一二三四五六七八九]|0?[1-9]|1[0-2])"
+_CHINESE_DAY = (
+    r"(?:三十一?|二十[一二三四五六七八九]?|十[一二三四五六七八九]?"
+    r"|[一二三四五六七八九]|0?[1-9]|[12][0-9]|3[01])"
+)
+# A year needs at least two digits and only full dates are converted, so counts
+# and phrases that merely look like a date (一年十二月五日, 去年三月五日) are
+# left alone, as they are without this code.
+_RE_CHINESE_NUMERAL_DATE = re.compile(
+    rf"(?<![{_CHINESE_DIGIT_CLASS}])"
+    rf"(?P<year>[{_CHINESE_DIGIT_CLASS}]{{2,4}})年"
+    rf"(?P<month>{_CHINESE_MONTH})月"
+    rf"(?P<day>{_CHINESE_DAY})日"
+)
+_RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
+
+
+def _has_chinese_numeral_date(text: str) -> bool:
+    """True if text contains a full date written with Chinese numerals."""
+    if not _RE_CHINESE_NUMERAL.search(text):
+        return False
+    # A date written with digits can come first, so every match has to be
+    # checked before the exact alignment can be skipped.
+    return any(
+        _RE_CHINESE_NUMERAL.search(match[0])
+        for match in _RE_CHINESE_NUMERAL_DATE.finditer(text)
+    )
+
+
+def _chinese_digits(text: str) -> str:
+    """Convert digits written one at a time, as in a year: 二〇一七 -> 2017."""
+    return "".join(_CHINESE_DIGITS.get(char, char) for char in text)
+
+
+def _chinese_number(text: str) -> int:
+    """Convert a month or a day: 二十三 -> 23."""
+    if "十" not in text:
+        return int(_chinese_digits(text))
+    tens, _, ones = text.partition("十")
+    return int(_chinese_digits(tens) or 1) * 10 + int(_chinese_digits(ones) or 0)
+
+
+def _replace_chinese_numeral_date(match: "re.Match[str]") -> str:
+    year, month, day = match["year"], match["month"], match["day"]
+    return (
+        f"{_chinese_digits(year)}年"
+        f"{month if month.isascii() else _chinese_number(month)}月"
+        f"{day if day.isascii() else _chinese_number(day)}日"
+    )
+
+
+def _simplify_chinese_numeral_dates(date_string: str) -> str:
+    if not _RE_CHINESE_NUMERAL.search(date_string):
+        return date_string
+    return _RE_CHINESE_NUMERAL_DATE.sub(_replace_chinese_numeral_date, date_string)
+
+
+def _sub_with_spans(
+    pattern: "re.Pattern[str]",
+    replacement: "str | Callable[[re.Match[str]], str]",
+    text: str,
+    spans: list[int],
+) -> tuple[str, list[int]]:
+    """Apply one simplification, recording where each resulting character comes
+    from, so that a token of the result can be traced back to the original text.
+    """
+    out: list[str] = []
+    out_spans: list[int] = []
+    cursor = 0
+    for match in pattern.finditer(text):
+        out.append(text[cursor : match.start()])
+        out_spans.extend(spans[cursor : match.start()])
+        expanded = (
+            replacement(match) if callable(replacement) else match.expand(replacement)
+        )
+        out.append(expanded)
+        out_spans.extend([spans[match.start()]] * len(expanded))
+        cursor = match.end()
+    out.append(text[cursor:])
+    out_spans.extend(spans[cursor:])
+    return "".join(out), [*out_spans, spans[-1]]
+
+
 def _compile_simplification(pattern: str, no_word_spacing: bool) -> re.Pattern[str]:
     if no_word_spacing:
         # Without word boundaries, a match could still start within a number,
@@ -288,6 +385,11 @@ class Locale:
         # Dictionary caches are keyed by name.
         native.info["name"] += "~native"
         return native
+
+    @cached_property
+    def _uses_chinese_numeral_dates(self) -> bool:
+        """Whether full dates are written with numerals that name their digits."""
+        return self.shortname.split("-")[0] == "zh"
 
     def is_applicable(
         self,
@@ -977,6 +1079,15 @@ class Locale:
     def _simplify_split_align(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
+        if self._uses_chinese_numeral_dates and _has_chinese_numeral_date(
+            normalize_unicode(original)
+        ):
+            return self._simplify_split_align_exact(original, settings=settings)
+        return self._simplify_split_align_original(original, settings=settings)
+
+    def _simplify_split_align_original(
+        self, original: str, settings: "Settings | None"
+    ) -> tuple[list[str], list[str]]:
         # TODO: Switch to new split method.
         original_tokens = self._word_split(
             self._break_standalone_marks(original), settings=settings
@@ -1048,6 +1159,51 @@ class Locale:
             else:
                 kept.append(token)
         return kept
+
+    def _simplify_split_align_exact(
+        self, original: str, settings: "Settings | None"
+    ) -> tuple[list[str], list[str]]:
+        normalized = normalize_unicode(original)
+        simplified = self._simplify(
+            normalized, settings=settings, english_year_words=False
+        )
+        simplified_tokens = self._word_split(simplified, settings=settings)
+
+        # Map each original character to the simplified text it becomes, then
+        # recover the exact source span of every simplified token. Simplification
+        # replaces runs of text, so track positions while applying each rule.
+        normalized_lower = normalized.lower()
+        text = normalized_lower
+        spans = list(range(len(text) + 1))
+        text, spans = _sub_with_spans(
+            _RE_CHINESE_NUMERAL_DATE, _replace_chinese_numeral_date, text, spans
+        )
+        for rule in self._get_simplifications(settings=settings):
+            pattern, replacement = next(iter(rule.items()))
+            text, spans = _sub_with_spans(pattern, replacement, text, spans)
+
+        # The replay must reproduce _simplify exactly. If a future rule breaks
+        # that invariant, fall back to the original alignment rather than emit
+        # spans derived from a mismatched string.
+        if text != simplified:
+            return self._simplify_split_align_original(original, settings=settings)
+
+        # Normalization only moves positions when it changes the length, so in
+        # the usual case the tokens can be read from the text as it was written.
+        lowered = original.lower()
+        source = lowered if len(lowered) == len(normalized_lower) else normalized_lower
+        aligned: list[str] = []
+        cursor = 0
+        for token in simplified_tokens:
+            pos = text.find(token, cursor)
+            if pos < 0:
+                aligned.append("")
+                continue
+            cursor = pos + len(token)
+            start = spans[pos]
+            end = spans[min(cursor, len(spans) - 1)]
+            aligned.append(source[start:end] if end > start else "")
+        return aligned, simplified_tokens
 
     def _get_split_dictionary(
         self, settings: "Settings | None"
@@ -1260,6 +1416,8 @@ class Locale:
         date_string = date_string.lower()
         if english_year_words and self.shortname.split("-")[0] == "en":
             date_string = _simplify_english_years(date_string)
+        if self._uses_chinese_numeral_dates:
+            date_string = _simplify_chinese_numeral_dates(date_string)
         if self._translates_letters:
             date_string = _translate_letters(date_string)
         simplifications = self._get_simplifications(settings=settings)
