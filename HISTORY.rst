@@ -15,13 +15,6 @@ New features:
 
 - Add support for Python 3.15 (#1567)
 
-Deprecations:
-
-- Passing a bool for ``CACHE_SIZE_LIMIT`` or ``DEFAULT_DAYS_IN_MONTH`` is
-  deprecated. ``False`` is still accepted as ``0`` (which disables the cache
-  limit) and ``True`` as ``1``, and both emit ``DeprecationWarning``. A later
-  release will reject them. (#1386)
-
 1.5.1 (2026-11-17)
 ------------------
 

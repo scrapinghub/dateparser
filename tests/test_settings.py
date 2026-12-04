@@ -316,57 +316,60 @@ class InvalidSettingsTest(BaseTestCase):
         ):
             DateDataParser(settings={"LANGUAGE_DETECTION_CONFIDENCE_THRESHOLD": 1.1})
 
-    def test_check_settings_bool_for_int_settings_warns_and_converts(self) -> None:
-        """bool still works, stored as int, and warns. False stays 0 (no cache limit)."""
+    def test_bool_for_int_settings_warns_and_is_left_unchanged(self) -> None:
+        """A bool for an int setting warns. The bool itself is what gets stored."""
         cases = (
-            ("CACHE_SIZE_LIMIT", False, 0),
-            ("CACHE_SIZE_LIMIT", True, 1),
-            ("DEFAULT_DAYS_IN_MONTH", False, 0),
-            ("DEFAULT_DAYS_IN_MONTH", True, 1),
+            ("CACHE_SIZE_LIMIT", False),
+            ("CACHE_SIZE_LIMIT", True),
+            ("DEFAULT_DAYS_IN_MONTH", False),
+            ("DEFAULT_DAYS_IN_MONTH", True),
         )
-        for setting, value, stored in cases:
+        for setting, value in cases:
+            caller = {setting: value}
             with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always", DeprecationWarning)
-                parser = DateDataParser(settings={setting: value})
+                warnings.simplefilter("always", FutureWarning)
+                parser = DateDataParser(settings=caller)
+            messages = [
+                str(item.message)
+                for item in caught
+                if issubclass(item.category, FutureWarning)
+            ]
+            self.assertTrue(any(setting in message for message in messages))
             self.assertTrue(
-                any(
-                    issubclass(item.category, DeprecationWarning)
-                    and setting in str(item.message)
-                    for item in caught
-                )
+                any("Pass an int instead" in message for message in messages)
+            )
+            self.assertFalse(
+                any("0 disables CACHE_SIZE_LIMIT" in message for message in messages)
             )
             got = getattr(parser._settings, setting)
-            self.assertEqual(got, stored)
-            self.assertIs(type(got), int)
+            self.assertIs(got, value)
+            self.assertIs(parser._settings._mod_settings, caller)
+            self.assertIs(caller[setting], value)
 
-        parser = DateDataParser(settings={"CACHE_SIZE_LIMIT": 100})
-        self.assertEqual(parser._settings.CACHE_SIZE_LIMIT, 100)
-        parser = DateDataParser(settings={"CACHE_SIZE_LIMIT": 0})
-        self.assertEqual(parser._settings.CACHE_SIZE_LIMIT, 0)
-        parser = DateDataParser(settings={"DEFAULT_DAYS_IN_MONTH": 30})
-        self.assertEqual(parser._settings.DEFAULT_DAYS_IN_MONTH, 30)
-
-    def test_bool_for_int_settings_does_not_mutate_the_caller_dict(self) -> None:
         caller = {"CACHE_SIZE_LIMIT": False, "DEFAULT_DAYS_IN_MONTH": True}
         with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always", DeprecationWarning)
+            warnings.simplefilter("always", FutureWarning)
             parser = DateDataParser(settings=caller)
         self.assertIs(caller["CACHE_SIZE_LIMIT"], False)
         self.assertIs(caller["DEFAULT_DAYS_IN_MONTH"], True)
-        self.assertEqual(parser._settings.CACHE_SIZE_LIMIT, 0)
-        self.assertIs(type(parser._settings.CACHE_SIZE_LIMIT), int)
-        self.assertEqual(parser._settings.DEFAULT_DAYS_IN_MONTH, 1)
-        self.assertIs(type(parser._settings.DEFAULT_DAYS_IN_MONTH), int)
-        stored = parser._settings._mod_settings
-        self.assertIsNot(stored, caller)
-        self.assertEqual(stored["CACHE_SIZE_LIMIT"], 0)
-        self.assertEqual(stored["DEFAULT_DAYS_IN_MONTH"], 1)
-        self.assertIs(type(stored["CACHE_SIZE_LIMIT"]), int)
-        self.assertIs(type(stored["DEFAULT_DAYS_IN_MONTH"]), int)
+        self.assertIs(parser._settings.CACHE_SIZE_LIMIT, False)
+        self.assertIs(parser._settings.DEFAULT_DAYS_IN_MONTH, True)
+        self.assertIs(parser._settings._mod_settings, caller)
 
-        untouched = {"CACHE_SIZE_LIMIT": 100}
-        parser = DateDataParser(settings=untouched)
-        self.assertIs(parser._settings._mod_settings, untouched)
+        for setting, value in (
+            ("CACHE_SIZE_LIMIT", 100),
+            ("CACHE_SIZE_LIMIT", 0),
+            ("DEFAULT_DAYS_IN_MONTH", 30),
+        ):
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", FutureWarning)
+                parser = DateDataParser(settings={setting: value})
+            self.assertFalse(
+                any("Passing a bool" in str(item.message) for item in caught)
+            )
+            got = getattr(parser._settings, setting)
+            self.assertEqual(got, value)
+            self.assertIs(type(got), int)
 
     def test_check_settings_extra_check_default_languages(self) -> None:
         with self.assertRaisesRegex(
