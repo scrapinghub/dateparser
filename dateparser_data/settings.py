@@ -1,5 +1,6 @@
 default_parsers = [
     "timestamp",
+    "relative-ordinal",
     "relative-time",
     "custom-formats",
     "absolute-time",
