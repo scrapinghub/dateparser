@@ -209,6 +209,7 @@ simplifications:
     - jou\s+(lendi|madi|mèkr(?:edi)?|jedi|vand(?:redi)?|samdi|dimanch): \1
     - mwa\s+(janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?): \1
     - de\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\b|(?:janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?)): 2 \1
+    - (\d{1,2})\s+e\s+\d+\s+(janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?): \1 \2
     - inèdtan: 1 èdtan
     - dezèdtan: 2 èdtan
     - twazèdtan: 3 èdtan
@@ -248,5 +249,5 @@ simplifications:
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?m\b: \1 minit
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?(?:h|z?è)\b: \1 èdtan
     - (sa gen(?:yen)?|sa fè|nan|aprè)\s+(\d+[.,]?\d*)\s*z?è\b: \1 \2 èdtan
-    - (\b\d{1,2})\s*z?è\s+(\d{1,2})\b: \1:\2
-    - (\b\d{1,2})\s*z?è\b: \1:00
+    - (?<!ant\s+)(\d{1,2})\s*z?è\s+(\d{1,2})(\b|\s+min(?:it)?): \1:\2
+    - (\b\d{1,2})\s*z?è\b(?!\s+\d): \1:00

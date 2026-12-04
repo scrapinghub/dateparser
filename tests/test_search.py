@@ -403,6 +403,12 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+             param(
+                "ht",
+                "Li gen ant 5 e 6 an, lap fete ant 7 e 8 oktòb 2020",
+                [("7 e 8 oktòb 2020", datetime.datetime(2020, 10, 7, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Hebrew
             param(
                 "he",

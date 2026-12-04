@@ -299,6 +299,9 @@ info = {
             "de\\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\\b|(?:janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?))": "2 \\1"
         },
         {
+            "(\\d{1,2})\\s+e\\s+\\d+\\s+(janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?)": "\\1 \\2"
+        },
+        {
             "inèdtan": "1 èdtan"
         },
         {
@@ -416,10 +419,10 @@ info = {
             "(sa gen(?:yen)?|sa fè|nan|aprè)\\s+(\\d++[.,]?\\d*+)\\s*z?è\\b": "\\1 \\2 èdtan"
         },
         {
-            "(\\b\\d{1,2})\\s*z?è\\s+(\\d{1,2})\\b": "\\1:\\2"
+            "(?<!ant\\s+)(\\d{1,2})\\s*z?è\\s+(\\d{1,2})(\\b|\\s+min(?:it)?)": "\\1:\\2"
         },
         {
-            "(\\b\\d{1,2})\\s*z?è\\b": "\\1:00"
+            "(\\b\\d{1,2})\\s*z?è\\b(?!\\s+\\d)": "\\1:00"
         }
     ]
 }
