@@ -348,6 +348,128 @@ class TestTranslateSearch(BaseTestCase):
                     ]
                 },
             ),
+            # Issue #1582: a number glued to a currency/symbol shouldn't be
+            # absorbed into an adjacent date.
+            param(
+                "en",
+                "Paid $20 on January 5, 2024",
+                [("on January 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Paid $20 on Jan 5",
+                [("on Jan 5", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "20$ on Jan 5, 2024",
+                [("on Jan 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            # A currency sign right before the digits means an amount
+            # regardless of how many digits it has, even a 4-digit one that
+            # could otherwise be mistaken for a year.
+            param(
+                "en",
+                "Paid $1000 on January 5, 2024",
+                [("on January 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Paid $2024 on January 5, 2025",
+                [("on January 5, 2025", datetime.datetime(2025, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Discount 50% on Jan 5, 2024",
+                [("on Jan 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Item #5 released on Jan 5, 2024",
+                [("on Jan 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            # A number glued to a non-currency symbol (footnote, markdown,
+            # mention/time marker) must stay attached to its date.
+            param(
+                "en",
+                "Released on 5 Jan 2024*",
+                [("on 5 Jan 2024*", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "**5 January 2024**",
+                [("**5 January 2024**", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Meeting @10:00 on 5 January 2024",
+                [
+                    (
+                        "@10:00 on 5 January 2024",
+                        datetime.datetime(2024, 1, 5, 10, 0),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            # A 4-digit year glued to "%" reads as a year, not an amount,
+            # and must stay attached to its date. The exemption is for "%"
+            # only: a year is never followed by a currency sign, so a
+            # 4-digit amount with one is still rejected.
+            param(
+                "en",
+                "Took 5 Jan 2024% of the time",
+                [("5 Jan 2024% of the", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 11, 30)},
+            ),
+            param(
+                "en",
+                "Paid 1500€ on January 5, 2024",
+                [("on January 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            # Any Unicode currency sign (not just $/€/£) glued to a number
+            # is an amount, not part of a date.
+            param(
+                "en",
+                "Paid ¥20 on January 5, 2024",
+                [("on January 5, 2024", datetime.datetime(2024, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            param(
+                "en",
+                "Paid ₹2024 on January 5, 2025",
+                [("on January 5, 2025", datetime.datetime(2025, 1, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
+            # ISO offsets like "+00:00" must still be kept with their date.
+            param(
+                "en",
+                "2014-10-15T16:12:20+00:00",
+                [
+                    (
+                        "2014-10-15T16:12:20+00:00",
+                        datetime.datetime(
+                            2014,
+                            10,
+                            15,
+                            16,
+                            12,
+                            20,
+                            tzinfo=StaticTzInfo("UTC+00:00", datetime.timedelta(0)),
+                        ),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2024, 6, 15, 12)},
+            ),
             param(
                 "en",
                 "25th march 2015 , i need this report today.",
