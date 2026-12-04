@@ -14,6 +14,9 @@ Breaking changes:
 New features:
 
 - Add support for Python 3.15 (#1567)
+- Add an ``add_positions`` argument to ``search_dates()`` and
+  ``search_first_date()`` to also return the ``(start, end)`` character
+  span of each date within the searched text (#379)
 
 1.5.1 (2026-11-17)
 ------------------
