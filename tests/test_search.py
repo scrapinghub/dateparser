@@ -388,6 +388,41 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            # Haitian
+            param(
+                "ht",
+                "Sa se yon bon jou. Reyinyon an te fèt 15 janvye 2024 bò isit la.",
+                [("15 janvye 2024", datetime.datetime(2024, 1, 15, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ht",
+                "Ekri jou mèkredi 7 oktòb 2020.",
+                [("jou mèkredi 7 oktòb 2020", datetime.datetime(2020, 10, 7, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ht",
+                "Menm jan ak nan mwa me 2021, se sam te di.",
+                [("nan mwa me 2021", datetime.datetime(2021, 5, 1, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ht",
+                "jou mèkr 7 sept 2020 a te gen yon manifestasyon"
+                "sa te gentan anonse de dawout 2020 sa.",
+                [
+                    ("jou mèkr 7 sept 2020 a", datetime.datetime(2020, 9, 7, 0, 0)),
+                    ("de dawout 2020", datetime.datetime(2020, 8, 2, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+             param(
+                "ht",
+                "Li gen ant 5 e 6 an, lap fete ant 7 e 8 oktòb 2020",
+                [("7 e 8 oktòb 2020", datetime.datetime(2020, 10, 7, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Hebrew
             param(
                 "he",
