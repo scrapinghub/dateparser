@@ -1043,6 +1043,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("an hour and a half ago", ago={"minutes": 90}, period="day"),
             param("a day and a half ago", ago={"days": 1.5}, period="day"),
             param("a week and a half ago", ago={"days": 10.5}, period="week"),
+            param("a year and a half ago", ago={"months": 18}, period="month"),
             # French dates
             param("Aujourd'hui", ago={"days": 0}, period="day"),
             param("Aujourd’hui", ago={"days": 0}, period="day"),
@@ -1917,6 +1918,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("in half a day", in_future={"hours": 12}, period="day"),
             param("in an hour and a half", in_future={"minutes": 90}, period="day"),
             param("in a day and a half", in_future={"days": 1.5}, period="day"),
+            param("in a year and a half", in_future={"months": 18}, period="month"),
             param("in 0,5 hours", in_future={"hours": 0.5}, period="day"),
             param("1.5 days later", in_future={"days": 1.5}, period="day"),
             param("0,5 hours later", in_future={"hours": 0.5}, period="day"),

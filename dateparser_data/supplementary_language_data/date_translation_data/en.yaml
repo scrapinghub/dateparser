@@ -192,7 +192,8 @@ simplifications:
     - half a day: 12 hours
     - half a week: 3.5 days
     - half a year: 6 months
-    - an? (minute|hour|day|week|year) and a half: 1.5 \1
+    - a year and a half: 18 months
+    - an? (minute|hour|day|week) and a half: 1.5 \1
     - an: '1'
     - a: '1'
     - (?:12\s+)?noon: '12:00'

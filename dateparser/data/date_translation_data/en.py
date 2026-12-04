@@ -1297,7 +1297,10 @@ info = {
             "half a year": "6 months"
         },
         {
-            "an? (minute|hour|day|week|year) and a half": "1.5 \\1"
+            "a year and a half": "18 months"
+        },
+        {
+            "an? (minute|hour|day|week) and a half": "1.5 \\1"
         },
         {
             "an": "1"
