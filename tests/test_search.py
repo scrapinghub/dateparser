@@ -393,6 +393,16 @@ class TestTranslateSearch(BaseTestCase):
                 [("nan mwa me 2021", datetime.datetime(2021, 5, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "ht",
+                "jou mèkr 7 sept 2020 a te gen yon manifestasyon"
+                "sa te gentan anonse de dawout 2020 sa.",
+                [
+                    ("jou mèkr 7 sept 2020 a", datetime.datetime(2020, 9, 7, 0, 0)),
+                    ("de dawout 2020", datetime.datetime(2020, 8, 2, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Hebrew
             param(
                 "he",

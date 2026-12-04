@@ -53,8 +53,7 @@ info = {
         "lendi"
     ],
     "tuesday": [
-        "madi",
-        "mad"
+        "madi"
     ],
     "wednesday": [
         "mèkredi",
@@ -291,13 +290,13 @@ info = {
             "(\\d++[.,]?\\d*+|yon|de|twa|kat|senk|sis|sèt|uit|nèf|dis|onz|douz) (sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni) aprè": "nan \\1 \\2"
         },
         {
-            "jou\\s+(lendi|madi|mèkredi|jedi|vandredi|samdi|dimanch)": "\\1"
+            "jou\\s+(lendi|madi|mèkr(?:edi)?|jedi|vand(?:redi)?|samdi|dimanch)": "\\1"
         },
         {
-            "mwa\\s+(janvye|fevriye|mas|avril|me|jen|jiyè|out|septanm|oktòb|novanm|desanm)": "\\1"
+            "mwa\\s+(janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?)": "\\1"
         },
         {
-            "de\\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\\b|(?:jan|fevr|mas|avril|me|jen|jiyè|out|sept|okt|nov|des))": "2 \\1"
+            "de\\s((?:sec|segon[nd]|min(?:it)?|z?è|èdtan|jou|semèn|mwa|l?ann?e|deseni)\\b|(?:janv(?:ye)?|fev|fevr(?:iye)?|mas|avr(?:il)?|me|jen|jw?iyè|(?:daw)?out|sep|sept(?:anm)?|okt(?:òb)?|nov(?:anm)?|des(?:anm)?))": "2 \\1"
         },
         {
             "inèdtan": "1 èdtan"
