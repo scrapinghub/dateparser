@@ -10,6 +10,7 @@ import regex as re
 
 from dateparser.languages.locale import _WEEKDAY_MODIFIERS
 from dateparser.utils import (
+    _force_century,
     _get_localzone,
     _get_missing_parts,
     _get_parts,
@@ -780,7 +781,7 @@ class _parser:
 
         return self._get_datetime_obj(**params)
 
-    def _correct_for_time_frame(  # noqa: PLR0912
+    def _correct_for_time_frame(  # noqa: PLR0912, PLR0915
         self, dateobj: datetime
     ) -> datetime:
         days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -832,7 +833,9 @@ class _parser:
                     raise
 
         if self._token_year and len(self._token_year[0]) == 2:
-            if self.now.date() < dateobj.date():
+            if self.settings.PREFER_CENTURY is not None:
+                dateobj = _force_century(dateobj, self.settings.PREFER_CENTURY)
+            elif self.now.date() < dateobj.date():
                 if "past" in self.settings.PREFER_DATES_FROM:
                     dateobj = dateobj.replace(year=dateobj.year - 100)
             elif (

@@ -18,7 +18,7 @@ from dateparser.date_parser import DateParser, date_parser
 from dateparser.freshness_date_parser import freshness_date_parser
 from dateparser.parser import _parse_absolute
 from dateparser.timezone_parser import StaticTzInfo
-from dateparser.utils import normalize_unicode
+from dateparser.utils import _force_century, normalize_unicode
 from tests import BaseTestCase
 
 
@@ -993,6 +993,71 @@ class TestDateParser(BaseTestCase):
         self.when_date_is_parsed(date_string)
         self.then_date_was_parsed_by_date_parser()
         self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param("11/10/78", 1900, datetime(1978, 11, 10)),
+            param("8/14/62", 1900, datetime(1962, 8, 14)),
+            param("1/1/05", 1900, datetime(1905, 1, 1)),
+            param("11/10/78", 2000, datetime(2078, 11, 10)),
+            # PREFER_CENTURY also accepts an arbitrary start year, resolving
+            # into the 100-year window [start, start + 99], not just a
+            # century-aligned one.
+            param("8/14/62", 1950, datetime(1962, 8, 14)),
+            param("1/1/30", 1950, datetime(2030, 1, 1)),
+            param("1/1/50", 1950, datetime(1950, 1, 1)),  # lower bound
+            param("1/1/49", 1950, datetime(2049, 1, 1)),  # upper bound
+        ]
+    )
+    def test_preferably_century_dates(
+        self, date_string: str, prefer_century: int, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": prefer_century,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param("02/29/00", datetime(1904, 2, 29)),
+        ]
+    )
+    def test_preferably_century_dates_leap_year(
+        self, date_string: str, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": 1900,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    def test_preferably_century_dates_leap_year_arbitrary_window_edge_case(
+        self,
+    ) -> None:
+        """For an arbitrary, non-century-aligned start year, Feb 29 forced
+        into the window can land on a century year that isn't a leap year
+        (here PREFER_CENTURY=2001 means the window is [2001, 2100], and the
+        "00" token lands on 2100). The next valid leap year, 2104, would
+        fall outside that window, so the previous one, 2096, is used
+        instead — it is always guaranteed to stay within the window."""
+        self.given_parser(
+            settings={
+                "PREFER_CENTURY": 2001,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed("02/29/00")
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(datetime(2096, 2, 29))
 
     @parameterized.expand(
         [
@@ -2651,6 +2716,150 @@ class TestDateParser(BaseTestCase):
         self.assertEqual(2104, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
+
+    @parameterized.expand(
+        [
+            param(
+                date_string="11/10/78",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1978,
+                description="PREFER_CENTURY forces 19xx (agrees with default pivot)",
+            ),
+            param(
+                date_string="8/14/62",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1962,
+                description="PREFER_CENTURY forces 19xx (overrides default 20xx pivot)",
+            ),
+            param(
+                date_string="1/1/05",
+                date_format="%m/%d/%y",
+                prefer_century=1900,
+                expected_year=1905,
+                description="PREFER_CENTURY resolves a gap PREFER_DATES_FROM can't (Issue #410)",
+            ),
+            param(
+                date_string="11/10/78",
+                date_format="%m/%d/%y",
+                prefer_century=2000,
+                expected_year=2078,
+                description="PREFER_CENTURY forces 20xx",
+            ),
+            param(
+                date_string="8/14/62",
+                date_format="%m/%d/%y",
+                prefer_century=1950,
+                expected_year=1962,
+                description="PREFER_CENTURY accepts an arbitrary start year (1950-2049)",
+            ),
+            param(
+                date_string="1/1/30",
+                date_format="%m/%d/%y",
+                prefer_century=1950,
+                expected_year=2030,
+                description="PREFER_CENTURY with arbitrary start year, upper half of window",
+            ),
+        ]
+    )
+    def test_prefer_century_with_date_formats(
+        self,
+        date_string: str,
+        date_format: str,
+        prefer_century: int,
+        expected_year: int,
+        description: str,
+    ) -> None:
+        """Test that PREFER_CENTURY forces an absolute century for %y (Issue #410)."""
+        result = parse(
+            date_string,
+            date_formats=[date_format],
+            settings={
+                "PREFER_CENTURY": prefer_century,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+
+        self.assertIsNotNone(result, f"Failed to parse: {description}")
+        assert result is not None
+        self.assertEqual(
+            expected_year,
+            result.year,
+            f"{description}: Expected year {expected_year}, got {result.year}",
+        )
+
+    def test_prefer_century_with_date_formats_feb29_non_leap(self) -> None:
+        """PREFER_CENTURY forcing Feb 29 onto a non-leap year falls back to the
+        next valid leap year, the only one guaranteed to stay in the century
+        (1900 is not a leap year)."""
+        result = parse(
+            "2/29/00",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 1900,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(1904, result.year)
+        self.assertEqual(2, result.month)
+        self.assertEqual(29, result.day)
+
+    def test_prefer_century_with_date_formats_feb29_arbitrary_window_edge_case(
+        self,
+    ) -> None:
+        """With an arbitrary, non-century-aligned start year, Feb 29 forced
+        into the window can land on a century year that isn't a leap year.
+        Here PREFER_CENTURY=2001 means the window is [2001, 2100]; the "00"
+        token lands on 2100 (not a leap year, since 2100 isn't divisible by
+        400). The next valid leap year, 2104, would fall outside that
+        window, so the previous one, 2096, is used instead — it is always
+        guaranteed to stay within the window."""
+        result = parse(
+            "2/29/00",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 2001,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(2096, result.year)
+        self.assertEqual(2, result.month)
+        self.assertEqual(29, result.day)
+
+    def test_force_century_feb29_always_stays_within_window(self) -> None:
+        """Exhaustive proof: any 100-year window is wider than the largest
+        possible gap between two leap years (8 years), so it always
+        contains at least one. For every valid PREFER_CENTURY start year,
+        forcing the "00" token (the only one that can land on a non-leap
+        century year) must resolve to a year within [start, start + 99]."""
+        date_obj = datetime(2000, 2, 29)
+        for start_year in range(1, 9901):
+            result = _force_century(date_obj, start_year)
+            self.assertTrue(
+                start_year <= result.year <= start_year + 99,
+                f"PREFER_CENTURY={start_year} resolved to {result.year}, "
+                f"outside the window [{start_year}, {start_year + 99}]",
+            )
+
+    def test_prefer_century_takes_precedence_over_prefer_dates_from(self) -> None:
+        """When both are set, PREFER_CENTURY wins for the 2-digit-year decision."""
+        result = parse(
+            "1/1/05",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "PREFER_CENTURY": 1900,
+                "PREFER_DATES_FROM": "future",
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(1905, result.year)
 
     @parameterized.expand(
         [

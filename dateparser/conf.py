@@ -30,6 +30,7 @@ class Settings:
     * `PREFER_MONTH_OF_YEAR`
     * `PREFER_DAY_OF_MONTH`
     * `PREFER_DATES_FROM`
+    * `PREFER_CENTURY`
     * `RELATIVE_BASE`
     * `STRICT_PARSING`
     * `REQUIRE_PARTS`
@@ -62,6 +63,7 @@ class Settings:
     PREFER_MONTH_OF_YEAR: str
     PREFER_DAY_OF_MONTH: str
     PREFER_DATES_FROM: str
+    PREFER_CENTURY: int | None
     RELATIVE_BASE: datetime | Literal[False]
     STRICT_PARSING: bool
     REQUIRE_PARTS: list[str]
@@ -240,6 +242,14 @@ def _check_between_0_and_1(setting_name: str, setting_value: float) -> None:
         )
 
 
+def _check_prefer_century(setting_name: str, setting_value: int) -> None:
+    if not (1 <= setting_value <= 9900):
+        raise SettingValidationError(
+            f'"{setting_value}" is not a valid value for "{setting_name}", it '
+            "should be an int between 1 and 9900, e.g. 1900 or 1950."
+        )
+
+
 def check_settings(settings: Settings) -> None:
     """
     Check if provided settings are valid, if not it raises `SettingValidationError`.
@@ -272,6 +282,11 @@ def check_settings(settings: Settings) -> None:
         "PREFER_DATES_FROM": {
             "values": ("current_period", "past", "future"),
             "type": str,
+        },
+        "PREFER_CENTURY": {
+            # "values" covered by the 'extra_check'
+            "type": int,
+            "extra_check": _check_prefer_century,
         },
         "RELATIVE_BASE": {
             # "values" can take unlimited options
