@@ -25,6 +25,24 @@ from dateparser.search import search_dates
 from tests import BaseTestCase, digits_unknown_to_int
 
 
+@pytest.mark.parametrize(
+    "period", ["year", "month", "week", "day", "hour", "minute", "second"]
+)
+def test_intersecting_periods_at_datetime_limit(period: str) -> None:
+    low = datetime(9999, 12, 31, 23, 59, 59)
+    result = list(date.get_intersecting_periods(low, datetime.max, period))
+    assert len(result) == 1
+    assert result[0] <= low
+
+
+@pytest.mark.parametrize("period", ["year", "month", "week"])
+def test_intersecting_periods_at_date_limit(period: str) -> None:
+    low = real_datetime.date(9999, 12, 30)
+    result = list(date.get_intersecting_periods(low, real_datetime.date.max, period))
+    assert len(result) == 1
+    assert result[0] <= low
+
+
 class TestDateRangeFunction(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()

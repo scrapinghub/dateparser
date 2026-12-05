@@ -223,7 +223,12 @@ def get_intersecting_periods(low: _D, high: _D, period: str = "day") -> Iterator
 
     while current_period_start < high:
         yield current_period_start
-        current_period_start += step
+        try:
+            current_period_start += step
+        except (OverflowError, ValueError):
+            # A positive period can run past the maximum representable date.
+            # The final intersecting period has already been yielded.
+            return
 
 
 def _replace_quarter(date_string: str, settings: Settings) -> str | None:
