@@ -329,6 +329,36 @@ class TestStaticTzInfo(BaseTestCase):
         self.assertEqual(self.localized_date.date(), expected_date.date())
         self.assertEqual(self.localized_date.tzname(), expected_tzname)
 
+    def test_normalize_same_tzinfo(self) -> None:
+        parsed = parse("2026-11-21T05:00+01:00")
+        assert parsed is not None
+        assert isinstance(parsed.tzinfo, StaticTzInfo)
+        self.assertIs(parsed.tzinfo.normalize(parsed), parsed)
+        self.assertIs(parsed.tzinfo.normalize(parsed, is_dst=True), parsed)
+
+    def test_normalize_converts_other_tzinfo(self) -> None:
+        tz = StaticTzInfo("+01:00", timedelta(hours=1))
+        utc_dt = datetime(2026, 11, 21, 4, 0, tzinfo=dt.UTC)
+        normalized = tz.normalize(utc_dt)
+        self.assertEqual(normalized, datetime(2026, 11, 21, 5, 0, tzinfo=tz))
+        self.assertIs(normalized.tzinfo, tz)
+
+    def test_normalize_naive_raises(self) -> None:
+        tz = StaticTzInfo("+01:00", timedelta(hours=1))
+        with self.assertRaises(ValueError):
+            tz.normalize(datetime(2026, 11, 21, 5, 0))
+
+    def test_normalize_pytz_duck_typing(self) -> None:
+        parsed = parse("2026-11-21T05:00+01:00")
+        assert parsed is not None
+        tz = parsed.tzinfo
+        assert tz is not None
+        self.assertTrue(hasattr(tz, "localize"))
+        self.assertTrue(hasattr(tz, "normalize"))
+        assert isinstance(tz, StaticTzInfo)
+        utc_dt = timezone("UTC").localize(datetime(2026, 11, 21, 4, 0))
+        self.assertEqual(tz.normalize(utc_dt), parsed)
+
 
 class TestIsTimezoneToken(BaseTestCase):
     """Unit tests for ``is_timezone_token``, used to keep a trailing timezone
