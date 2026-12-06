@@ -1907,6 +1907,22 @@ class TestTimestampParser(BaseTestCase):
             datetime.fromtimestamp(1570308760).replace(microsecond=263000),
         )
 
+    @parameterized.expand([("1730611800", 5), ("1730615400", 6)])
+    def test_timestamp_during_dst_fallback(self, timestamp: str, utc_hour: int) -> None:
+        # Both instants are 01:30 in New York, first in EDT and then in EST.
+        settings = {"TIMEZONE": "America/New_York"}
+        expected = datetime(2024, 11, 3, utc_hour, 30)
+        self.assertEqual(
+            dateparser.parse(timestamp, settings={**settings, "TO_TIMEZONE": "UTC"}),
+            expected,
+        )
+        self.assertEqual(
+            dateparser.parse(
+                timestamp, settings={**settings, "RETURN_AS_TIMEZONE_AWARE": True}
+            ),
+            expected.replace(tzinfo=real_datetime.UTC),
+        )
+
     @parameterized.expand(
         product(
             ["1570308760"],
