@@ -2774,6 +2774,9 @@ class TestDateParser(BaseTestCase):
             param("next Friday, July 4, 2025", datetime(2025, 7, 4)),
             param("This Coming Tuesday", datetime(2026, 9, 29)),
             param("upcoming fri at 5pm", datetime(2026, 9, 25, 17)),
+            param("coming mon", datetime(2026, 9, 28)),
+            param("this upcoming thu", datetime(2026, 9, 24)),
+            param("upcoming tues", datetime(2026, 9, 29)),
         ]
     )
     def test_weekday_with_modifier_variants(
