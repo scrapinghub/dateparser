@@ -794,10 +794,16 @@ class _ExactLanguageSearch:
                 limit is not None
                 and len(parsed) >= limit
                 # A connector that ends the last date, e.g. "and" in
-                # "yesterday and", is trimmed only if another date follows.
+                # "yesterday and", is trimmed only if another date follows,
+                # and so is a bare day fragment, e.g. "12th" in "12th - 13th
+                # April 2019", which needs the date after it to be resolved
+                # by _fix_date_range_fragments.
                 and (
                     len(parsed) > limit
-                    or substrings[-1].rsplit(" ", 1)[-1].lower() not in skip
+                    or (
+                        substrings[-1].rsplit(" ", 1)[-1].lower() not in skip
+                        and not _BARE_DAY_REG.search(substrings[-1].strip())
+                    )
                 )
             ):
                 break

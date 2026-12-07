@@ -4005,6 +4005,16 @@ class TestSearchFirstDate(BaseTestCase):
                     ["en"],
                     {"RELATIVE_BASE": datetime.datetime(2025, 2, 15)},
                 ),
+                (
+                    "12th - 13th April 2019",
+                    ["en"],
+                    None,
+                ),
+                (
+                    "30th - 5th March 2019",
+                    ["en"],
+                    None,
+                ),
                 ("Hello world", ["en"], None),
             ]
             for strategy in ("split", "ngram")
@@ -4032,6 +4042,19 @@ class TestSearchFirstDate(BaseTestCase):
         self.assertEqual(
             search_first_date(text, **kwargs), expected[0] if expected else None
         )
+
+    def test_matches_first_search_dates_result_for_a_date_range(self) -> None:
+        """
+        search_first_date's limit=1 early stop used to return the bare day
+        fragment unfixed, since parse_found_objects stopped right after it
+        and never saw the full date _fix_date_range_fragments needs: unlike
+        search_dates, whose unlimited parse reaches that date. The early
+        stop now also waits for one more chunk when the last one found is a
+        bare day fragment, the same way it already does for a connector
+        such as "and" that is known to need what follows it.
+        """
+        result = search_first_date("12th - 13th April 2019")
+        self.assertEqual(result, ("12th", datetime.datetime(2019, 4, 12, 0, 0)))
 
     def test_date_formats(self) -> None:
         text = "Launched on 04/10/1957, it fell on 04/01/1958."
