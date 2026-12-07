@@ -101,6 +101,7 @@ class TestDateParser(BaseTestCase):
             param("Tuesday Jul 22, 2014", datetime(2014, 7, 22)),
             param("Tues 9th Aug, 2015", datetime(2015, 8, 9)),
             param("the 1st day of March 2015", datetime(2015, 3, 1)),
+            param("the 20 day of September 2021", datetime(2021, 9, 20)),
             param("10:04am", datetime(2012, 11, 13, 10, 4)),
             param("Friday", datetime(2012, 11, 9)),
             param("November 19, 2014 at noon", datetime(2014, 11, 19, 12, 0)),
@@ -737,6 +738,12 @@ class TestDateParser(BaseTestCase):
     def test_dates_not_parsed(self, date_string: str, message: str) -> None:
         self.when_date_is_parsed_by_date_parser(date_string)
         self.then_error_was_raised(ValueError, message)
+
+    @parameterized.expand([param("2 day of May"), param("the 32 day of May")])
+    def test_number_of_days_before_a_month_is_not_parsed(
+        self, date_string: str
+    ) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
 
     @parameterized.expand(
         [
