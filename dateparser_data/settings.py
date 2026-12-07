@@ -19,7 +19,7 @@ settings = {
     "PREFER_DAY_OF_MONTH": "current",
     "PREFER_MONTH_OF_YEAR": "current",
     "PREFER_DATES_FROM": "current_period",
-    "PREFER_CENTURY": None,
+    "TWO_DIGIT_YEAR_START": None,
     "RELATIVE_BASE": False,
     "STRICT_PARSING": False,
     "REQUIRE_PARTS": [],

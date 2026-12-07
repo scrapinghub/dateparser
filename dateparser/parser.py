@@ -833,8 +833,8 @@ class _parser:
                     raise
 
         if self._token_year and len(self._token_year[0]) == 2:
-            if self.settings.PREFER_CENTURY is not None:
-                dateobj = _force_century(dateobj, self.settings.PREFER_CENTURY)
+            if self.settings.TWO_DIGIT_YEAR_START is not None:
+                dateobj = _force_century(dateobj, self.settings.TWO_DIGIT_YEAR_START)
             elif self.now.date() < dateobj.date():
                 if "past" in self.settings.PREFER_DATES_FROM:
                     dateobj = dateobj.replace(year=dateobj.year - 100)

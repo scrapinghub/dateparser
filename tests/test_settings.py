@@ -227,7 +227,7 @@ class InvalidSettingsTest(BaseTestCase):
             param("RETURN_AS_TIMEZONE_AWARE", "false", "", True),
             param("PREFER_DAY_OF_MONTH", False, "current_period", "current"),
             param("PREFER_DATES_FROM", True, "current", "current_period"),
-            param("PREFER_CENTURY", "1900", "", 1900),
+            param("TWO_DIGIT_YEAR_START", "1900", "", 1900),
             param("RELATIVE_BASE", "yesterday", "", datetime.now()),
             param("SKIP_TOKENS", "foo", "", ["foo"]),
             param("REQUIRE_PARTS", "day", "", ["month", "day"]),
@@ -268,21 +268,22 @@ class InvalidSettingsTest(BaseTestCase):
     @parameterized.expand(
         [
             param(0),  # below the allowed range
-            param(False),  # below the allowed range
+            param(False),  # bool, not an int value
+            param(True),  # bool, not an int value
             param(-100),  # negative
             param(9901),  # above the allowed range
             param(10000),  # above the allowed range
         ]
     )
-    def test_check_settings_extra_check_prefer_century(
+    def test_check_settings_extra_check_two_digit_year_start(
         self, invalid_value: int
     ) -> None:
         with self.assertRaisesRegex(
             SettingValidationError,
-            rf'"{invalid_value}" is not a valid value for "PREFER_CENTURY", it '
+            rf'"{invalid_value}" is not a valid value for "TWO_DIGIT_YEAR_START", it '
             r"should be an int between 1 and 9900",
         ):
-            DateDataParser(settings={"PREFER_CENTURY": invalid_value})
+            DateDataParser(settings={"TWO_DIGIT_YEAR_START": invalid_value})
 
     @parameterized.expand(
         [
@@ -292,10 +293,10 @@ class InvalidSettingsTest(BaseTestCase):
             param(9900),
         ]
     )
-    def test_check_settings_prefer_century_accepts_any_start_year(
+    def test_check_settings_two_digit_year_start_accepts_any_start_year(
         self, valid_value: int
     ) -> None:
-        assert DateDataParser(settings={"PREFER_CENTURY": valid_value})
+        assert DateDataParser(settings={"TWO_DIGIT_YEAR_START": valid_value})
 
     def test_check_settings_extra_check_require_parts(self) -> None:
         with self.assertRaisesRegex(
