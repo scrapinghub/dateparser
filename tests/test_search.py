@@ -3599,13 +3599,62 @@ class TestTranslateSearch(BaseTestCase):
             param(
                 text="The event runs from the 28th to the 2nd of January 2024",
                 expected=[
-                    ("from the 28th", datetime.datetime(2024, 1, 28, 0, 0)),
+                    ("from the 28th", datetime.datetime(2023, 12, 28, 0, 0)),
                     (
                         "the 2nd of January 2024",
                         datetime.datetime(2024, 1, 2, 0, 0),
                     ),
                 ],
-                description="Bare day fragment introduced by 'from the'",
+                description=(
+                    "A range across a month boundary rolls the start back a "
+                    "month rather than landing after the end"
+                ),
+            ),
+            param(
+                text="31st - 13th April 2019",
+                expected=[
+                    ("31st", datetime.datetime(2019, 3, 31, 0, 0)),
+                    ("13th April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description=(
+                    "April has no 31st, but the previous month does, and "
+                    "that still precedes the end of the range"
+                ),
+            ),
+            param(
+                text="the 30th - 13th February 2019",
+                expected=[
+                    ("the 30th", datetime.datetime(2019, 1, 30, 0, 0)),
+                    ("13th February 2019", datetime.datetime(2019, 2, 13, 0, 0)),
+                ],
+                description=(
+                    "February has no 30th, but January does, and that still "
+                    "precedes the end of the range"
+                ),
+            ),
+            param(
+                text="30th - 5th March 2019",
+                expected=[
+                    ("5th March 2019", datetime.datetime(2019, 3, 5, 0, 0)),
+                ],
+                description=(
+                    "Neither March (no day 30 before the 5th) nor the "
+                    "rolled-back February (no 30th at all, 2019 not being a "
+                    "leap year) can place the 30th before the end of the "
+                    "range, so the fragment is dropped rather than kept wrong"
+                ),
+            ),
+            param(
+                text="It is the 4th. Deadline: 13 April 2019",
+                expected=[
+                    ("the 4th", datetime.datetime(today.year, 4, today.day)),
+                    ("13 April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description=(
+                    "Two unrelated sentences, not joined by a range "
+                    "connector, are left alone even though the first ends "
+                    "in a bare day fragment and the next date is a full one"
+                ),
             ),
         ]
     )
