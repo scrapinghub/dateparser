@@ -2121,9 +2121,7 @@ class TestTranslateSearch(BaseTestCase):
             languages=["en"],
             settings={"RELATIVE_BASE": relative_base},
         )
-        self.assertNotIn(
-            datetime.datetime(2020, 5, 3), [date for _, date in result or []]
-        )
+        self.assertEqual(result, [("May", datetime.datetime(2020, 5, 13))])
 
     def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
         self,
