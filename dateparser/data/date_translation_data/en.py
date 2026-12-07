@@ -1396,7 +1396,7 @@ info = {
             "(\\d+(?:st|nd|rd|th)) day": "\\1"
         },
         {
-            "(?<=\\b(?:the|this)\\s)(0?[1-9]|[12]\\d|3[01]) day of(?=\\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:last|this|next) month)\\b)": "\\1 of"
+            "(?<=\\b(?:the|this)\\s+)(0?[1-9]|[12]\\d|3[01]) day of(?=\\s+(?:september|december|february|november|january|october|august|april|march|july|june|sept|apr|aug|dec|feb|jan|jul|jun|mar|may|nov|oct|sep|(?:last|this|next) month)\\b)": "\\1 of"
         },
         {
             "(\\d+)(?:st|nd|rd|th)\\s+(?:century|centuries|fortnight|fortnights)\\b": "\\1 ordinal"

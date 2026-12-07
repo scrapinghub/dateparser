@@ -2103,11 +2103,15 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertIsNone(result)
 
-    def test_search_dates_reads_a_day_of_month_after_this(self) -> None:
+    @parameterized.expand(
+        [
+            param("Signed this 20 day of September, 2021."),
+            param("Signed this  20 day of September, 2021."),
+        ]
+    )
+    def test_search_dates_reads_a_day_of_month_after_this(self, text: str) -> None:
         result = search_dates(
-            "Signed this 20 day of September, 2021.",
-            languages=["en"],
-            settings={"RELATIVE_BASE": relative_base},
+            text, languages=["en"], settings={"RELATIVE_BASE": relative_base}
         )
         self.assertEqual(
             result, [("20 day of September, 2021", datetime.datetime(2021, 9, 20))]

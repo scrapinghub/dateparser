@@ -261,7 +261,7 @@ simplifications:
     # above, but only after "the" or "this" (for search_dates() texts like
     # "signed this 20 day of September") and before a month, as "3 day" is
     # otherwise a number of days, e.g. in "the first 3 day of May".
-    - (?<=\b(?:the|this)\s)(0?[1-9]|[12]\d|3[01]) day of(?=\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:last|this|next) month)\b): \1 of
+    - '(?<=\b(?:the|this)\s+)(0?[1-9]|[12]\d|3[01]) day of(?=\s+(?:{MONTH_NAMES}|(?:last|this|next) month)\b)': \1 of
     - (\d+)(?:st|nd|rd|th)\s+(?:century|centuries|fortnight|fortnights)\b: \1 ordinal
     - one: '1'
     - two: '2'
