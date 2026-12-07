@@ -2754,6 +2754,8 @@ class TestDateParser(BaseTestCase):
                     "this": (weekday - base_weekday) % 7,
                     "next": (weekday - base_weekday - 1) % 7 + 1,
                 }
+                for synonym in ("coming", "upcoming", "this coming", "this upcoming"):
+                    expected[synonym] = expected["next"]
                 for modifier, days in expected.items():
                     date_string = f"{modifier} {name}"
                     with self.subTest(date_string=date_string, base=relative_base):
@@ -2770,6 +2772,8 @@ class TestDateParser(BaseTestCase):
             param("next Friday at 5pm", datetime(2026, 9, 25, 17)),
             param("12am last monday", datetime(2026, 9, 21)),
             param("next Friday, July 4, 2025", datetime(2025, 7, 4)),
+            param("This Coming Tuesday", datetime(2026, 9, 29)),
+            param("upcoming fri at 5pm", datetime(2026, 9, 25, 17)),
         ]
     )
     def test_weekday_with_modifier_variants(
@@ -2789,6 +2793,11 @@ class TestDateParser(BaseTestCase):
             param("next friday last monday"),
             param("last friday of may"),
             param("next friday june"),
+            param("this coming"),
+            param("upcoming 5pm"),
+            param("coming sat"),
+            param("upcoming wed"),
+            param("this coming sun"),
         ]
     )
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:

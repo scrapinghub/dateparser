@@ -2280,6 +2280,11 @@ class TestTranslateSearch(BaseTestCase):
                 text="See you next Friday at 5pm.",
                 expected=[("next Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
             ),
+            # "this" is left out, as search_dates() joins two words at most.
+            param(
+                text="See you this coming Friday at 5pm.",
+                expected=[("coming Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
+            ),
             param(
                 text="Meet this Friday or last Tuesday",
                 expected=[
