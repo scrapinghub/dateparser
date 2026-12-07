@@ -62,6 +62,20 @@ def _is_symbol_glued_amount(token: str) -> bool:
     return False
 
 
+def _is_year_glued_to_percent(token: str) -> bool:
+    """True for a 4-digit run directly followed by "%", e.g. "2024%" -- the
+    same exemption _is_symbol_glued_amount makes for a year, needed here too
+    so the lone-percent-sign handling below does not swallow it as an amount."""
+    for match in NUMERAL_PATTERN.finditer(token):
+        if (
+            match.end() < len(token)
+            and token[match.end()] == "%"
+            and len(match.group()) == 4
+        ):
+            return True
+    return False
+
+
 _ENGLISH_UNITS = [
     "one",
     "two",
@@ -923,7 +937,9 @@ class Locale:
                         )
                     )
                     original_chunk.append(original_tokens[i])
-                elif word.rstrip(PUNCTUATION).endswith("%"):
+                elif word.rstrip(PUNCTUATION).endswith(
+                    "%"
+                ) and not _is_year_glued_to_percent(word.rstrip(PUNCTUATION)):
                     # The number before a lone percent sign is a percentage,
                     # e.g. "5,8 %", or "5.8%" where languages without word
                     # spacing see 5, ., 8 and %.
