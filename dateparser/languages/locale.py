@@ -1,9 +1,10 @@
 import copy
 import threading
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from functools import cached_property
 from itertools import chain, islice, product
+from string import punctuation
 from typing import TYPE_CHECKING, Any, TypeVar
 
 import regex as re
@@ -33,6 +34,7 @@ _MONTH_KEYS = KNOWN_WORD_TOKENS[
 ]
 
 NUMERAL_PATTERN = re.compile(r"(\d+)", re.U)
+_NUMBER_TOKEN = re.compile(r"[\d.,]+")
 _MAX_TRANSLATIONS = 16
 
 
@@ -180,6 +182,103 @@ def _parse_bool(value: object) -> bool:
     return False
 
 
+# Chinese dates are written with numerals, and those have to be read as a whole:
+# a year is read digit by digit (二〇一七 is 2017), while 十 marks a tens place in
+# a month or a day (二十三 is 23, not 2 and 3). The dictionary cannot translate
+# those forms and a substitution cannot do arithmetic, so whole dates are
+# converted in one pass, before the other simplifications format them.
+_CHINESE_ZEROS = "〇零○◯"
+_CHINESE_DIGITS = {
+    **dict.fromkeys(_CHINESE_ZEROS, "0"),
+    **{char: str(value) for value, char in enumerate("一二三四五六七八九", 1)},
+}
+_CHINESE_NUMERALS = f"{_CHINESE_ZEROS}一二三四五六七八九十"
+_CHINESE_DIGIT_CLASS = f"0-9{_CHINESE_ZEROS}一二三四五六七八九"
+# Months and days are matched as the numbers they can only be, so a date that
+# does not match is left to behave exactly as it would without this code.
+_CHINESE_MONTH = r"(?:十[一二]?|[一二三四五六七八九]|0?[1-9]|1[0-2])"
+_CHINESE_DAY = (
+    r"(?:三十一?|二十[一二三四五六七八九]?|十[一二三四五六七八九]?"
+    r"|[一二三四五六七八九]|0?[1-9]|[12][0-9]|3[01])"
+)
+# A year needs at least two digits and only full dates are converted, so counts
+# and phrases that merely look like a date (一年十二月五日, 去年三月五日) are
+# left alone, as they are without this code.
+_RE_CHINESE_NUMERAL_DATE = re.compile(
+    rf"(?<![{_CHINESE_DIGIT_CLASS}])"
+    rf"(?P<year>[{_CHINESE_DIGIT_CLASS}]{{2,4}})年"
+    rf"(?P<month>{_CHINESE_MONTH})月"
+    rf"(?P<day>{_CHINESE_DAY})日"
+)
+_RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
+
+
+def _has_chinese_numeral_date(text: str) -> bool:
+    """True if text contains a full date written with Chinese numerals."""
+    if not _RE_CHINESE_NUMERAL.search(text):
+        return False
+    # A date written with digits can come first, so every match has to be
+    # checked before the exact alignment can be skipped.
+    return any(
+        _RE_CHINESE_NUMERAL.search(match[0])
+        for match in _RE_CHINESE_NUMERAL_DATE.finditer(text)
+    )
+
+
+def _chinese_digits(text: str) -> str:
+    """Convert digits written one at a time, as in a year: 二〇一七 -> 2017."""
+    return "".join(_CHINESE_DIGITS.get(char, char) for char in text)
+
+
+def _chinese_number(text: str) -> int:
+    """Convert a month or a day: 二十三 -> 23."""
+    if "十" not in text:
+        return int(_chinese_digits(text))
+    tens, _, ones = text.partition("十")
+    return int(_chinese_digits(tens) or 1) * 10 + int(_chinese_digits(ones) or 0)
+
+
+def _replace_chinese_numeral_date(match: "re.Match[str]") -> str:
+    year, month, day = match["year"], match["month"], match["day"]
+    return (
+        f"{_chinese_digits(year)}年"
+        f"{month if month.isascii() else _chinese_number(month)}月"
+        f"{day if day.isascii() else _chinese_number(day)}日"
+    )
+
+
+def _simplify_chinese_numeral_dates(date_string: str) -> str:
+    if not _RE_CHINESE_NUMERAL.search(date_string):
+        return date_string
+    return _RE_CHINESE_NUMERAL_DATE.sub(_replace_chinese_numeral_date, date_string)
+
+
+def _sub_with_spans(
+    pattern: "re.Pattern[str]",
+    replacement: "str | Callable[[re.Match[str]], str]",
+    text: str,
+    spans: list[int],
+) -> tuple[str, list[int]]:
+    """Apply one simplification, recording where each resulting character comes
+    from, so that a token of the result can be traced back to the original text.
+    """
+    out: list[str] = []
+    out_spans: list[int] = []
+    cursor = 0
+    for match in pattern.finditer(text):
+        out.append(text[cursor : match.start()])
+        out_spans.extend(spans[cursor : match.start()])
+        expanded = (
+            replacement(match) if callable(replacement) else match.expand(replacement)
+        )
+        out.append(expanded)
+        out_spans.extend([spans[match.start()]] * len(expanded))
+        cursor = match.end()
+    out.append(text[cursor:])
+    out_spans.extend(spans[cursor:])
+    return "".join(out), [*out_spans, spans[-1]]
+
+
 def _compile_simplification(pattern: str, no_word_spacing: bool) -> re.Pattern[str]:
     if no_word_spacing:
         # Without word boundaries, a match could still start within a number,
@@ -311,6 +410,11 @@ class Locale:
         # Dictionary caches are keyed by name.
         native.info["name"] += "~native"
         return native
+
+    @cached_property
+    def _uses_chinese_numeral_dates(self) -> bool:
+        """Whether full dates are written with numerals that name their digits."""
+        return self.shortname.split("-")[0] == "zh"
 
     def is_applicable(
         self,
@@ -596,6 +700,26 @@ class Locale:
             relative_dictionary[compiled_pattern] = key
         return relative_dictionary
 
+    def _translate_search_word(
+        self,
+        tokens: list[str],
+        index: int,
+        dictionary: Dictionary,
+        word_meanings: list[tuple[re.Pattern[str], str]],
+    ) -> str | None:
+        # A word that relative-type-regex gives a meaning of its own, e.g.
+        # Indonesian "minggu" as Sunday, has that meaning unless a number
+        # comes before it, e.g. "2 minggu" ("2 weeks").
+        word = tokens[index]
+        if word_meanings and (index == 0 or not tokens[index - 1].isdigit()):
+            stripped = word.strip(PUNCTUATION)
+            for pattern, meaning in word_meanings:
+                if pattern.match(stripped):
+                    start = len(word) - len(word.lstrip(PUNCTUATION))
+                    end = len(word.rstrip(PUNCTUATION))
+                    return word[:start] + meaning + word[end:]
+        return self._translate_token(word, dictionary)
+
     def _get_relative_phrase_triggers(
         self, settings: "Settings | None" = None
     ) -> tuple[set[str], set[str]]:
@@ -655,6 +779,11 @@ class Locale:
         sentences = self._sentence_split(search_string, settings=settings)
         dictionary = self._get_dictionary(settings=settings)
         relative_translations = self._get_relative_translations(settings=settings)
+        word_meanings = [
+            (pattern, meaning)
+            for pattern, meaning in relative_translations.items()
+            if "\\" not in meaning
+        ]
         leading_triggers, post_digit_triggers = self._get_relative_phrase_triggers(
             settings=settings
         )
@@ -785,12 +914,37 @@ class Locale:
                         )
                     )
                     skip_until = i + 1
-                elif word in dictionary and word not in dashes:
-                    translated_chunk.append(dictionary[word])
+                elif (
+                    word in dictionary or word.strip(PUNCTUATION) in dictionary
+                ) and word not in dashes:
+                    translated_chunk.append(
+                        self._translate_search_word(
+                            simplified_tokens, i, dictionary, word_meanings
+                        )
+                    )
                     original_chunk.append(original_tokens[i])
-                elif word.strip(PUNCTUATION) in dictionary and word not in dashes:
-                    translated_chunk.append(self._translate_token(word, dictionary))
-                    original_chunk.append(original_tokens[i])
+                elif word.rstrip(PUNCTUATION).endswith("%"):
+                    # The number before a lone percent sign is a percentage,
+                    # e.g. "5,8 %", or "5.8%" where languages without word
+                    # spacing see 5, ., 8 and %.
+                    if word.rstrip(PUNCTUATION) == "%":
+                        end = len(translated_chunk)
+                        while end and (translated_chunk[end - 1] or "").isspace():
+                            end -= 1
+                        start = end
+                        while start and _NUMBER_TOKEN.fullmatch(
+                            translated_chunk[start - 1] or ""
+                        ):
+                            start -= 1
+                            if "no_word_spacing" not in self.info:
+                                break
+                        del translated_chunk[start:]
+                        del original_chunk[start:]
+                    if translated_chunk:
+                        translated.append(translated_chunk)
+                        translated_chunk = []
+                        original.append(original_chunk)
+                        original_chunk = []
                 elif self._token_with_digits_is_ok(word) or (
                     translated_chunk and word_is_tz(original_tokens[i])
                 ):
@@ -836,8 +990,12 @@ class Locale:
                 ]
                 # The full-width colon of a label, e.g. "日期：2020年12月28日",
                 # sticks to the date that follows it.
-                if tokens[0] == ":" and tokens[1:2] and tokens[1][:1].isdigit():
-                    tokens = tokens[1:]
+                if tokens[0] == ":":
+                    start = 1
+                    while start < len(tokens) and tokens[start].isspace():
+                        start += 1
+                    if tokens[start : start + 1] and tokens[start][:1].isdigit():
+                        tokens = tokens[start:]
             translated[i] = self._join_chunk(tokens, settings=settings)
             original[i] = self._join_chunk(
                 list(filter(bool, original[i])), settings=settings
@@ -923,9 +1081,11 @@ class Locale:
                 5: r"[\r\n]+",  # Thai
                 6: r"(?<![؟!\.…])[\r\n؟!\.…]+(?:\s|$)+",
             }  # Arabic and Farsi
-            # Full stops of fractional seconds and of dates like 13.07.2016.
+            # Full stops of fractional seconds, of dates like 13.07.2016 and of
+            # times like 01.44 PM.
             abbreviation_string += (
-                r"(?!(?<=:\d\d)\.\d|(?<=\d)\.\d+\.\d|(?<=\d\.\d+)\.\d)"
+                r"(?!(?<=:\d\d)\.\d|(?<=\d)\.\d+\.\d|(?<=\d\.\d+)\.\d"
+                r"|(?<=\b\d{1,2})\.\d\d[^\S\r\n]*(?i:[ap]\.?m)\b)"
             )
             split_reg = (
                 abbreviation_string
@@ -942,6 +1102,15 @@ class Locale:
         )
 
     def _simplify_split_align(
+        self, original: str, settings: "Settings | None"
+    ) -> tuple[list[str], list[str]]:
+        if self._uses_chinese_numeral_dates and _has_chinese_numeral_date(
+            normalize_unicode(original)
+        ):
+            return self._simplify_split_align_exact(original, settings=settings)
+        return self._simplify_split_align_original(original, settings=settings)
+
+    def _simplify_split_align_original(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
         # TODO: Switch to new split method.
@@ -1015,6 +1184,51 @@ class Locale:
             else:
                 kept.append(token)
         return kept
+
+    def _simplify_split_align_exact(
+        self, original: str, settings: "Settings | None"
+    ) -> tuple[list[str], list[str]]:
+        normalized = normalize_unicode(original)
+        simplified = self._simplify(
+            normalized, settings=settings, english_year_words=False
+        )
+        simplified_tokens = self._word_split(simplified, settings=settings)
+
+        # Map each original character to the simplified text it becomes, then
+        # recover the exact source span of every simplified token. Simplification
+        # replaces runs of text, so track positions while applying each rule.
+        normalized_lower = normalized.lower()
+        text = normalized_lower
+        spans = list(range(len(text) + 1))
+        text, spans = _sub_with_spans(
+            _RE_CHINESE_NUMERAL_DATE, _replace_chinese_numeral_date, text, spans
+        )
+        for rule in self._get_simplifications(settings=settings):
+            pattern, replacement = next(iter(rule.items()))
+            text, spans = _sub_with_spans(pattern, replacement, text, spans)
+
+        # The replay must reproduce _simplify exactly. If a future rule breaks
+        # that invariant, fall back to the original alignment rather than emit
+        # spans derived from a mismatched string.
+        if text != simplified:
+            return self._simplify_split_align_original(original, settings=settings)
+
+        # Normalization only moves positions when it changes the length, so in
+        # the usual case the tokens can be read from the text as it was written.
+        lowered = original.lower()
+        source = lowered if len(lowered) == len(normalized_lower) else normalized_lower
+        aligned: list[str] = []
+        cursor = 0
+        for token in simplified_tokens:
+            pos = text.find(token, cursor)
+            if pos < 0:
+                aligned.append("")
+                continue
+            cursor = pos + len(token)
+            start = spans[pos]
+            end = spans[min(cursor, len(spans) - 1)]
+            aligned.append(source[start:end] if end > start else "")
+        return aligned, simplified_tokens
 
     def _get_split_dictionary(
         self, settings: "Settings | None"
@@ -1230,6 +1444,8 @@ class Locale:
         date_string = date_string.lower()
         if english_year_words and self.shortname.split("-")[0] == "en":
             date_string = _simplify_english_years(date_string)
+        if self._uses_chinese_numeral_dates:
+            date_string = _simplify_chinese_numeral_dates(date_string)
         if self._translates_letters:
             date_string = _translate_letters(date_string)
         simplifications = self._get_simplifications(settings=settings)
@@ -1464,15 +1680,12 @@ class Locale:
                 "7",
                 "8",
                 "9",
-                ":",
-                "(",
-                ")",
-                "'",
                 "q",
                 "a",
                 "m",
                 "p",
                 " ",
+                *punctuation,
             }
         return self._wordchars_for_detection
 

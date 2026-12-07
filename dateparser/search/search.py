@@ -53,6 +53,7 @@ _GLUED_RELATIVE_REG = re.compile(
     rf"in \d+ (?:{_UNITS})s?(?![a-z])|(?<![\d.])\d+ ?(?:{_UNITS})s? ago(?![a-z])"
 )
 _NUMERIC_DATE_REG = re.compile(r"\d[-/.]\d+[-/.]\d")
+_BARE_UNIT_REG = re.compile(rf"(?:{_UNITS})[,:]?")
 _SEPARATORS = f"{PUNCTUATION}，、 "
 
 _MAX_TRAILING_WORDS = 3
@@ -664,16 +665,22 @@ class _ExactLanguageSearch:
     ) -> list[list[list[str]]]:
         """Split a chunk that starts with a number into that number and the
         rest, to find a date written after a number that is not part of it,
-        e.g. the decimals of “-58.5” before “06 Mar 2009”."""
+        e.g. the decimals of “-58.5” before “06 Mar 2009”. A unit without a
+        number, e.g. the “Week” of “Week, 15 November 2020”, is dropped
+        instead."""
         number, _, rest = item.partition(" ")
         original_number, _, original_rest = original.partition(" ")
-        if (
-            not number.isdigit()
-            or number != original_number
-            or parser.get_date_data(rest)["date_obj"] is None
+        if number.isdigit() and number == original_number:
+            split = [[number, rest], [original_number, original_rest]]
+        elif _BARE_UNIT_REG.fullmatch(number) and len(rest.split()) == len(
+            original_rest.split()
         ):
+            split = [[rest], [original_rest]]
+        else:
             return []
-        return [[[number, rest], [original_number, original_rest]]]
+        if parser.get_date_data(rest)["date_obj"] is None:
+            return []
+        return [split]
 
     def split_if_not_parsed(
         self,
