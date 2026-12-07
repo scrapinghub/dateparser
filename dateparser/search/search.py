@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterable, Sequence
 from collections.abc import Set as AbstractSet
 from datetime import UTC, datetime
+from functools import partial
 from itertools import chain, islice
 from typing import Any, TypedDict
 
@@ -1129,29 +1130,40 @@ class DateSearchWithDetection:
         if not candidate_languages:
             return None, None
 
-        if strategy == "ngram":
-            dates = self.ngram_search.search_parse(
-                candidate_languages,
-                text,
-                settings=settings,
-                date_formats=date_formats,
-                limit=limit,
-            )
-            if not languages:
+        def find_dates(
+            search: Callable[[int | None], list[_DateResult]], language: str
+        ) -> list[_DateResult]:
+            candidates = search(limit)
+            if languages:
+                return candidates
+            dates = self._drop_ambiguous_abbreviations(candidates, language, settings)
+            if limit is not None and len(dates) < limit <= len(candidates):
+                # The scan stopped for a candidate we then discarded. Search the
+                # rest of the text instead of missing a later, unambiguous date.
                 dates = self._drop_ambiguous_abbreviations(
-                    dates, candidate_languages[0], settings
+                    search(None), language, settings
                 )
+            return dates
+
+        if strategy == "ngram":
+            dates = find_dates(
+                partial(
+                    self.ngram_search.search_parse,
+                    candidate_languages,
+                    text,
+                    settings,
+                    date_formats,
+                ),
+                candidate_languages[0],
+            )
             _add_time_span_results(dates, text, settings)
             return language_shortname, dates
 
         for candidate_language in candidate_languages:
-            dates = self.search.search_parse(
-                candidate_language, text, settings=settings, limit=limit
+            dates = find_dates(
+                partial(self.search.search_parse, candidate_language, text, settings),
+                candidate_language,
             )
-            if not languages:
-                dates = self._drop_ambiguous_abbreviations(
-                    dates, candidate_language, settings
-                )
             if dates:
                 return candidate_language, dates
 
