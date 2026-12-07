@@ -241,12 +241,7 @@ def _force_century(date_obj: datetime, start_year: int) -> datetime:
     *start_year* (e.g. 1900 for 1900-1999, or 1950 for 1950-2049), to satisfy
     TWO_DIGIT_YEAR_START.
     """
-    century_floor = start_year - start_year % 100
-    remainder = date_obj.year % 100
-    if remainder >= start_year % 100:
-        target_year = century_floor + remainder
-    else:
-        target_year = century_floor + 100 + remainder
+    target_year = start_year + (date_obj.year - start_year) % 100
     try:
         return date_obj.replace(year=target_year)
     except ValueError:
