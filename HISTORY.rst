@@ -14,6 +14,8 @@ Breaking changes:
 New features:
 
 - Add support for Python 3.15 (#1567)
+- Parse dates written with Chinese numerals in the `zh`, `zh-Hans` and `zh-Hant`
+  locales (#1569)
 
 1.5.1 (2026-11-17)
 ------------------

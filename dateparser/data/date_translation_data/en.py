@@ -1282,6 +1282,27 @@ info = {
             "p\\.m\\.?": "pm"
         },
         {
+            "half an hour": "30 minutes"
+        },
+        {
+            "half a minute": "30 seconds"
+        },
+        {
+            "half a day": "12 hours"
+        },
+        {
+            "half a week": "3.5 days"
+        },
+        {
+            "half a year": "6 months"
+        },
+        {
+            "a year and a half": "18 months"
+        },
+        {
+            "an? (minute|hour|day|week) and a half": "1.5 \\1"
+        },
+        {
             "an": "1"
         },
         {
@@ -1304,6 +1325,9 @@ info = {
         },
         {
             "in the ((?:early )?morning|afternoon|evening|night|small hours|wee hours)": "\\1"
+        },
+        {
+            "in the year (\\d+)": "\\1"
         },
         {
             "(\\d++[.,]?\\d*+)h(\\d++[.,]?\\d*+)": "\\1:\\2"
@@ -1433,6 +1457,18 @@ info = {
         },
         {
             "(\\d++[.,]?\\d*+) (centur(?:y|ies)|decade|fortnight|year|month|week|day|hour|minute|second)s? later": "in \\1 \\2"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }

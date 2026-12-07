@@ -22,6 +22,7 @@ from dateparser.search.detection import (
 )
 from dateparser.utils import normalize_unicode
 from tests import BaseTestCase, digits_unknown_to_int
+from tests.linear_time import assert_fast
 
 
 class TestLocaleTranslation:
@@ -140,6 +141,26 @@ class TestBundledLanguages(BaseTestCase):
         [
             param("en", "Sep 03 2014", "september 03 2014"),
             param("en", "friday, 03 september 2014", "friday 03 september 2014"),
+            # "m" is a date word in many languages, but not in square or cubic
+            # metres, which normalization turns from "m²" into "m2".
+            param("en", "85 m²", "square metre"),
+            param("en", "50 m2", "square metre"),
+            param("en", "50 m^2", "square metre"),
+            param("en", "3 m³", "cubic metre"),
+            param("nn", "25 m²", "square metre"),
+            param("fr", "85 m²", "square metre"),
+            param("lt", "85 m²", "square metre"),
+            # A year keeps its number, because "M2" and "M3" are also product
+            # names.
+            param("en", "2023 M2", "2023  square metre"),
+            param("en", "oct 2023 m3", "october 2023  cubic metre"),
+            param("en", "2023m2", "square metre"),
+            param("en", "5 m", "5 minute"),
+            param("en", "5m", "5 minute"),
+            param("en", "5 m ago", "5 minute ago"),
+            param("en", "in 5 m", "in 5 minute"),
+            param("en", "8 m 2 s", "8 minute 2 second"),
+            param("en", "5m2s", "5 minute 2 second"),
             # Chinese
             param("zh", "1年11个月", "1 year 11 month"),
             param("zh", "1年11個月", "1 year 11 month"),
@@ -1289,6 +1310,9 @@ class TestBundledLanguages(BaseTestCase):
             param("en", "3d29m", "3 day 29 minute"),
             param("en", "1.5d10s", "1.5 day 10 second"),
             param("en", "7m1s", "7 minute 1 second"),
+            # Square and cubic metres are not minutes, without normalization too.
+            param("en", "85 m²", "square metre"),
+            param("en", "3 m³", "cubic metre"),
             # German
             param("de", "vorgestern", "2 day ago"),
             param("de", "heute", "0 day ago"),
@@ -3730,3 +3754,263 @@ class TestDictionarySplit:
             " ",
             "2",
         ]
+
+
+class TestChineseNumeralDates(BaseTestCase):
+    """Chinese numeral dates in 年月日 positions across all Chinese locales."""
+
+    simplify_setup = """
+from dateparser.conf import settings
+from dateparser.languages import default_loader
+
+def simplify(shortname, text):
+    default_loader.get_locale(shortname)._simplify(text, settings=settings)
+"""
+
+    @parameterized.expand(
+        [
+            param(language, date_string, expected)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for date_string, expected in (
+                ("二〇一七年三月二十四日", datetime(2017, 3, 24)),
+                ("一九九八年六月十五日", datetime(1998, 6, 15)),
+                ("二零一零年十二月三十一日", datetime(2010, 12, 31)),
+                ("二〇〇〇年一月一日", datetime(2000, 1, 1)),
+                ("二〇一七年十月一日", datetime(2017, 10, 1)),
+                ("一九八九年十二月三十一日", datetime(1989, 12, 31)),
+            )
+        ]
+    )
+    def test_parse(self, language: str, date_string: str, expected: datetime) -> None:
+        self.assertEqual(parse(date_string, languages=[language]), expected)
+
+    @parameterized.expand(
+        [
+            param(language, "2017年3月24日", datetime(2017, 3, 24))
+            for language in ("zh", "zh-Hans", "zh-Hant")
+        ]
+    )
+    def test_arabic_numeral_dates_unchanged(
+        self, language: str, date_string: str, expected: datetime
+    ) -> None:
+        self.assertEqual(parse(date_string, languages=[language]), expected)
+
+    @parameterized.expand(
+        [
+            param(language, date_string)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for date_string in (
+                "二○二六年八月三十一日",
+                "二◯二六年八月三十一日",
+                "二零二六年八月三十一日",
+            )
+        ]
+    )
+    def test_zero_variants(self, language: str, date_string: str) -> None:
+        # ○ and ◯ are what some Chinese-language pages use for zero.
+        self.assertEqual(
+            parse(date_string, languages=[language]), datetime(2026, 8, 31)
+        )
+
+    @parameterized.expand(
+        [
+            param(language, date_string)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for date_string in (
+                "2017年三月五日",
+                "二〇一七年3月5日",
+                "二〇一七年03月05日",
+            )
+        ]
+    )
+    def test_digits_and_numerals_mixed(self, language: str, date_string: str) -> None:
+        self.assertEqual(parse(date_string, languages=[language]), datetime(2017, 3, 5))
+
+    @parameterized.expand(
+        [
+            param("zh", "会议于二〇一七年３月５日举行"),
+            param("zh-Hant", "甲二〇一七年３月５日乙"),
+        ]
+    )
+    def test_full_width_digits_keep_the_written_span(
+        self, language: str, text: str
+    ) -> None:
+        # A Chinese keyboard produces full-width digits, and the span has to
+        # quote the text as it was written, not its normalized form.
+        self.assertEqual(
+            search_dates(text, languages=[language]),
+            [("二〇一七年３月５日", datetime(2017, 3, 5))],
+        )
+
+    @parameterized.expand(
+        [
+            param(language, date_string)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for date_string in (
+                "二〇一七年十三月五日",
+                "二〇一七年三月三十二日",
+                "二〇一七年二月三十日",
+            )
+        ]
+    )
+    def test_invalid_dates_are_untouched(self, language: str, date_string: str) -> None:
+        # A day or month that cannot exist is left alone, as it is when it is
+        # written with digits.
+        self.assertIsNone(parse(date_string, languages=[language]))
+
+    def test_ordinal_suffix_is_not_a_day(self) -> None:
+        self.assertIsNone(parse("二〇一七年三月二十四号", languages=["zh"]))
+
+    @parameterized.expand([param("zh"), param("zh-Hans")])
+    def test_month_names_keep_working(self, language: str) -> None:
+        self.assertIsNotNone(parse("三月", languages=[language]))
+
+    @parameterized.expand(
+        [
+            param(language, date_string)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for date_string in (
+                "去年三月五日",
+                "本月三日",
+                "几月一日游",
+                "三月五日",
+                "一年十二月五日",
+            )
+        ]
+    )
+    def test_phrases_without_a_year_are_untouched(
+        self, language: str, date_string: str
+    ) -> None:
+        self.assertIsNone(parse(date_string, languages=[language]))
+
+    @parameterized.expand(
+        [
+            param(language, text, expected)
+            for language, texts in (
+                (
+                    "zh",
+                    [
+                        ("去年三月五日", None),
+                        ("本月三日", ["本月"]),
+                        ("几月一日游", None),
+                    ],
+                ),
+                (
+                    "zh-Hans",
+                    [
+                        ("去年三月五日", None),
+                        ("本月三日", ["本月"]),
+                        ("几月一日游", None),
+                    ],
+                ),
+                (
+                    "zh-Hant",
+                    [
+                        ("去年三月五日", ["去年"]),
+                        ("本月三日", ["本月"]),
+                        ("几月一日游", None),
+                    ],
+                ),
+            )
+            for text, expected in texts
+        ]
+    )
+    def test_phrases_without_a_year_find_no_day(
+        self, language: str, text: str, expected: list[str] | None
+    ) -> None:
+        result = search_dates(text, languages=[language])
+        if expected is None:
+            self.assertIsNone(result)
+        else:
+            assert result is not None
+            self.assertEqual([found[0] for found in result], expected)
+
+    @parameterized.expand(
+        [
+            param("zh", "会议于二〇一七年三月二十四日举行"),
+            param("zh-Hans", "甲二〇一七年三月二十四日乙"),
+            param("zh-Hant", "会议于二〇一七年三月二十四日举行"),
+        ]
+    )
+    def test_search_dates_span_includes_year(self, language: str, text: str) -> None:
+        result = search_dates(text, languages=[language])
+        assert result == [("二〇一七年三月二十四日", datetime(2017, 3, 24))]
+
+    @parameterized.expand(
+        [
+            param(language, text, span, expected)
+            for language in ("zh", "zh-Hans", "zh-Hant")
+            for text, span, expected in (
+                (
+                    "2016年1月1日至二〇一七年三月二十四日",
+                    "二〇一七年三月二十四日",
+                    datetime(2017, 3, 24),
+                ),
+                (
+                    "2016年1月1日、2016年2月2日至二○二六年八月三十一日",
+                    "二○二六年八月三十一日",
+                    datetime(2026, 8, 31),
+                ),
+            )
+        ]
+    )
+    def test_search_dates_span_after_digit_dates(
+        self, language: str, text: str, span: str, expected: datetime
+    ) -> None:
+        # The first match is written with digits; the alignment still has to
+        # account for the Chinese numeral date that follows it.
+        result = search_dates(text, languages=[language])
+        assert result is not None
+        self.assertEqual(result[-1], (span, expected))
+
+    @parameterized.expand(
+        [
+            param(shortname, unit)
+            for shortname in ("zh", "zh-Hans", "zh-Hant")
+            for unit in ("一", "〇", "一〇", "1")
+        ]
+    )
+    def test_repeated_year_digits_are_linear(self, shortname: str, unit: str) -> None:
+        text = f"{unit!r} * (45_000 // {len(unit)}) + '年'"
+        assert_fast(self.simplify_setup, [f"simplify({shortname!r}, {text})"])
+
+    @parameterized.expand(
+        [
+            param(shortname, text)
+            for shortname in ("zh", "zh-Hans", "zh-Hant")
+            for text in (
+                "'一' * 45_000 + '年三月一日'",
+                "'二〇一七年三月' + '三十一' * 15_000",
+                "'二〇一七年' + '月' * 45_000",
+            )
+        ]
+    )
+    def test_numeral_date_scan_is_linear(self, shortname: str, text: str) -> None:
+        assert_fast(self.simplify_setup, [f"simplify({shortname!r}, {text})"])
+
+    def test_exact_alignment_falls_back_when_replay_diverges(self) -> None:
+        locale = default_loader.get_locale("zh")
+        text = "会议于二〇一七年三月二十四日举行"
+        original_simplify = locale._simplify
+
+        def shifted(string: str, settings: Any, **kwargs: Any) -> str:
+            return original_simplify(string, settings=settings, **kwargs) + "，"
+
+        with patch.object(locale, "_simplify", shifted):
+            self.assertEqual(
+                locale._simplify_split_align(text, settings=settings),
+                locale._simplify_split_align_original(text, settings=settings),
+            )
+
+    def test_unmatched_simplified_token_yields_empty_span(self) -> None:
+        locale = default_loader.get_locale("zh")
+        with patch.object(
+            locale,
+            "_word_split",
+            return_value=["未知", "2017-3-24"],
+        ):
+            aligned, simplified_tokens = locale._simplify_split_align(
+                "会议于二〇一七年三月二十四日举行", settings=settings
+            )
+        self.assertEqual(simplified_tokens, ["未知", "2017-3-24"])
+        self.assertEqual(aligned, ["", "二〇一七年三月二十四日"])

@@ -1,6 +1,6 @@
 import unittest
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from functools import wraps
 from time import monotonic
 from typing import Any
@@ -1069,6 +1069,16 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("2.5 hours", ago={"hours": 2.5}, period="day"),
             param("10.75 minutes", ago={"minutes": 10.75}, period="day"),
             param("1.5 days", ago={"days": 1.5}, period="day"),
+            # Half units
+            param("half an hour ago", ago={"minutes": 30}, period="day"),
+            param("half a minute ago", ago={"seconds": 30}, period="day"),
+            param("half a day ago", ago={"hours": 12}, period="day"),
+            param("half a week ago", ago={"days": 3.5}, period="day"),
+            param("half a year ago", ago={"months": 6}, period="month"),
+            param("an hour and a half ago", ago={"minutes": 90}, period="day"),
+            param("a day and a half ago", ago={"days": 1.5}, period="day"),
+            param("a week and a half ago", ago={"days": 10.5}, period="week"),
+            param("a year and a half ago", ago={"months": 18}, period="month"),
             # French dates
             param("Aujourd'hui", ago={"days": 0}, period="day"),
             param("Aujourd’hui", ago={"days": 0}, period="day"),
@@ -1938,6 +1948,12 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("in 2.5 hours", in_future={"hours": 2.5}, period="day"),
             param("in 10.75 minutes", in_future={"minutes": 10.75}, period="day"),
             param("in 1.5 days", in_future={"days": 1.5}, period="day"),
+            # Half units
+            param("in half an hour", in_future={"minutes": 30}, period="day"),
+            param("in half a day", in_future={"hours": 12}, period="day"),
+            param("in an hour and a half", in_future={"minutes": 90}, period="day"),
+            param("in a day and a half", in_future={"days": 1.5}, period="day"),
+            param("in a year and a half", in_future={"months": 18}, period="month"),
             param("in 0,5 hours", in_future={"hours": 0.5}, period="day"),
             param("1.5 days later", in_future={"days": 1.5}, period="day"),
             param("0,5 hours later", in_future={"hours": 0.5}, period="day"),
@@ -2639,6 +2655,87 @@ class TestFreshnessDateDataParser(BaseTestCase):
         self.when_date_is_parsed()
         self.then_date_is(date)
         self.then_time_is(time)
+
+    @parameterized.expand(
+        [
+            param(
+                "tomorrow at 12:00",
+                datetime(2024, 3, 9, 12),
+                "2024-03-10T12:00:00-04:00",
+            ),
+            param(
+                "yesterday at 12:00",
+                datetime(2024, 3, 10, 12),
+                "2024-03-09T12:00:00-05:00",
+            ),
+            param(
+                "tomorrow at 12:00",
+                datetime(2024, 11, 2, 12),
+                "2024-11-03T12:00:00-05:00",
+            ),
+            param(
+                "yesterday at 12:00",
+                datetime(2024, 11, 3, 12),
+                "2024-11-02T12:00:00-04:00",
+            ),
+            param("today at 12:00", datetime(2024, 3, 10), "2024-03-10T12:00:00-04:00"),
+            param("tomorrow", datetime(2024, 3, 9, 12), "2024-03-10T12:00:00-04:00"),
+            param("in 2 days", datetime(2024, 3, 8, 12), "2024-03-10T12:00:00-04:00"),
+        ]
+    )
+    def test_freshness_date_across_dst(
+        self, date_string: str, base: datetime, expected: str
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        self.assertEqual(expected, self.result["date_obj"].isoformat())
+
+    @parameterized.expand(
+        [
+            param(
+                "1 hour ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:30:00+00:00",
+            ),
+            param(
+                "90 minutes ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T06:00:00+00:00",
+            ),
+            param(
+                "2 hours ago",
+                datetime(2026, 3, 8, 3, 30),
+                "2026-03-08T05:30:00+00:00",
+            ),
+        ]
+    )
+    def test_freshness_date_with_elapsed_time_units_across_dst(
+        self, date_string: str, base: datetime, expected_utc: str
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        self.assertEqual(
+            expected_utc,
+            self.result["date_obj"].astimezone(UTC).isoformat(),
+        )
 
     def test_freshness_date_with_to_timezone_setting(self) -> None:
         _settings = settings.replace(
