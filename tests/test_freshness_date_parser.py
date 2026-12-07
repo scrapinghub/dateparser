@@ -13,7 +13,11 @@ from parameterized import param, parameterized
 import dateparser
 from dateparser.conf import Settings, settings
 from dateparser.date import DateData, DateDataParser
-from dateparser.freshness_date_parser import PATTERN, freshness_date_parser
+from dateparser.freshness_date_parser import (
+    PATTERN,
+    _nth_weekday_in_range,
+    freshness_date_parser,
+)
 from dateparser.languages import default_loader
 from dateparser.languages.dictionary import Dictionary
 from dateparser.utils import normalize_unicode
@@ -3032,6 +3036,210 @@ class TestFreshnessDateDataParser(BaseTestCase):
 
     def then_error_was_not_raised(self) -> None:
         self.assertEqual(NotImplemented, self.error)
+
+
+class TestNthOfMonth(BaseTestCase):
+    """Covers "the Nth (day|weekday) of month" phrases (#871), handled by
+    _NTH_OF_MONTH/_nth_weekday_in_range in freshness_date_parser.py."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.relative_base = datetime(2026, 3, 15)  # a Sunday
+        self.date_string: str = NotImplemented
+        self.result: datetime | None = NotImplemented
+
+    def given_date_string(self, date_string: str) -> None:
+        self.date_string = date_string
+
+    def when_date_is_parsed(self, **extra_settings: Any) -> None:
+        merged_settings: dict[str, Any] = {"RELATIVE_BASE": self.relative_base}
+        merged_settings.update(extra_settings)
+        self.result = dateparser.parse(self.date_string, settings=merged_settings)
+
+    def then_date_is(self, expected: datetime) -> None:
+        self.assertEqual(self.result, expected)
+
+    def then_date_is_none(self) -> None:
+        self.assertIsNone(self.result)
+
+    @parameterized.expand(
+        [
+            # Digit ordinal, already supported via the pre-existing
+            # _DAY_OF_MONTH mechanism (no weekday, explicit next/last/this).
+            param("1st day of next month", datetime(2026, 4, 1)),
+            param("1st day of this month", datetime(2026, 3, 1)),
+            param("3rd day of last month", datetime(2026, 2, 3)),
+            # Digit ordinal + weekday, bare or explicit.
+            param("2nd Friday of the month", datetime(2026, 3, 13)),
+            param("second Friday of next month", datetime(2026, 4, 10)),
+            # Word ordinals ("first"/"third"/"fourth"/"fifth" are dictionary
+            # tokens added for this; "second" already was one, as the time
+            # unit of the same name).
+            param("first Friday of the month", datetime(2026, 3, 6)),
+            param("third Monday of this month", datetime(2026, 3, 16)),
+            param("fourth Friday of next month", datetime(2026, 4, 24)),
+            param("first of the month", datetime(2026, 3, 1)),
+            param("the first of next month", datetime(2026, 4, 1)),
+            # "last" + weekday: already reaches this parser today via the
+            # pre-existing "last <weekday>" translations.
+            param("last Friday of the month", datetime(2026, 3, 27)),
+            param("last Friday of every month", datetime(2026, 3, 27)),
+            # Trailing time composes the same way the pre-existing
+            # _DAY_OF_MONTH + time mechanism already did.
+            param("1st Friday of next month at 5pm", datetime(2026, 4, 3, 17, 0)),
+            param("first Friday of the month at 5pm", datetime(2026, 3, 6, 17, 0)),
+        ]
+    )
+    def test_nth_of_month_examples(self, date_string: str, expected: datetime) -> None:
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_date_is(expected)
+
+    @parameterized.expand(
+        [
+            # April 2026 has only 4 Fridays.
+            param("5th Friday of next month"),
+            param("fifth Friday of next month"),
+            # Invalid ordinals.
+            param("0th day of next month"),
+            param("0th Friday of next month"),
+            param("35th day of next month"),
+            # A weekday can only occur once in a given week, but this
+            # parser only ever resolves within a month, so there's no
+            # equivalent restriction to test here; instead, cover a month
+            # that has no 5th occurrence of the given weekday (above).
+        ]
+    )
+    def test_invalid_or_out_of_range_expressions_return_none(
+        self, date_string: str
+    ) -> None:
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_date_is_none()
+
+    def test_leap_year_is_handled_correctly(self) -> None:
+        self.relative_base = datetime(2024, 1, 15)  # January, leap year
+        self.given_date_string("29th day of next month")
+        self.when_date_is_parsed()
+        self.then_date_is(datetime(2024, 2, 29))
+
+    def test_non_leap_year_rejects_feb_29(self) -> None:
+        self.relative_base = datetime(2025, 1, 15)  # January, non-leap year
+        self.given_date_string("29th day of next month")
+        self.when_date_is_parsed()
+        self.then_date_is_none()
+
+    def test_month_end_rollover(self) -> None:
+        self.relative_base = datetime(2026, 1, 31)
+        self.given_date_string("1st day of next month")
+        self.when_date_is_parsed()
+        self.then_date_is(datetime(2026, 2, 1))
+
+    def test_bare_count_phrase_is_read_as_a_plain_duration_not_an_ordinal(
+        self,
+    ) -> None:
+        # "3 in 1 year" has no weekday name and no "first"/"third"/"fourth"/
+        # "fifth" word to anchor it as an ordinal, so -- exactly like the
+        # pre-existing "Nth of last/this/next month" mechanism this builds
+        # on -- it's read as a plain two-number duration instead (the
+        # leading "3" is folded in as part of the offset), not as "the 3rd
+        # day of next year". See also test_search.py's "Forty Years of
+        # History" case for the equivalent single-number collision.
+        self.given_date_string("3 in 1 year")
+        self.when_date_is_parsed()
+        self.then_date_is(datetime(2027, 3, 15))
+
+    def test_every_is_skipped_outside_this_construct(self) -> None:
+        self.given_date_string("every month")
+        self.when_date_is_parsed()
+        self.then_date_is_none()
+
+    def test_known_limitation_bare_ambiguous_day_of_month_is_not_supported(
+        self,
+    ) -> None:
+        # "1st day of month" (no next/last/this) collapses, after locale
+        # translation, to the exact same shape as an unrelated plain
+        # duration like "forty years" ("<number> <unit>"), so it can't be
+        # safely claimed without risking corrupting unrelated text. It
+        # therefore still hits the pre-existing mis-parse of a bare
+        # "<N> <unit>" as "N <unit> ago".
+        self.given_date_string("1st day of month")
+        self.when_date_is_parsed()
+        self.then_date_is(datetime(2026, 2, 15))
+
+    def test_known_limitation_last_day_of_month_without_weekday(self) -> None:
+        # Unlike "last <weekday>", a bare "last" isn't independently
+        # dictionary-recognized, so this shape can't reach the parser at
+        # all through real text.
+        self.given_date_string("last day of the month")
+        self.when_date_is_parsed()
+        self.then_date_is_none()
+
+    def test_last_day_of_month_without_weekday_is_rejected_even_if_reached(
+        self,
+    ) -> None:
+        # Defense in depth: even if a future dictionary/translation change
+        # ever let "last day" (no weekday) reach this parser directly, it
+        # must still be rejected rather than silently misread, since it's
+        # not actually implemented (see is_safe/unsafe_last_without_weekday
+        # in freshness_date_parser.py).
+        date_obj, period, _parts, _delta = freshness_date_parser._parse(
+            "last  day month",
+            settings.replace(RELATIVE_BASE=self.relative_base),
+        )
+        self.assertIsNone(date_obj)
+        self.assertIsNone(period)
+
+
+class TestNthWeekdayInRange(BaseTestCase):
+    """Direct unit tests for the Nth-weekday-in-range arithmetic, including
+    the "last occurrence" and day-of-month-override paths that real text
+    can't reach today (see TestNthOfMonth's known-limitation tests)."""
+
+    def test_nth_weekday(self) -> None:
+
+        start = datetime(2026, 3, 1)
+        end = datetime(2026, 3, 31)
+        self.assertEqual(
+            _nth_weekday_in_range(start, end, weekday_index=4, ordinal=1),
+            datetime(2026, 3, 6),
+        )
+
+    def test_last_weekday(self) -> None:
+
+        start = datetime(2026, 3, 1)
+        end = datetime(2026, 3, 31)
+        self.assertEqual(
+            _nth_weekday_in_range(start, end, weekday_index=4, ordinal=None),
+            datetime(2026, 3, 27),
+        )
+
+    def test_last_weekday_out_of_range_raises(self) -> None:
+
+        with self.assertRaises(ValueError):
+            _nth_weekday_in_range(
+                datetime(2026, 3, 31),
+                datetime(2026, 3, 31),
+                weekday_index=0,  # no Monday in [Mar 31, Mar 31] (a Tuesday)
+                ordinal=None,
+            )
+
+    def test_nth_weekday_out_of_range_raises(self) -> None:
+
+        with self.assertRaises(ValueError):
+            _nth_weekday_in_range(
+                datetime(2026, 3, 1),
+                datetime(2026, 3, 31),
+                weekday_index=4,
+                ordinal=5,  # only 4 Fridays in March 2026
+            )
+
+    def test_zero_ordinal_raises(self) -> None:
+
+        with self.assertRaises(ValueError):
+            _nth_weekday_in_range(
+                datetime(2026, 3, 1), datetime(2026, 3, 31), weekday_index=0, ordinal=0
+            )
 
 
 if __name__ == "__main__":

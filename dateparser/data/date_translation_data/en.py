@@ -1206,6 +1206,7 @@ info = {
         "and",
         "at",
         "by",
+        "every",
         "from",
         "just",
         "m",
@@ -1244,6 +1245,18 @@ info = {
     "fortnight": [
         "fortnight",
         "fortnights"
+    ],
+    "first": [
+        "first"
+    ],
+    "third": [
+        "third"
+    ],
+    "fourth": [
+        "fourth"
+    ],
+    "fifth": [
+        "fifth"
     ],
     "early_morning": [
         "early morning",

@@ -1,13 +1,12 @@
 import contextlib
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime, time, tzinfo
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
 import regex as re
 from dateutil.relativedelta import relativedelta
 from pytz.tzinfo import DstTzInfo
 
-from dateparser.relative_ordinal_parser import is_relative_ordinal_phrase
 from dateparser.utils import (
     _get_localzone,
     apply_timezone,
@@ -31,8 +30,68 @@ PATTERN = re.compile(
     rf"(?<![\d/.:])((?:[+-]\s*+)?\d++[.,]?\d*+)\s*({_UNITS})\b", re.I | re.S | re.U
 )
 _GLUED_QUANTITY = re.compile(rf"\d\s*(?:{_UNITS})\b", re.I)
-# "the 1st of last month" translates to " 1 1 month ago".
-_DAY_OF_MONTH = re.compile(r"^\s*(\d{1,2})\s+(?=(?:in\s+)?\d+\s+month\b)")
+
+_WEEKDAYS = (
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+)
+# A word ordinal needs to be a token that the locale's applicability check
+# and translation preserve literally (see KNOWN_WORD_TOKENS in dictionary.py
+# and en.py's "first"/"third"/"fourth"/"fifth" entries) to safely reach this
+# regex at all; "second" already is one, for free, since it doubles as the
+# time unit of the same name. A weekday occurs at most 5 times in a month,
+# so 1st-5th covers every real "Nth weekday of month" case; "last" is its
+# own sentinel (see below), and is handled the same way whether reached as a
+# word or (already) as the literal "last" of the pre-existing
+# "last <weekday>" translations.
+_ORDINAL_WORDS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5}
+
+# Matches the leading "<ordinal> [day] [<weekday>] [every]" prefix of an "Nth
+# (day|weekday) of month" phrase, e.g.:
+#   "the 1st of last month"       -> " 1 1 month ago"
+#   "2nd Friday of the month"     -> "2 friday month"
+#   "last Friday of every month"  -> "last friday  every  month"
+#   "first day of the month"      -> "first  day month"
+# A lookahead is used (instead of consuming the period phrase) so that the
+# existing duration engine (PATTERN/get_kwargs, below) still computes the
+# "in N month"/"N month ago" part by itself; only a bare "month"/"every
+# month" (no such digit) is consumed here directly, since that engine has
+# nothing to compute for it (see the ``bare_text`` handling in ``_parse``).
+_NTH_OF_MONTH = re.compile(
+    (
+        r"^\s*(?:(?P<ordinal_digit>\d{{1,2}})|(?P<ordinal_word>{}))"
+        r"\s+(?:day\s+)?"
+        r"(?:(?P<weekday>{})\s+)?"
+        r"(?=(?:in\s+)?\d+\s+month\b|(?P<bare>(?:every\s+)?month\b))"
+    ).format("|".join(_ORDINAL_WORDS) + "|last", "|".join(_WEEKDAYS)),
+    re.I,
+)
+
+
+def _nth_weekday_in_range(
+    start: datetime, end: datetime, weekday_index: int, ordinal: int | None
+) -> datetime:
+    """The ``ordinal``-th occurrence of ``weekday_index`` (Monday=0) within
+    [``start``, ``end``], or its *last* occurrence when ``ordinal`` is
+    ``None``. Raises ``ValueError`` if there's no such occurrence."""
+    if ordinal is None:
+        last = end - timedelta(days=(end.weekday() - weekday_index) % 7)
+        if last < start:
+            raise ValueError("no such weekday in this range")
+        return last
+
+    if ordinal < 1:
+        raise ValueError("ordinal must be at least 1")
+    first = start + timedelta(days=(weekday_index - start.weekday()) % 7)
+    candidate = first + timedelta(weeks=ordinal - 1)
+    if candidate > end:
+        raise ValueError("no such Nth weekday in this range")
+    return candidate
 
 
 @dataclass(frozen=True)
@@ -100,10 +159,54 @@ class FreshnessDateDataParser:
     ) -> tuple[datetime | None, str | None, tuple[str, ...], RelativeDelta | None]:
         date_string = strip_braces(date_string)
         date_string, ptz = pop_tz_offset_from_string(date_string, settings=settings)
-        day = None
-        if match := _DAY_OF_MONTH.match(date_string):
-            day = int(match[1])
-            date_string = date_string[match.end() :]
+        # `day`: a plain "Nth day of month" override (no weekday).
+        # `weekday_index`/`nth_weekday`: "the nth <weekday> of month" (Monday
+        # =0); `nth_weekday` is None for "last <weekday> of month". "last"
+        # with no weekday (e.g. "last day of month") isn't supported: unlike
+        # "last <weekday>", a bare "last" isn't a dictionary-recognized
+        # token on its own, so real text in that shape can't reach here.
+        day, weekday_index, nth_weekday = None, None, None
+        if match := _NTH_OF_MONTH.match(date_string):
+            ordinal_digit = match["ordinal_digit"]
+            ordinal_word = match["ordinal_word"]
+            weekday_name = match["weekday"]
+            is_last = ordinal_word is not None and ordinal_word.lower() == "last"
+            ordinal = (
+                int(ordinal_digit)
+                if ordinal_digit is not None
+                else (None if is_last else _ORDINAL_WORDS[ordinal_word.lower()])
+            )
+            # A bare digit ordinal with no weekday to anchor it (e.g. "1st of
+            # the month") is, after translation, indistinguishable from an
+            # unrelated plain count/duration phrase (e.g. "3 years"): both end
+            # up as "<digit> ... month"-free text. A weekday name or a *word*
+            # ordinal never appears in that kind of prose, so only those two
+            # are safe to read from a bare "month"/"every month" with no
+            # explicit "in N"/"N ago" signal. "last" with no weekday is
+            # never actually reachable (see above), but is rejected here too,
+            # defensively, rather than silently misreading it if it ever is.
+            unsafe_bare_digit = (
+                ordinal_digit is not None
+                and weekday_name is None
+                and match["bare"] is not None
+            )
+            unsafe_last_without_weekday = is_last and weekday_name is None
+            is_safe = not unsafe_bare_digit and not unsafe_last_without_weekday
+            if is_safe:
+                rest = date_string[match.end() :]
+                if (bare_text := match["bare"]) is not None:
+                    # Nothing for PATTERN/get_kwargs to compute from a bare
+                    # "month"/"every month" (there's no digit at all), so
+                    # substitute the equivalent, already-supported explicit
+                    # form ("this month") before handing off to them.
+                    rest = "0 month ago" + rest[len(bare_text) :]
+                date_string = rest
+
+                if weekday_name is not None:
+                    weekday_index = _WEEKDAYS.index(weekday_name.lower())
+                    nth_weekday = ordinal
+                else:
+                    day = ordinal
         _time = self._parse_time(date_string, settings)
 
         _settings_tz = settings.TIMEZONE.lower()
@@ -157,11 +260,23 @@ class FreshnessDateDataParser:
         # below, further down.
         is_elapsed_time_unit = "time" in parts
 
-        if date and day is not None:
+        if date and (day is not None or weekday_index is not None):
             if period != "month":
                 return None, None, (), None
+            month_start = date.replace(day=1)
+            month_end = (month_start + relativedelta(months=1)) - timedelta(days=1)
             try:
-                date = date.replace(day=day)
+                if weekday_index is not None:
+                    date = _nth_weekday_in_range(
+                        month_start, month_end, weekday_index, nth_weekday
+                    )
+                else:
+                    assert day is not None
+                    if day < 1:
+                        raise ValueError("ordinal day must be at least 1")
+                    date = month_start + timedelta(days=day - 1)
+                    if date > month_end:
+                        raise ValueError("ordinal day out of range for month")
             except ValueError:
                 return None, None, (), None
             period = "day"
@@ -207,14 +322,6 @@ class FreshnessDateDataParser:
         tuple[datetime, str, tuple[str, ...], RelativeDelta]
         | tuple[None, None, tuple[()], None]
     ):
-        # This deliberately applies regardless of whether "relative-ordinal"
-        # is actually enabled in settings.PARSERS, the same way this
-        # method's own _DAY_OF_MONTH handling isn't independently togglable
-        # either: both exist to keep this parser from silently misreading a
-        # shape it was never meant to own (e.g. summing "1" + "1 month" from
-        # "1st Friday of next month" as a plain compound duration).
-        if is_relative_ordinal_phrase(date_string):
-            return None, None, (), None
         if not self._are_all_words_units(date_string):
             return None, None, (), None
 

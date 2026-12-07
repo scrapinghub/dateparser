@@ -1,4 +1,4 @@
-skip: ["about", "ad", "and", "at", "by", "from", "just", "m", "nd", "of", "on", "rd", "st", "th", "the"]
+skip: ["about", "ad", "and", "at", "by", "every", "from", "just", "m", "nd", "of", "on", "rd", "st", "th", "the"]
 pertain: ["of"]
 
 sentence_splitter_group : 1
@@ -60,6 +60,14 @@ second:
     - seconds
     - secs
 
+first:
+    - first
+third:
+    - third
+fourth:
+    - fourth
+fifth:
+    - fifth
 early_morning:
     - early morning
     - small hours

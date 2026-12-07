@@ -20,7 +20,6 @@ from dateparser.freshness_date_parser import RelativeDelta, freshness_date_parse
 from dateparser.languages.loader import LocaleDataLoader
 from dateparser.languages.locale import _MAX_TRANSLATIONS, _VARIANT_LETTERS
 from dateparser.parser import _parse_absolute, _parse_nospaces, _StrictDateOrderError
-from dateparser.relative_ordinal_parser import relative_ordinal_parser
 from dateparser.timezone_parser import pop_tz_offset_from_string
 from dateparser.utils import (
     _get_localzone,
@@ -653,14 +652,6 @@ class _DateLocaleParser:
         except (OverflowError, ValueError):
             return None
 
-    def _try_relative_ordinal_parser(self) -> "DateData | None":
-        try:
-            return relative_ordinal_parser.get_date_data(
-                self._get_translated_date(), self._settings
-            )
-        except (OverflowError, ValueError):
-            return None
-
     def _try_absolute_parser(self) -> "DateData | None":
         return self._try_parser(parse_method=_parse_absolute)
 
@@ -739,7 +730,6 @@ class _DateLocaleParser:
     ] = {
         "timestamp": _try_timestamp,
         "negative-timestamp": _try_negative_timestamp,
-        "relative-ordinal": _try_relative_ordinal_parser,
         "relative-time": _try_freshness_parser,
         "custom-formats": _try_given_formats,
         "absolute-time": _try_absolute_parser,
