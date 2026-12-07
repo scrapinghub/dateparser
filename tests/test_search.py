@@ -3927,6 +3927,17 @@ class TestSearchFirstDate(BaseTestCase):
             search_first_date(text, **kwargs), expected[0] if expected else None
         )
 
+    @parameterized.expand(["split", "ngram"])
+    def test_skips_filtered_abbreviation(self, strategy: str) -> None:
+        text = "Ene, próxima cita: 15 marzo 2024"
+        kwargs: dict[str, Any] = {
+            "strategy": strategy,
+            "settings": {"RELATIVE_BASE": datetime.datetime(2024, 1, 22)},
+        }
+        expected = ("15 marzo 2024", datetime.datetime(2024, 3, 15))
+        self.assertEqual(search_dates(text, **kwargs), [expected])
+        self.assertEqual(search_first_date(text, **kwargs), expected)
+
     def test_date_formats(self) -> None:
         text = "Launched on 04/10/1957, it fell on 04/01/1958."
         kwargs: dict[str, Any] = {
