@@ -135,7 +135,7 @@ def search_first_date(
 
     .. versionadded:: VERSION
 
-    The search stops at the first date found, so it is faster than
+    The search can stop at the first date found, so it is usually faster than
     :func:`search_dates` on text with more dates after the first one.
 
     >>> from dateparser.search import search_first_date
