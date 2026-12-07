@@ -441,16 +441,9 @@ def parse_with_formats(
                     date_obj, now, settings.PREFER_DATES_FROM
                 )
 
-            # A format missing the year/month/day parses a placeholder date
-            # (e.g. 1900-01-01); validate only once it has its real date.
-            # Resolving settings.TIMEZONE is skipped entirely when nothing
-            # was clamped, which is the common case.
             try:
                 effective_tz = None
                 if _get_clamped_leap_second() is not None:
-                    # A format with %z already made date_obj tz-aware from
-                    # the string's own offset; settings.TIMEZONE only applies
-                    # to naive input, and localizing an aware datetime raises.
                     effective_tz = (
                         date_obj.tzinfo
                         if date_obj.tzinfo is not None
@@ -742,11 +735,7 @@ class _DateLocaleParser:
                     date_order=order,
                     raw_date_string=self.date_string,
                 )
-                date_data = DateData(date_obj=date_obj, period=period, parts=parts)
-                clamped_second = _get_clamped_leap_second()
-                if clamped_second is not None:
-                    date_data.leap_second = clamped_second
-                return date_data
+                return DateData(date_obj=date_obj, period=period, parts=parts)
             except _StrictDateOrderError:
                 # Only raised with an explicit DATE_ORDER, which leaves a single
                 # candidate order.

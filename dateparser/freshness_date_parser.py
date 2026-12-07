@@ -314,9 +314,6 @@ class FreshnessDateDataParser:
         date_data = DateData(date_obj=date, period=period, parts=parts)
         if delta is not None:
             date_data.relative_delta = delta
-        clamped_second = _get_clamped_leap_second()
-        if clamped_second is not None:
-            date_data.leap_second = clamped_second
         return date_data
 
 
