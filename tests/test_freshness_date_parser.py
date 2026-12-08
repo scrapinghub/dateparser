@@ -3072,14 +3072,16 @@ class TestNthOfMonth(BaseTestCase):
             # Digit ordinal + weekday, bare or explicit.
             param("2nd Friday of the month", datetime(2026, 3, 13)),
             param("second Friday of next month", datetime(2026, 4, 10)),
-            # Word ordinals ("first"/"third"/"fourth"/"fifth" are dictionary
-            # tokens added for this; "second" already was one, as the time
-            # unit of the same name).
+            # Word ordinals + weekday: en.yaml converts "first"/"third"/
+            # "fourth"/"fifth" to digit form, but only when immediately
+            # followed by a weekday name (see test_known_limitation_bare_word_
+            # ordinal_without_weekday_is_not_supported for why not otherwise).
+            # "second" needs no such handling: it's already a dictionary
+            # token, for free, as the time unit of the same name.
             param("first Friday of the month", datetime(2026, 3, 6)),
             param("third Monday of this month", datetime(2026, 3, 16)),
             param("fourth Friday of next month", datetime(2026, 4, 24)),
-            param("first of the month", datetime(2026, 3, 1)),
-            param("the first of next month", datetime(2026, 4, 1)),
+            param("second of the month", datetime(2026, 3, 2)),
             # "last" + weekday: already reaches this parser today via the
             # pre-existing "last <weekday>" translations.
             param("last Friday of the month", datetime(2026, 3, 27)),
@@ -3174,6 +3176,48 @@ class TestNthOfMonth(BaseTestCase):
         self.given_date_string("last day of the month")
         self.when_date_is_parsed()
         self.then_date_is_none()
+
+    @parameterized.expand(
+        [
+            param("first of the month"),
+            param("the first of next month"),
+            param("third of the month"),
+            param("fourth of next month"),
+        ]
+    )
+    def test_known_limitation_bare_word_ordinal_without_weekday_is_not_supported(
+        self, date_string: str
+    ) -> None:
+        # "first"/"third"/"fourth"/"fifth" are only converted from word to
+        # digit form (en.yaml) when immediately followed by a weekday name.
+        # Without one, they're left as literal, unrecognized words -- on
+        # purpose: making them dictionary tokens instead (so this bare case
+        # could work too) broke search_dates's chunk-splitting, which
+        # dropped a neighboring day number whenever one of these words
+        # appeared nearby with no date meaning of its own, e.g. "the first
+        # 12 June 2021" losing its "12" (see
+        # test_search_dates_does_not_lose_a_day_number_near_an_ordinal_word
+        # below, reported in dateparser#1624's review).
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_date_is_none()
+
+    @parameterized.expand(
+        [
+            param("the first 12 June 2021", "12 June 2021", datetime(2021, 6, 12)),
+            param("the third 12 June 2021", "12 June 2021", datetime(2021, 6, 12)),
+            param("the fourth 12 June 2021", "12 June 2021", datetime(2021, 6, 12)),
+            param("the fifth 12 June 2021", "12 June 2021", datetime(2021, 6, 12)),
+        ]
+    )
+    def test_search_dates_does_not_lose_a_day_number_near_an_ordinal_word(
+        self, text: str, expected_substring: str, expected_date: datetime
+    ) -> None:
+        from dateparser.search import search_dates  # noqa: PLC0415
+
+        results = search_dates(text, languages=["en"])
+        assert results is not None
+        self.assertIn((expected_substring, expected_date), results)
 
     def test_last_day_of_month_without_weekday_is_rejected_even_if_reached(
         self,

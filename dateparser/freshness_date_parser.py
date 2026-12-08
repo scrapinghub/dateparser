@@ -40,23 +40,29 @@ _WEEKDAYS = (
     "saturday",
     "sunday",
 )
-# A word ordinal needs to be a token that the locale's applicability check
-# and translation preserve literally (see KNOWN_WORD_TOKENS in dictionary.py
-# and en.py's "first"/"third"/"fourth"/"fifth" entries) to safely reach this
-# regex at all; "second" already is one, for free, since it doubles as the
-# time unit of the same name. A weekday occurs at most 5 times in a month,
-# so 1st-5th covers every real "Nth weekday of month" case; "last" is its
-# own sentinel (see below), and is handled the same way whether reached as a
-# word or (already) as the literal "last" of the pre-existing
-# "last <weekday>" translations.
-_ORDINAL_WORDS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5}
+# "first"/"third"/"fourth"/"fifth" never reach this regex as words: en.yaml's
+# simplifications convert them to digit ordinals ("1st"/"3rd"/"4th"/"5th"),
+# but *only* when immediately followed by a weekday name, so that they stay
+# literal (and thus unrecognized, i.e. harmless) everywhere else. This is
+# deliberately not done by making them dictionary tokens instead (self-
+# mapping words, like weekday/month names): a word that is recognized but
+# has no date meaning of its own confuses search_dates's chunk-splitting,
+# which can then drop a neighboring day number, e.g. "the first 12 June
+# 2021" (see dateparser#1624's review). "second" needs no such handling:
+# it's already a dictionary token, for free, as the time unit of the same
+# name, and "last Friday"/"last day" -- already real text today -- isn't
+# reached by it either, only through the pre-existing "last <weekday>"
+# phrase translations, so neither is affected by that same failure mode.
+_ORDINAL_WORDS = {"second": 2}
 
 # Matches the leading "<ordinal> [day] [<weekday>] [every]" prefix of an "Nth
 # (day|weekday) of month" phrase, e.g.:
 #   "the 1st of last month"       -> " 1 1 month ago"
 #   "2nd Friday of the month"     -> "2 friday month"
-#   "last Friday of every month"  -> "last friday  every  month"
-#   "first day of the month"      -> "first  day month"
+#   "first Friday of the month"   -> "1 friday month" (via the simplification
+#                                    above, since "first" survives as a
+#                                    literal, unrecognized word otherwise)
+#   "last Friday of every month"  -> "last friday month"
 # A lookahead is used (instead of consuming the period phrase) so that the
 # existing duration engine (PATTERN/get_kwargs, below) still computes the
 # "in N month"/"N month ago" part by itself; only a bare "month"/"every

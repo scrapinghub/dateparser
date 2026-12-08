@@ -58,10 +58,6 @@ KNOWN_WORD_TOKENS = [
     "afternoon",
     "evening",
     "night",
-    "first",
-    "third",
-    "fourth",
-    "fifth",
 ]
 
 PARENTHESES_PATTERN = re.compile(r"[\(\)]")

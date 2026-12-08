@@ -1246,18 +1246,6 @@ info = {
         "fortnight",
         "fortnights"
     ],
-    "first": [
-        "first"
-    ],
-    "third": [
-        "third"
-    ],
-    "fourth": [
-        "fourth"
-    ],
-    "fifth": [
-        "fifth"
-    ],
     "early_morning": [
         "early morning",
         "small hours",
@@ -1362,6 +1350,18 @@ info = {
         },
         {
             "(\\d+)(?:st|nd|rd|th)\\s+(?:century|centuries|fortnight|fortnights)\\b": "\\1 ordinal"
+        },
+        {
+            "first(?=\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b)": "1st"
+        },
+        {
+            "third(?=\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b)": "3rd"
+        },
+        {
+            "fourth(?=\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b)": "4th"
+        },
+        {
+            "fifth(?=\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b)": "5th"
         },
         {
             "one": "1"
