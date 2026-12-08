@@ -1282,6 +1282,27 @@ info = {
             "p\\.m\\.?": "pm"
         },
         {
+            "half an hour": "30 minutes"
+        },
+        {
+            "half a minute": "30 seconds"
+        },
+        {
+            "half a day": "12 hours"
+        },
+        {
+            "half a week": "3.5 days"
+        },
+        {
+            "half a year": "6 months"
+        },
+        {
+            "a year and a half": "18 months"
+        },
+        {
+            "an? (minute|hour|day|week) and a half": "1.5 \\1"
+        },
+        {
             "an": "1"
         },
         {
