@@ -84,7 +84,8 @@ installed, this is how you set up your fork for local development::
 
    Now you can make your changes locally.
 
-5. Run the tests and the ruff linting and formatting hooks::
+5. Run the tests and the pre-commit hooks (ruff, blacken-docs, sphinx-lint and
+   whitespace fixes)::
 
     $ pytest
     $ tox -e pre-commit
