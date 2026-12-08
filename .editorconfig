@@ -16,3 +16,9 @@ end_of_line = crlf
 
 [LICENSE]
 insert_final_newline = false
+
+[dateparser_data/cldr_language_data/**]
+insert_final_newline = false
+
+[fuzzing/corpus/*]
+trim_trailing_whitespace = false
