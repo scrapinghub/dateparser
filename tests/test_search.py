@@ -2920,6 +2920,40 @@ class TestTranslateSearch(BaseTestCase):
             ],
         )
 
+    def test_search_dates_positions_unaffected_by_ru_preprocessing(self) -> None:
+        # preprocess_text() rewrites "с " ("from") before a digit into the
+        # longer placeholder "[FROM] " before the text is searched, which
+        # used to shift every position found after it.
+        text = "Встреча с 5 мая до 7 мая 2021 года"
+        result = search_dates(text, languages=["ru"], add_positions=True)
+        assert result is not None
+        for substring, _date_obj, (start, end) in result:
+            self.assertEqual(text[start:end], substring)
+
+    @parameterized.expand([param("split"), param("ngram")])
+    def test_search_dates_positions_do_not_match_inside_a_longer_token(
+        self, strategy: str
+    ) -> None:
+        # A naive text.find() for "2020" matches inside "12020" first.
+        text = "Room 12020 opened 2020"
+        result = search_dates(
+            text, languages=["en"], strategy=strategy, add_positions=True
+        )
+        assert result is not None
+        self.assertEqual([date[2] for date in result], [(18, 22)])
+
+    @parameterized.expand(
+        [
+            param("on 4   October 1957"),
+            param("on 4\xa0October 1957"),
+        ]
+    )
+    def test_search_dates_positions_allow_different_whitespace(self, text: str) -> None:
+        result = search_dates(text, languages=["en"], add_positions=True)
+        assert result is not None
+        for _substring, _date_obj, position in result:
+            self.assertEqual(position, (0, len(text)))
+
     @parameterized.expand(
         [
             param("next_split", "the next 120000 months", "split"),

@@ -157,11 +157,9 @@ def _clean_substring(substring: str, skip: AbstractSet[str]) -> str:
 
 def _trim_connectors(
     text: str, substrings: Sequence[str], skip: AbstractSet[str]
-) -> tuple[list[str], list[tuple[int, int] | None]]:
+) -> list[str]:
     """Strip the words of *skip* that end each of *substrings* followed right
-    away in *text* by the next one, e.g. "and" in "yesterday and", and return
-    the trimmed substrings along with the ``(start, end)`` span of each one in
-    *text*, or ``None`` where it could not be found."""
+    away in *text* by the next one, e.g. "and" in "yesterday and"."""
     positions = []
     start = 0
     for substring in substrings:
@@ -183,11 +181,7 @@ def _trim_connectors(
         while len(words) > 1 and words[-1].lower() in skip:
             words.pop()
         trimmed[index] = " ".join(words)
-    spans = [
-        (position, position + len(trimmed_substring)) if position != -1 else None
-        for position, trimmed_substring in zip(positions, trimmed, strict=True)
-    ]
-    return trimmed, spans
+    return trimmed
 
 
 def _join_weekday_modifiers(
@@ -296,9 +290,8 @@ def _add_time_span_results(
                 # returned, as a relative date is not.
                 return results
             matched_text = span_info["matched_text"]
-            position = (span_info["start_pos"], span_info["end_pos"])
-            results.append((matched_text + " (start)", start_date, "day", position))
-            results.append((matched_text + " (end)", end_date, "day", position))
+            results.append((matched_text + " (start)", start_date, "day"))
+            results.append((matched_text + " (end)", end_date, "day"))
     return results
 
 
@@ -925,12 +918,10 @@ class _ExactLanguageSearch:
         )
 
         skip = {word.lower() for word in language.info.get("skip", [])}
-        substrings, spans = _trim_connectors(text, substrings, skip)
+        substrings = _trim_connectors(text, substrings, skip)
         results: list[_DateResult] = [
-            (substring, date_data["date_obj"], date_data["period"], span)
-            for substring, span, (date_data, _) in zip(
-                substrings, spans, parsed, strict=True
-            )
+            (substring, date_data["date_obj"], date_data["period"])
+            for substring, (date_data, _) in zip(substrings, parsed, strict=True)
         ]
 
         _add_time_span_results(results, text, settings)

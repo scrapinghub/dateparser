@@ -19,7 +19,7 @@ from dateparser.date import DateData, DateDataParser, parse_with_formats
 
 logger = logging.getLogger(__name__)
 
-_DateResult = tuple[str, datetime, str | None, tuple[int, int] | None]
+_DateResult = tuple[str, datetime, str | None]
 
 # Characters that never occur inside a date expression and can therefore be
 # used to split a text into tokens. Unlike whitespace, ",", "|", "(", ")"
@@ -75,9 +75,8 @@ class _NgramDateSearch:
         date_formats: Sequence[str] | None = None,
         limit: int | None = None,
     ) -> list[_DateResult]:
-        """Find all dates in ``text`` and return ``(substring, date, period,
-        position)`` tuples, where ``position`` is the ``(start, end)`` span
-        of ``substring`` in ``text``.
+        """Find all dates in ``text`` and return ``(substring, date, period)``
+        tuples.
 
         ``languages`` are tried in the given order for every candidate
         n-gram. The scan stops once ``limit`` dates are found.
@@ -156,15 +155,11 @@ class _NgramDateSearch:
         results: list[_DateResult] = []
         for (index, size), date_data in self._scan(tokens, parse):
             assert date_data.date_obj is not None
-            raw = span(index, size)
-            stripped = raw.strip(_STRIP_CHARS)
-            start = tokens[index].start() + (len(raw) - len(raw.lstrip(_STRIP_CHARS)))
             results.append(
                 (
-                    stripped,
+                    span(index, size).strip(_STRIP_CHARS),
                     date_data.date_obj,
                     date_data.period,
-                    (start, start + len(stripped)),
                 )
             )
             if len(results) == limit:
