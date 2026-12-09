@@ -1,8 +1,15 @@
 import calendar
 import contextlib
+import copy
 import itertools
+import logging
+import re
+import subprocess
+import sys
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
+from pathlib import Path
+from typing import Literal, Self
 from unittest.mock import patch
 
 import pytest
@@ -18,12 +25,19 @@ from dateparser.timezone_parser import StaticTzInfo
 from dateparser.utils import (
     apply_timezone,
     apply_timezone_from_settings,
+    apply_tzdatabase_timezone,
+    combine_dicts,
     find_date_separator,
     get_last_day_of_month,
     get_next_leap_year,
     get_previous_leap_year,
     localize_timezone,
+    normalize_unicode,
     registry,
+    set_correct_day_from_settings,
+    set_correct_month_from_settings,
+    setup_logging,
+    strip_braces,
 )
 from dateparser.utils.strptime import patch_strptime
 from dateparser.utils.time_spans import generate_time_span, get_week_end, get_week_start
@@ -292,6 +306,7 @@ def test_registry_deprecated() -> None:
         registry(Registered)
     assert Registered(value=1) is Registered(value=1)
     assert Registered(value=1) is not Registered(value=2)
+    assert Registered(value=1).registry_key == "1"  # type: ignore[attr-defined]
 
     class Unregistrable:
         pass
@@ -358,3 +373,192 @@ def test_localize_timezone_range_edges(
     tzaware_dt = localize_timezone(date, tz_string)
     assert tzaware_dt.replace(tzinfo=None) == date
     assert tzaware_dt.utcoffset() == offset
+
+
+@pytest.mark.parametrize(
+    ("date_string", "expected"),
+    [
+        ("12 May 2020", "12 May 2020"),
+        ("(12 May 2020)", "12 May 2020"),
+        ("[12] {May} <2020>", "12 May 2020"),
+    ],
+)
+def test_strip_braces(date_string: str, expected: str) -> None:
+    assert strip_braces(date_string) == expected
+
+
+@pytest.mark.parametrize(
+    ("string", "form", "expected"),
+    [
+        # Accents become combining marks when decomposed, and are dropped.
+        ("Ma\u00f1ana caf\u00e9", "NFKD", "Manana cafe"),
+        # When composed, they are part of a letter, and are kept.
+        ("cafe\u0301", "NFC", "caf\u00e9"),
+        # Only the compatibility forms split a ligature into letters.
+        ("\ufb01n", "NFKD", "fin"),
+        ("\ufb01n", "NFD", "\ufb01n"),
+    ],
+)
+def test_normalize_unicode(
+    string: str, form: Literal["NFC", "NFD", "NFKC", "NFKD"], expected: str
+) -> None:
+    assert normalize_unicode(string, form) == expected
+
+
+def test_normalize_unicode_default_form() -> None:
+    assert normalize_unicode("caf\u00e9 \ufb01n") == "cafe fin"
+
+
+def test_combine_dicts() -> None:
+    language_info = {
+        "name": "en",
+        "date_order": "MDY",
+        "skip": ["at"],
+        "relative-type": {"1 day ago": ["yesterday"], "in 1 day": ["tomorrow"]},
+    }
+    locale_info = {
+        "name": "en-GB",
+        "date_order": "DMY",
+        "skip": ["on"],
+        "relative-type": {"1 day ago": ["yday"], "0 day ago": ["today"]},
+        "pertain": ["of"],
+        "in": ["in"],
+    }
+    original_language_info = copy.deepcopy(language_info)
+    original_locale_info = copy.deepcopy(locale_info)
+
+    combined = combine_dicts(language_info, locale_info)
+
+    assert combined == {
+        "name": "en-GB",
+        "date_order": "DMY",
+        "skip": ["at", "on"],
+        "relative-type": {
+            "1 day ago": ["yesterday", "yday"],
+            "in 1 day": ["tomorrow"],
+            "0 day ago": ["today"],
+        },
+        "pertain": ["of"],
+        "in": ["in"],
+    }
+    # The keys of the first dict come first, then the new keys of the second
+    # one, each in their order.
+    assert list(combined) == [
+        "name",
+        "date_order",
+        "skip",
+        "relative-type",
+        "pertain",
+        "in",
+    ]
+    assert list(combined["relative-type"]) == ["1 day ago", "in 1 day", "0 day ago"]
+    assert language_info == original_language_info
+    assert locale_info == original_locale_info
+
+
+def test_apply_tzdatabase_timezone() -> None:
+    date = utc.localize(datetime(2015, 12, 12, 10, 12))
+    converted = apply_tzdatabase_timezone(date, "Asia/Karachi")
+    assert converted.utcoffset() == timedelta(hours=5)
+    assert converted.replace(tzinfo=None) == datetime(2015, 12, 12, 15, 12)
+    # A date that is already in the time zone is returned as is.
+    assert apply_tzdatabase_timezone(date, "UTC") is date
+    with pytest.raises(UnknownTimeZoneError):
+        apply_tzdatabase_timezone(date, "Asia/Karach")
+
+
+class _FrozenDateTime(datetime):
+    """A datetime class whose now() is 15 April 2020."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> Self:
+        return cls(2020, 4, 15, tzinfo=tz)
+
+
+@pytest.mark.parametrize(
+    ("prefer_day_of_month", "current_day", "expected"),
+    [
+        ("first", None, datetime(2015, 2, 1)),
+        ("last", None, datetime(2015, 2, 28)),
+        ("current", 10, datetime(2015, 2, 10)),
+        # Without a current day, the day of today is used.
+        ("current", None, datetime(2015, 2, 15)),
+        # February 2015 has no 30th, so its last day is used.
+        ("current", 30, datetime(2015, 2, 28)),
+    ],
+)
+def test_set_correct_day_from_settings(
+    prefer_day_of_month: str, current_day: int | None, expected: datetime
+) -> None:
+    with patch("dateparser.utils.datetime", _FrozenDateTime):
+        date = set_correct_day_from_settings(
+            datetime(2015, 2, 20),
+            settings.replace(PREFER_DAY_OF_MONTH=prefer_day_of_month),
+            current_day,
+        )
+    assert date == expected
+
+
+@pytest.mark.parametrize(
+    ("prefer_month_of_year", "current_month", "expected"),
+    [
+        ("first", None, datetime(2015, 1, 30)),
+        ("last", None, datetime(2015, 12, 30)),
+        ("current", 6, datetime(2015, 6, 30)),
+        # Without a current month, the month of today is used.
+        ("current", None, datetime(2015, 4, 30)),
+        # February has no 30th, so the last month is used, as it has been
+        # since #1146.
+        ("current", 2, datetime(2015, 12, 30)),
+    ],
+)
+def test_set_correct_month_from_settings(
+    prefer_month_of_year: str, current_month: int | None, expected: datetime
+) -> None:
+    with patch("dateparser.utils.datetime", _FrozenDateTime):
+        date = set_correct_month_from_settings(
+            datetime(2015, 8, 30),
+            settings.replace(PREFER_MONTH_OF_YEAR=prefer_month_of_year),
+            current_month,
+        )
+    assert date == expected
+
+
+@pytest.mark.parametrize(
+    ("handlers", "configures"),
+    [
+        pytest.param([], True, id="not-set-up"),
+        pytest.param([logging.NullHandler()], False, id="set-up"),
+    ],
+)
+def test_setup_logging(handlers: list[logging.Handler], configures: bool) -> None:
+    """setup_logging() sets up logging only if the program has not. The
+    handler, level and format it sets up are checked by
+    test_get_logger_in_new_interpreter."""
+    with (
+        patch.object(logging.root, "handlers", handlers),
+        patch("logging.config.dictConfig") as dict_config,
+    ):
+        setup_logging()
+    assert dict_config.called is configures
+
+
+def test_get_logger_in_new_interpreter() -> None:
+    """In a program that has not set up logging, get_logger() logs every
+    message, debug ones included, to the standard output. That works even if
+    nothing has imported logging.config yet (#1457)."""
+    root = Path(dateparser.__file__).resolve().parent.parent
+    # A fresh interpreter: in this process, pytest has set up logging.
+    code = "from dateparser.utils import get_logger; get_logger().debug('Oops')"
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert re.fullmatch(
+        r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} DEBUG: \[dateparser\] Oops\n",
+        result.stdout,
+    ), result.stdout
