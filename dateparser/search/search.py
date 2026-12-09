@@ -295,6 +295,10 @@ def _add_time_span_results(
     return results
 
 
+_YEAR_REG = re.compile(r"(?<!\d)\d{4}(?!\d)")
+_LEADING_YEAR_REG = re.compile(r"(\d{4})(?!\d)")
+
+
 class _ExactLanguageSearch:
     def __init__(self, loader: LocaleDataLoader) -> None:
         self.loader = loader
@@ -334,12 +338,70 @@ class _ExactLanguageSearch:
                     else (float(num_substrings_without_digits) / float(num_substrings)),
                 ]
             )
-            best_index, _best_rating = min(
-                enumerate(rating), key=lambda p: (p[1][1], p[1][0], p[1][2])
-            )
+
+        def rating_key(split_rating: list[float]) -> tuple[float, float, float]:
+            return split_rating[1], split_rating[0], split_rating[2]
+
+        best_index = min(
+            range(len(rating)), key=lambda index: rating_key(rating[index])
+        )
+        best_index = self._keep_year_with_date(
+            best_index,
+            [
+                index
+                for index in range(len(rating))
+                if rating_key(rating[index]) == rating_key(rating[best_index])
+            ],
+            possible_parsed_splits,
+            possible_substrings_splits,
+        )
         return (
             possible_parsed_splits[best_index],
             possible_substrings_splits[best_index],
+        )
+
+    @staticmethod
+    def _keep_year_with_date(
+        best_index: int,
+        tied_indexes: list[int],
+        possible_parsed_splits: Sequence[list[tuple[DateData, bool]]],
+        possible_substrings_splits: Sequence[list[str]],
+    ) -> int:
+        """Return the index of a split as good as the best one that keeps a
+        year with the date before it, if the best one cuts that year off.
+
+        E.g. "4 February 2019" + "10 4" instead of "4 February" + "2019 10".
+        Only a split with the same rating is taken, and only if the date and
+        the year, with nothing but separators between them, are one of its
+        parts, so nothing changes for a text where no such split exists.
+        """
+        parsed = possible_parsed_splits[best_index]
+        substrings = possible_substrings_splits[best_index]
+        kept_years = dict.fromkeys(tied_indexes, 0)
+        for j in range(1, len(substrings)):
+            year = _LEADING_YEAR_REG.match(substrings[j])
+            date = parsed[j - 1][0]
+            if (
+                not year
+                or date["date_obj"] is None
+                or date["period"] != "day"
+                or _YEAR_REG.search(substrings[j - 1])
+            ):
+                continue
+            date_with_year = re.compile(
+                re.escape(substrings[j - 1]) + r"[\W_]+" + year.group(1)
+            )
+            for index in tied_indexes:
+                if any(
+                    date_with_year.fullmatch(substring)
+                    and possible_parsed_splits[index][k][0]["date_obj"] is not None
+                    for k, substring in enumerate(possible_substrings_splits[index])
+                ):
+                    kept_years[index] += 1
+        # The split that keeps the most years: the best split if it is one of
+        # them, e.g. when none keeps any, otherwise the first of them.
+        return max(
+            kept_years, key=lambda index: (kept_years[index], index == best_index)
         )
 
     def split_by(

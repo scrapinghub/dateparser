@@ -1883,6 +1883,129 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(
+                text="afghanistan Independence Day, 19 August 1919",
+                expected=[("19 August 1919", datetime.datetime(1919, 8, 19))],
+            ),
+            param(
+                text="week, 19 August 1919",
+                expected=[("19 August 1919", datetime.datetime(1919, 8, 19))],
+            ),
+            param(
+                text="The trip lasted 10 days, 1 June 2019 to 10 June 2019.",
+                expected=[
+                    ("10 days", datetime.datetime(2020, 6, 5, 12)),
+                    ("1 June 2019", datetime.datetime(2019, 6, 1)),
+                    ("10 June 2019", datetime.datetime(2019, 6, 10)),
+                ],
+            ),
+            param(
+                text="Race day, 5 May, 6 May, 7 May",
+                expected=[
+                    ("5 May", datetime.datetime(2020, 5, 5)),
+                    ("6 May", datetime.datetime(2020, 5, 6)),
+                    ("7 May", datetime.datetime(2020, 5, 7)),
+                ],
+            ),
+        ]
+    )
+    def test_search_dates_after_a_date_word_and_a_comma(
+        self, text: str, expected: list[tuple[str, datetime.datetime]]
+    ) -> None:
+        """A date is found after a comma that follows a word like "day".
+
+        Guards for #924: this already works, and a change in how splits are
+        ranked must not break it.
+        """
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+        )
+        self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
+            param(
+                text="Statement: 4 February 2019 10 4",
+                expected=[
+                    ("4 February 2019", datetime.datetime(2019, 2, 4)),
+                    ("10 4", datetime.datetime(2020, 10, 4)),
+                ],
+            ),
+            param(
+                text="Relevé: 4 février 2019 10 4",
+                languages=["fr"],
+                expected=[
+                    ("4 février 2019", datetime.datetime(2019, 2, 4)),
+                    ("10 4", datetime.datetime(2020, 10, 4)),
+                ],
+            ),
+            param(
+                text="Invoice 12 March 2021 7 3 paid",
+                expected=[
+                    ("12 March 2021", datetime.datetime(2021, 3, 12)),
+                    ("7 3", datetime.datetime(2020, 7, 3)),
+                ],
+            ),
+            param(
+                text="Jan 5, 2021, 10 10",
+                expected=[
+                    ("Jan 5, 2021", datetime.datetime(2021, 1, 5)),
+                    ("10 10", datetime.datetime(2020, 10, 10)),
+                ],
+            ),
+        ]
+    )
+    def test_search_dates_followed_by_numbers(
+        self,
+        text: str,
+        expected: list[tuple[str, datetime.datetime]],
+        languages: list[str] | None = None,
+    ) -> None:
+        """Numbers after a date do not take its year from it."""
+        result = search_dates(
+            text,
+            languages=languages or ["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+        )
+        self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
+            param(
+                text="5 Jan 2021 3pm, 2021",
+                expected=[
+                    ("5 Jan 2021 3pm", datetime.datetime(2021, 1, 5, 15)),
+                    ("2021", datetime.datetime(2021, 6, 15)),
+                ],
+            ),
+            param(
+                text="10:30 the 3rd; 12 Monday, March 3",
+                expected=[
+                    ("10:30 the 3rd", datetime.datetime(2020, 3, 15, 10, 30)),
+                    ("Monday, March 3", datetime.datetime(2020, 3, 3)),
+                ],
+            ),
+        ]
+    )
+    def test_search_dates_next_to_numbers_stay_as_they_are(
+        self, text: str, expected: list[tuple[str, datetime.datetime]]
+    ) -> None:
+        """Keeping a year with its date does not move anything else.
+
+        The expected dates are the current ones, not necessarily the right
+        ones: what matters is that they are split the same way as before.
+        """
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+        )
+        self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
             # The word a future expression is written with is what points it
             # forward, and reporting it is what tells the two directions apart
             param(
