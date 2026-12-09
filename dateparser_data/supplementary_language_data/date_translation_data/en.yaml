@@ -1,4 +1,4 @@
-skip: ["about", "ad", "and", "at", "by", "from", "just", "m", "nd", "of", "on", "rd", "st", "th", "the"]
+skip: ["about", "ad", "and", "at", "by", "every", "from", "just", "m", "nd", "of", "on", "rd", "st", "th", "the"]
 pertain: ["of"]
 
 sentence_splitter_group : 1
@@ -210,6 +210,19 @@ simplifications:
     - less than 1 minute ago: 45 second ago
     - (\d+(?:st|nd|rd|th)) day: \1
     - (\d+)(?:st|nd|rd|th)\s+(?:century|centuries|fortnight|fortnights)\b: \1 ordinal
+    # Word ordinals, e.g. "first Friday of next month": only converted to
+    # digit form when immediately followed by a weekday name, which never
+    # appears in an unrelated plain duration/count phrase (unlike a bare
+    # "first"/"third"/"fourth"/"fifth", which isn't safe to treat this way --
+    # see the comments in freshness_date_parser.py's _NTH_OF_MONTH). This
+    # also deliberately avoids making these words independent dictionary
+    # tokens, which search_dates's chunk-splitting mishandles (a recognized
+    # word with no date meaning of its own can swallow a neighboring day
+    # number, e.g. "the first 12 June 2021" -- see #1624 review).
+    - first(?=\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b): 1st
+    - third(?=\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b): 3rd
+    - fourth(?=\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b): 4th
+    - fifth(?=\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b): 5th
     - one: '1'
     - two: '2'
     - three: '3'
