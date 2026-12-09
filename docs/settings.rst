@@ -139,6 +139,26 @@ If date string is missing some part, this option ensures consistent results depe
     >>> parse('August', settings={'PREFER_DATES_FROM': 'past'})
     datetime.datetime(2014, 8, 16, 0, 0)
 
+``TWO_DIGIT_YEAR_START``: defaults to ``None`` and, when set, must be an ``int`` between ``1`` and ``9900``. It forces dateparser to resolve any ambiguous 2-digit year into the 100-year window ``[TWO_DIGIT_YEAR_START, TWO_DIGIT_YEAR_START + 99]``, instead of relying on the usual pivot (years ``00``-``68`` become ``20xx`` and ``69``-``99`` become ``19xx``) or on ``PREFER_DATES_FROM``:
+
+.. versionadded:: VERSION
+
+    >>> from dateparser import parse
+    >>> parse('11/10/78')
+    datetime.datetime(1978, 11, 10, 0, 0)
+    >>> parse('8/14/62')
+    datetime.datetime(2062, 8, 14, 0, 0)
+    >>> # force both dates into the 1900s
+    >>> parse('11/10/78', settings={'TWO_DIGIT_YEAR_START': 1900})
+    datetime.datetime(1978, 11, 10, 0, 0)
+    >>> parse('8/14/62', settings={'TWO_DIGIT_YEAR_START': 1900})
+    datetime.datetime(1962, 8, 14, 0, 0)
+    >>> # resolve into an arbitrary 100-year window instead of a century
+    >>> parse('8/14/62', settings={'TWO_DIGIT_YEAR_START': 1950})
+    datetime.datetime(1962, 8, 14, 0, 0)
+    >>> parse('1/1/30', settings={'TWO_DIGIT_YEAR_START': 1950})
+    datetime.datetime(2030, 1, 1, 0, 0)
+
 ``RELATIVE_BASE``: allows setting the base datetime to use for interpreting
 partial or relative date strings. Defaults to the current date and time. If
 you set ``TIMEZONE`` to a timezone other than the local one, a naive
