@@ -588,3 +588,56 @@ class TestBuildTzOffsets(BaseTestCase):
         assert offsets["CEST"]["offset"] == timedelta(hours=2)
         assert offsets["CEST"]["regex"].search(" CEST")
         assert "CEST" in parts
+
+class TestCentralTime(BaseTestCase):
+    @parameterized.expand(
+        [
+            param("January 15, 2025 12:00 PM CT", -6),
+            param("July 15, 2025 12:00 PM CT", -5),
+            param("March 9, 2025 01:59 AM CT", -6),
+            param("March 9, 2025 03:00 AM CT", -5),
+            param("November 2, 2025 12:30 AM CT", -5),
+            param("November 2, 2025 02:30 AM CT", -6),
+        ]
+    )
+    def test_ct_offsets_and_dst_transitions(
+        self, date_string: str, expected_offset_hours: int
+    ) -> None:
+        parsed = parse(
+            date_string,
+            settings={"RETURN_AS_TIMEZONE_AWARE": True},
+        )
+        assert parsed is not None
+        self.assertEqual(parsed.utcoffset(), timedelta(hours=expected_offset_hours))
+
+    @parameterized.expand(
+        [
+            param("July 15, 2025 12:00 PM", "CT", "UTC", datetime(2025, 7, 15, 17, 0)),
+            param("January 15, 2025 12:00 PM", "CT", "UTC", datetime(2025, 1, 15, 18, 0)),
+            param(
+                "July 15, 2025 12:00 PM UTC",
+                None,
+                "CT",
+                datetime(2025, 7, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))),
+            ),
+            param(
+                "January 15, 2025 12:00 PM UTC",
+                None,
+                "CT",
+                datetime(2025, 1, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))),
+            ),
+        ]
+    )
+    def test_ct_timezone_settings(
+        self,
+        date_string: str,
+        from_tz: str | None,
+        to_tz: str,
+        expected: datetime,
+    ) -> None:
+        settings: dict[str, str] = {"TO_TIMEZONE": to_tz}
+        if from_tz is not None:
+            settings["TIMEZONE"] = from_tz
+
+        parsed = parse(date_string, settings=settings)
+        self.assertEqual(parsed, expected)
