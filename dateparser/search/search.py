@@ -5,6 +5,7 @@ from itertools import chain, islice
 from typing import Any, TypedDict
 
 import regex as re
+from dateutil.relativedelta import relativedelta
 
 from dateparser.conf import Settings, apply_settings, check_settings
 from dateparser.custom_language_detection.language_mapping import map_languages
@@ -37,6 +38,23 @@ _NON_MERIDIEM_AM_REG = re.compile(
 # name is too weak a signal to trust the language detected from it, e.g.
 # "car" is an abbreviation of Wednesday in Turkish.
 _AMBIGUOUS_ABBREVIATION_REG = re.compile(r"[a-zA-Z]{1,3}")
+
+# A fragment made up of just a (possibly ordinal) day number, with at most a
+# connector word before it, e.g. "12th" in "12th - 13th April 2019", or "the
+# 28th" in "from the 28th to the 2nd of January 2024": the first half of an
+# explicit date range whose month/year must be filled in from the second,
+# complete, half.
+_BARE_DAY_REG = re.compile(
+    r"(?:^|\b(?:the|from|between|on)\s+)(\d{1,2})(?:st|nd|rd|th)?\.?$",
+    re.IGNORECASE,
+)
+
+# What has to separate the bare day fragment above from the full date after
+# it, in the original text, for the two to count as one explicit range, e.g.
+# "-" in "12th - 13th April 2019" or "to" in "from the 28th to the 2nd of
+# January 2024". Anything else between them, e.g. a new sentence, means the
+# two dates are unrelated.
+_RANGE_CONNECTOR_REG = re.compile(r"\A\s*(?:[-–—]|to|until)\s*\Z", re.IGNORECASE)
 
 
 # A quantity of time ending a translated chunk, e.g. "50 year in" from "50
@@ -776,10 +794,16 @@ class _ExactLanguageSearch:
                 limit is not None
                 and len(parsed) >= limit
                 # A connector that ends the last date, e.g. "and" in
-                # "yesterday and", is trimmed only if another date follows.
+                # "yesterday and", is trimmed only if another date follows,
+                # and so is a bare day fragment, e.g. "12th" in "12th - 13th
+                # April 2019", which needs the date after it to be resolved
+                # by _fix_date_range_fragments.
                 and (
                     len(parsed) > limit
-                    or substrings[-1].rsplit(" ", 1)[-1].lower() not in skip
+                    or (
+                        substrings[-1].rsplit(" ", 1)[-1].lower() not in skip
+                        and not _BARE_DAY_REG.search(substrings[-1].strip())
+                    )
                 )
             ):
                 break
@@ -886,6 +910,93 @@ class _ExactLanguageSearch:
                 substrings.extend(sub_substrings)
         return parsed, substrings
 
+    @staticmethod
+    def _range_fragment_date(day: int, end_date: datetime) -> datetime | None:
+        """Return *day* in the month of *end_date*, or the month before it if
+        that is what it takes to land on or before *end_date*, or None if
+        neither month has that day, or only the later one does."""
+        for base in (end_date, end_date - relativedelta(months=1)):
+            try:
+                candidate = base.replace(day=day)
+            except ValueError:
+                continue
+            if candidate <= end_date:
+                return candidate
+        return None
+
+    @staticmethod
+    def _fix_date_range_fragments(
+        parsed: list[tuple[DateData, bool]], substrings: list[str], text: str
+    ) -> tuple[list[tuple[DateData, bool]], list[str]]:
+        """
+        Fix bare day fragments from an explicit date range, such as "12th"
+        in "12th - 13th April 2019": parsed on its own, a lone day number is
+        ambiguous (it can be read as a month number) and ends up resolved
+        against today's date instead of the month/year of the range it
+        belongs to. When such a fragment is immediately followed, across a
+        range connector such as "-" or "to", by a fully resolved date, the
+        day number is applied to that date's month/year instead, rolled back
+        a month if that places it after the date that closes the range. A
+        fragment for which no valid day in either month would do that is
+        dropped, rather than left with its first, wrong, resolution.
+        """
+        # The original text position of each substring, needed to tell a
+        # range connector between two of them from an unrelated one, e.g. a
+        # new sentence.
+        positions = []
+        start = 0
+        for substring in substrings:
+            position = text.find(substring, start)
+            positions.append(position)
+            if position != -1:
+                start = position + len(substring)
+
+        drop: set[int] = set()
+        for i in range(len(parsed) - 1):
+            current_item, current_is_relative = parsed[i]
+            next_item, next_is_relative = parsed[i + 1]
+
+            if current_is_relative or next_is_relative:
+                continue
+            if next_item["date_obj"] is None or next_item["period"] != "day":
+                continue
+
+            match = _BARE_DAY_REG.search(substrings[i].strip())
+            if not match:
+                continue
+
+            position, next_position = positions[i], positions[i + 1]
+            if position == -1 or next_position == -1:
+                continue
+            between = text[position + len(substrings[i]) : next_position]
+            if not _RANGE_CONNECTOR_REG.search(between):
+                continue
+
+            fixed_date = _ExactLanguageSearch._range_fragment_date(
+                int(match[1]), next_item["date_obj"]
+            )
+            if fixed_date is None:
+                drop.add(i)
+                continue
+
+            parsed[i] = (
+                DateData(
+                    date_obj=fixed_date, period="day", locale=current_item["locale"]
+                ),
+                current_is_relative,
+            )
+
+        if not drop:
+            return parsed, substrings
+        return (
+            [item for index, item in enumerate(parsed) if index not in drop],
+            [
+                substring
+                for index, substring in enumerate(substrings)
+                if index not in drop
+            ],
+        )
+
     def search_parse(
         self,
         shortname: str,
@@ -919,6 +1030,7 @@ class _ExactLanguageSearch:
 
         skip = {word.lower() for word in language.info.get("skip", [])}
         substrings = _trim_connectors(text, substrings, skip)
+        parsed, substrings = self._fix_date_range_fragments(parsed, substrings, text)
         results: list[_DateResult] = [
             (substring, date_data["date_obj"], date_data["period"])
             for substring, (date_data, _) in zip(substrings, parsed, strict=True)
