@@ -589,6 +589,7 @@ class TestBuildTzOffsets(BaseTestCase):
         assert offsets["CEST"]["regex"].search(" CEST")
         assert "CEST" in parts
 
+
 class TestCentralTime(BaseTestCase):
     @parameterized.expand(
         [
@@ -613,18 +614,24 @@ class TestCentralTime(BaseTestCase):
     @parameterized.expand(
         [
             param("July 15, 2025 12:00 PM", "CT", "UTC", datetime(2025, 7, 15, 17, 0)),
-            param("January 15, 2025 12:00 PM", "CT", "UTC", datetime(2025, 1, 15, 18, 0)),
+            param(
+                "January 15, 2025 12:00 PM", "CT", "UTC", datetime(2025, 1, 15, 18, 0)
+            ),
             param(
                 "July 15, 2025 12:00 PM UTC",
                 None,
                 "CT",
-                datetime(2025, 7, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))),
+                datetime(
+                    2025, 7, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))
+                ),
             ),
             param(
                 "January 15, 2025 12:00 PM UTC",
                 None,
                 "CT",
-                datetime(2025, 1, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))),
+                datetime(
+                    2025, 1, 15, 6, 0, tzinfo=StaticTzInfo("CT", timedelta(hours=-6))
+                ),
             ),
         ]
     )

@@ -3,12 +3,11 @@ import threading
 import warnings
 from datetime import datetime, timedelta, timezone, tzinfo
 from functools import cache
-from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict, overload, cast
+from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict, cast, overload
 
-import regex
-
-from pytz.tzinfo import DstTzInfo
 import pytz
+import regex
+from pytz.tzinfo import DstTzInfo
 
 from .timezones import timezone_info_list
 
@@ -73,7 +72,7 @@ class CentralTime(tzinfo):
             dt = dt.replace(tzinfo=None)
         return self._zone.utcoffset(dt, is_dst=False)
 
-    def dst(self, dt: datetime | None) -> timedelta|None:
+    def dst(self, dt: datetime | None) -> timedelta | None:
         if dt is None:
             dt = datetime.now()
         if dt.tzinfo is not None:
@@ -128,7 +127,7 @@ def pop_tz_offset_from_string(
 
     date_string, name, offset = match
     offset = overrides.get(name, offset)
-    result: StaticTzInfo|CentralTime|str
+    result: StaticTzInfo | CentralTime | str
     if as_offset and name == "CT":
         result = CentralTime()
     else:
