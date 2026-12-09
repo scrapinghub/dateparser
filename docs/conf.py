@@ -10,14 +10,13 @@
 # file.
 
 
-import os
 import sys
+from pathlib import Path
 
 import dateparser
 
 # Get the project root dir, which is the parent dir of this
-cwd = os.getcwd()
-project_root = os.path.dirname(cwd)
+project_root = str(Path.cwd().parent)
 
 # Insert the project root dir as the first element in the PYTHONPATH.
 # This lets us ensure that the source package is imported, and that its
@@ -29,10 +28,7 @@ sys.path.insert(0, project_root)
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
 extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.viewcode",
-    "sphinx.ext.intersphinx",
-    "sphinx_rtd_theme",
+    "sphinx_scrapy",
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -46,7 +42,7 @@ master_doc = "index"
 
 # General information about the project.
 project = "DateParser"
-copyright = "2014, Scrapinghub"
+project_copyright = "2014, Scrapinghub"
 
 # The version info for the project you're documenting, acts as replacement
 # for |version| and |release|, also used in various other places throughout
@@ -116,10 +112,6 @@ texinfo_documents = [
         "Miscellaneous",
     ),
 ]
-
-# sphinx.ext.intersphinx confs
-intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}
-
 
 html_theme_options = {
     "logo_only": True,

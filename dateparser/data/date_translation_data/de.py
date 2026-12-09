@@ -37,6 +37,7 @@ info = {
     ],
     "september": [
         "sep",
+        "sept",
         "september",
         "Sept"
     ],
@@ -88,9 +89,11 @@ info = {
         "Son"
     ],
     "am": [
+        "am",
         "vorm"
     ],
     "pm": [
+        "pm",
         "nachm"
     ],
     "year": [
@@ -118,6 +121,7 @@ info = {
     "hour": [
         "std",
         "stunde",
+        "stunden",
         "Stunden"
     ],
     "minute": [
@@ -352,6 +356,18 @@ info = {
         },
         {
             "zwölf": "12"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }

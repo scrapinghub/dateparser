@@ -96,6 +96,7 @@ info = {
         "araw"
     ],
     "hour": [
+        "mga oras",
         "oras"
     ],
     "minute": [
@@ -172,8 +173,8 @@ info = {
         ],
         "\\1 second ago": [
             "(\\d++[.,]?\\d*+) seg ang nakalipas",
-            "(\\d++[.,]?\\d*+) seg nakalipas",
-            "(\\d++[.,]?\\d*+) segundo ang nakalipas"
+            "(\\d++[.,]?\\d*+) segundo ang nakalipas",
+            "(\\d++[.,]?\\d*+) seg nakalipas"
         ],
         "\\1 week ago": [
             "(\\d++[.,]?\\d*+) linggo ang nakalipas"
@@ -219,5 +220,19 @@ info = {
         "]",
         "|",
         "，"
+    ],
+    "simplifications": [
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }

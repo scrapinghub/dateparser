@@ -100,7 +100,8 @@ info = {
     ],
     "hour": [
         "h",
-        "ura"
+        "ura",
+        "ure"
     ],
     "minute": [
         "min",
@@ -122,12 +123,14 @@ info = {
             "to minuto"
         ],
         "0 month ago": [
+            "ta mes",
             "ta mesec"
         ],
         "0 second ago": [
             "zdaj"
         ],
         "0 week ago": [
+            "ta ted",
             "ta teden"
         ],
         "0 year ago": [
@@ -137,9 +140,13 @@ info = {
             "včeraj"
         ],
         "1 month ago": [
+            "prej mes",
+            "prejšnji mes",
             "prejšnji mesec"
         ],
         "1 week ago": [
+            "prej ted",
+            "prejšnji ted",
             "prejšnji teden"
         ],
         "1 year ago": [
@@ -149,9 +156,13 @@ info = {
             "jutri"
         ],
         "in 1 month": [
+            "nasl mes",
+            "naslednji mes",
             "naslednji mesec"
         ],
         "in 1 week": [
+            "nasl ted",
+            "naslednji ted",
             "naslednji teden"
         ],
         "in 1 year": [
@@ -227,6 +238,41 @@ info = {
         ]
     },
     "locale_specific": {},
+    "simplifications": [
+        {
+            "(?<=pred\\s+)tednom\\b(?!\\s+\\S)": "1 tednom"
+        },
+        {
+            "(?<=pred\\s+)mesecem\\b(?!\\s+\\d)(?!\\s+(?:september|december|november|februar|oktober|avgust|januar|april|julij|junij|marec|apr|avg|dec|feb|jan|jul|jun|maj|mar|nov|okt|sep)\\b)": "1 mesecem"
+        },
+        {
+            "(?<=pred\\s+)letom\\b(?!\\s+\\S)": "1 letom"
+        },
+        {
+            "(?<=pred\\s+)dnevom\\b(?!\\s+\\S)": "1 dnevom"
+        },
+        {
+            "(?<=pred\\s+)uro\\b(?!\\s+\\S)": "1 uro"
+        },
+        {
+            "(?<=pred\\s+)minuto\\b(?!\\s+\\S)": "1 minuto"
+        },
+        {
+            "(?<=pred\\s+)sekundo\\b(?!\\s+\\S)": "1 sekundo"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
+    ],
     "skip": [
         " ",
         "'",

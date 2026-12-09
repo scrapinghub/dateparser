@@ -132,9 +132,15 @@ info = {
             "an-diugh"
         ],
         "0 hour ago": [
+            "am broinn uair",
+            "am broinn uair a thìde",
+            "san uair",
             "this hour"
         ],
         "0 minute ago": [
+            "am broinn mion",
+            "am broinn mionaid",
+            "sa mhion",
             "this minute"
         ],
         "0 month ago": [
@@ -273,5 +279,19 @@ info = {
         "]",
         "|",
         "，"
+    ],
+    "simplifications": [
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }

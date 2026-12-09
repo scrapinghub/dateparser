@@ -212,6 +212,8 @@ info = {
         "tygodnie"
     ],
     "day": [
+        "d",
+        "dz",
         "dzień",
         "dzien",
         "dnia",
@@ -222,6 +224,7 @@ info = {
         "g",
         "godz",
         "godzina",
+        "godziny",
         "godzinę",
         "godzine",
         "godzin",
@@ -246,7 +249,8 @@ info = {
     ],
     "relative-type": {
         "0 day ago": [
-            "dzisiaj"
+            "dzisiaj",
+            "dziś"
         ],
         "0 hour ago": [
             "ta godzina"
@@ -255,24 +259,29 @@ info = {
             "ta minuta"
         ],
         "0 month ago": [
+            "w tym mies",
             "w tym miesiącu"
         ],
         "0 second ago": [
             "teraz"
         ],
         "0 week ago": [
+            "w tym tyg",
             "w tym tygodniu"
         ],
         "0 year ago": [
             "w tym roku"
         ],
         "1 day ago": [
+            "wcz",
             "wczoraj"
         ],
         "1 month ago": [
+            "w zeszłym mies",
             "w zeszłym miesiącu"
         ],
         "1 week ago": [
+            "w zeszłym tyg",
             "w zeszłym tygodniu"
         ],
         "1 year ago": [
@@ -282,9 +291,11 @@ info = {
             "jutro"
         ],
         "in 1 month": [
+            "w przyszłym mies",
             "w przyszłym miesiącu"
         ],
         "in 1 week": [
+            "w przyszłym tyg",
             "w przyszłym tygodniu"
         ],
         "in 1 year": [
@@ -411,6 +422,39 @@ info = {
         },
         {
             "pojutrze": "za 2 dnia"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)tydzień(?=\\s+temu)": "1 tydzień"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)miesiąc(?=\\s+temu)": "1 miesiąc"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)rok(?=\\s+temu)": "1 rok"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)dzień(?=\\s+temu)": "1 dzień"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)godzinę(?=\\s+temu)": "1 godzinę"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)minutę(?=\\s+temu)": "1 minutę"
+        },
+        {
+            "(?<=[^\\d]\\s+|^)sekundę(?=\\s+temu)": "1 sekundę"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ]
 }

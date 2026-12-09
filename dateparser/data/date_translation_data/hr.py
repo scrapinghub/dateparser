@@ -141,7 +141,8 @@ info = {
     ],
     "hour": [
         "h",
-        "sat"
+        "sat",
+        "sati"
     ],
     "minute": [
         "min",
@@ -359,6 +360,39 @@ info = {
         },
         {
             "ponoć": "00:00"
+        },
+        {
+            "(?<=prije\\s+)tjedan(?:\\s+dana)?(?!\\s+\\S)": "1 tjedan"
+        },
+        {
+            "(?<=prije\\s+)mjesec(?:\\s+dana)?(?!\\s+\\d)(?!\\s+(?:listopadom|kolovozom|listopada|listopadu|prosincem|siječnjem|studenoga|studenome|studenomu|kolovoza|kolovozu|listopad|prosinac|prosinca|prosincu|siječanj|siječnja|siječnju|studenim|studenog|studenom|svibnjem|travnjem|veljačom|kolovoz|lipnjem|ožujkom|srpnjem|studeni|svibanj|svibnja|svibnju|travanj|travnja|travnju|veljača|veljače|veljači|lipanj|lipnja|lipnju|ožujak|ožujka|ožujku|rujnom|srpanj|srpnja|srpnju|rujan|rujna|rujnu|velj|kol|lip|lis|ožu|pro|ruj|sij|srp|stu|svi|tra)\\b)": "1 mjesec"
+        },
+        {
+            "(?<=prije\\s+)godinu(?:\\s+dana)?(?!\\s+\\S)": "1 godinu"
+        },
+        {
+            "(?<=prije\\s+)sat(?:\\s+vremena)?(?!\\s+\\S)": "1 sat"
+        },
+        {
+            "(?<=prije\\s+)dan\\b(?!\\s+\\S)": "1 dan"
+        },
+        {
+            "(?<=prije\\s+)minutu\\b(?!\\s+\\S)": "1 minutu"
+        },
+        {
+            "(?<=prije\\s+)sekundu\\b(?!\\s+\\S)": "1 sekundu"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
         }
     ],
     "skip": [

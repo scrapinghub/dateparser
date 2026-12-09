@@ -1,40 +1,44 @@
+import contextlib
 import locale
+import warnings
 from datetime import datetime
 from unittest import SkipTest
-import warnings
 
 from parameterized import param, parameterized
 
 from dateparser.utils.strptime import strptime
 from tests import BaseTestCase
+from tests.year_warning import DAY_WITHOUT_YEAR_WARNING
 
 
 class TestStrptime(BaseTestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         super().setUp()
 
-    def given_system_locale_is(self, locale_str):
+    def given_system_locale_is(self, locale_str: str) -> None:
         try:
             locale.setlocale(locale.LC_ALL, locale_str)
         except locale.Error:
-            raise SkipTest("Locale {} is not installed".format(locale_str))
+            raise SkipTest(f"Locale {locale_str} is not installed")
 
-    def when_date_string_is_parsed(self, date_string, fmt):
+    def when_date_string_is_parsed(self, date_string: str, fmt: str) -> None:
         try:
-            self.result = strptime(date_string, fmt)
+            self.result: datetime | ValueError = strptime(date_string, fmt)
         except ValueError as e:
             self.result = e
 
-    def when_date_string_is_parsed_using_datetime_strptime(self, date_string, fmt):
+    def when_date_string_is_parsed_using_datetime_strptime(
+        self, date_string: str, fmt: str
+    ) -> None:
         try:
             self.result = datetime.strptime(date_string, fmt)
         except ValueError as e:
             self.result = e
 
-    def then_date_object_is(self, expected):
+    def then_date_object_is(self, expected: datetime) -> None:
         assert self.result == expected
 
-    def then_date_object_is_instance_of(self, expected):
+    def then_date_object_is_instance_of(self, expected: type[Exception]) -> None:
         assert isinstance(self.result, expected)
 
     @parameterized.expand(
@@ -70,8 +74,8 @@ class TestStrptime(BaseTestCase):
         ]
     )
     def test_dates_with_months_are_parsed_if_locale_is_non_english(
-        self, date_string, fmt, expected
-    ):
+        self, date_string: str, fmt: str, expected: datetime
+    ) -> None:
         self.given_system_locale_is("fr_FR.UTF-8")
         self.when_date_string_is_parsed(date_string, fmt)
         self.then_date_object_is(expected)
@@ -102,15 +106,15 @@ class TestStrptime(BaseTestCase):
         ]
     )
     def test_dates_with_days_are_parsed_if_locale_is_non_english(
-        self, date_string, fmt, expected
-    ):
+        self, date_string: str, fmt: str, expected: datetime
+    ) -> None:
         self.given_system_locale_is("fr_FR.UTF-8")
         self.when_date_string_is_parsed(date_string, fmt)
         self.then_date_object_is(expected)
 
     def test_parsing_date_should_fail_using_datetime_strptime_if_locale_is_non_english(
         self,
-    ):
+    ) -> None:
         self.given_system_locale_is("fr_FR.UTF-8")
         self.when_date_string_is_parsed_using_datetime_strptime(
             "21 february 2010", "%d %B %Y"
@@ -171,7 +175,9 @@ class TestStrptime(BaseTestCase):
             ),
         ]
     )
-    def test_microseconds_are_parsed_correctly(self, date_string, fmt, expected):
+    def test_microseconds_are_parsed_correctly(
+        self, date_string: str, fmt: str, expected: datetime
+    ) -> None:
         self.when_date_string_is_parsed(date_string, fmt)
         self.then_date_object_is(expected)
 
@@ -184,18 +190,34 @@ class TestStrptime(BaseTestCase):
         ]
     )
     def test_dates_with_no_year_do_not_raise_a_deprecation_warning(
-        self, date_string, fmt
-    ):
+        self, date_string: str, fmt: str
+    ) -> None:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             self.when_date_string_is_parsed(date_string, fmt)
             year_warnings = [
-                warn
-                for warn in w
-                if "day of month without a year specified is ambiguious"
-                in str(warn.message)
+                warn for warn in w if DAY_WITHOUT_YEAR_WARNING in str(warn.message)
             ]
             self.assertEqual(len(year_warnings), 0)
+
+    def test_year_warning_filter_matches_the_message_of_the_std_lib(self) -> None:
+        """Test that the filter of the previous test and of the one in
+        tests/test_parser.py finds the warning that this Python's own strptime
+        gives for a day of month without a year. The message was respelled
+        between Python versions, and a filter that matches nothing cannot fail."""
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            with contextlib.suppress(ValueError):
+                datetime.strptime("5 6", "%d %m")
+        if not w:
+            raise SkipTest("This Python does not warn about a day without a year")
+        year_warnings = [
+            warn for warn in w if DAY_WITHOUT_YEAR_WARNING in str(warn.message)
+        ]
+        self.assertTrue(
+            year_warnings,
+            f"No warning matches {DAY_WITHOUT_YEAR_WARNING!r}: {[str(x.message) for x in w]}",
+        )
 
     @parameterized.expand(
         [
@@ -233,8 +255,66 @@ class TestStrptime(BaseTestCase):
     )
     def test_dates_with_no_year_use_the_current_year(
         self, date_string: str, fmt: str, expected: datetime
-    ):
+    ) -> None:
         self.when_date_string_is_parsed(date_string, fmt)
         current_year = datetime.today().year
         expected = expected.replace(year=current_year)
         self.assertEqual(self.result, expected)
+
+    @parameterized.expand(
+        [
+            param("1999001", "%Y%j", expected=datetime(1999, 1, 1)),
+            param("1999032", "%Y%j", expected=datetime(1999, 2, 1)),
+            param("1999050", "%Y%j", expected=datetime(1999, 2, 19)),
+            param("1999059", "%Y%j", expected=datetime(1999, 2, 28)),
+            param("1999060", "%Y%j", expected=datetime(1999, 3, 1)),
+            param("1999365", "%Y%j", expected=datetime(1999, 12, 31)),
+            param("2000060", "%Y%j", expected=datetime(2000, 2, 29)),
+            param("2000061", "%Y%j", expected=datetime(2000, 3, 1)),
+            param("2000366", "%Y%j", expected=datetime(2000, 12, 31)),
+            param("2400366", "%Y%j", expected=datetime(2400, 12, 31)),
+            param("2023-100", "%Y-%j", expected=datetime(2023, 4, 10)),
+            param("2024 366", "%Y %j", expected=datetime(2024, 12, 31)),
+            param("1999001 12:30", "%Y%j %H:%M", expected=datetime(1999, 1, 1, 12, 30)),
+        ]
+    )
+    def test_day_of_year_is_parsed(
+        self, date_string: str, fmt: str, expected: datetime
+    ) -> None:
+        self.when_date_string_is_parsed(date_string, fmt)
+        self.then_date_object_is(expected)
+
+    @parameterized.expand(
+        [
+            # 366 is only a valid day of year in leap years.
+            param("1999366", "%Y%j"),
+            param("2023-366", "%Y-%j"),
+            param("1900366", "%Y%j"),  # divisible by 100 but not by 400
+            param("2100366", "%Y%j"),
+            param("2025366 12:30", "%Y%j %H:%M"),
+            # Values that strptime itself rejects.
+            param("1999000", "%Y%j"),
+            param("1999367", "%Y%j"),
+            param("1999777", "%Y%j"),
+        ]
+    )
+    def test_day_of_year_out_of_range_is_not_parsed(
+        self, date_string: str, fmt: str
+    ) -> None:
+        self.when_date_string_is_parsed(date_string, fmt)
+        self.then_date_object_is_instance_of(ValueError)
+
+    @parameterized.expand(
+        [
+            param("%j", "%%j", expected=datetime(1900, 1, 1)),
+            param("1999%j", "%Y%%j", expected=datetime(1999, 1, 1)),
+            # A literal "%j" must not be taken for a day of year directive, not
+            # even when another directive rolls the year over.
+            param("2023 53 1 %j", "%Y %U %w %%j", expected=datetime(2024, 1, 1)),
+        ]
+    )
+    def test_escaped_day_of_year_directive_is_a_literal(
+        self, date_string: str, fmt: str, expected: datetime
+    ) -> None:
+        self.when_date_string_is_parsed(date_string, fmt)
+        self.then_date_object_is(expected)

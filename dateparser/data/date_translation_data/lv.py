@@ -127,39 +127,48 @@ info = {
             "šajā minūtē"
         ],
         "0 month ago": [
+            "šajā mēn",
             "šajā mēnesī"
         ],
         "0 second ago": [
             "tagad"
         ],
         "0 week ago": [
+            "šajā ned",
             "šajā nedēļā"
         ],
         "0 year ago": [
+            "šajā g",
             "šajā gadā"
         ],
         "1 day ago": [
             "vakar"
         ],
         "1 month ago": [
+            "pag mēn",
             "pagājušajā mēnesī"
         ],
         "1 week ago": [
+            "pag ned",
             "pagājušajā nedēļā"
         ],
         "1 year ago": [
+            "pag gadā",
             "pagājušajā gadā"
         ],
         "in 1 day": [
             "rīt"
         ],
         "in 1 month": [
+            "nāk mēn",
             "nākamajā mēnesī"
         ],
         "in 1 week": [
+            "nāk ned",
             "nākamajā nedēļā"
         ],
         "in 1 year": [
+            "nāk gadā",
             "nākamajā gadā"
         ]
     },
@@ -240,6 +249,41 @@ info = {
         ]
     },
     "locale_specific": {},
+    "simplifications": [
+        {
+            "(?<=pirms\\s+)nedēļas\\b(?!\\s+\\S)": "1 nedēļas"
+        },
+        {
+            "(?<=pirms\\s+)mēneša\\b(?!\\s+\\d)(?!\\s+(?:septembris|decembris|februāris|novembris|janvāris|oktobris|aprīlis|augusts|jūlijs|jūnijs|maijs|marts|febr|janv|sept|apr|aug|dec|jūl|jūn|nov|okt)\\b)": "1 mēneša"
+        },
+        {
+            "(?<=pirms\\s+)gada\\b(?!\\s+\\S)": "1 gada"
+        },
+        {
+            "(?<=pirms\\s+)dienas\\b(?!\\s+\\S)": "1 dienas"
+        },
+        {
+            "(?<=pirms\\s+)stundas\\b(?!\\s+\\S)": "1 stundas"
+        },
+        {
+            "(?<=pirms\\s+)minūtes\\b(?!\\s+\\S)": "1 minūtes"
+        },
+        {
+            "(?<=pirms\\s+)sekundes\\b(?!\\s+\\S)": "1 sekundes"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
+    ],
     "skip": [
         " ",
         "'",

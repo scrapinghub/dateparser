@@ -94,12 +94,13 @@ info = {
         "vika"
     ],
     "day": [
-        "d",
-        "dagur"
+        "dagur",
+        "d"
     ],
     "hour": [
         "klst",
-        "klukkustund"
+        "klukkustund",
+        "klukkustundir"
     ],
     "minute": [
         "mín",
@@ -114,9 +115,11 @@ info = {
             "í dag"
         ],
         "0 hour ago": [
+            "þessa stundina",
             "this hour"
         ],
         "0 minute ago": [
+            "á þessari mínútu",
             "this minute"
         ],
         "0 month ago": [
@@ -238,5 +241,19 @@ info = {
         "]",
         "|",
         "，"
+    ],
+    "simplifications": [
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }

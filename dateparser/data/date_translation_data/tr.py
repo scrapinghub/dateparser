@@ -138,7 +138,8 @@ info = {
             "şimdi"
         ],
         "0 week ago": [
-            "bu hafta"
+            "bu hafta",
+            "bu hf"
         ],
         "0 year ago": [
             "bu yıl"
@@ -151,7 +152,8 @@ info = {
             "geçen ay"
         ],
         "1 week ago": [
-            "geçen hafta"
+            "geçen hafta",
+            "geçen hf"
         ],
         "1 year ago": [
             "geçen yıl"
@@ -166,6 +168,7 @@ info = {
         ],
         "in 1 week": [
             "gelecek hafta",
+            "gelecek hf",
             "haftaya",
             "önümüzdeki hafta"
         ],
@@ -255,5 +258,19 @@ info = {
         "içerisinde",
         "içinde",
         "sonra"
+    ],
+    "simplifications": [
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ]
 }
