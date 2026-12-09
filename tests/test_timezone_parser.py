@@ -7,7 +7,7 @@ from unittest import SkipTest
 from unittest.mock import Mock, patch
 
 from parameterized import param, parameterized
-from pytz import timezone
+from pytz import BaseTzInfo, timezone
 
 import dateparser.timezone_parser
 from dateparser import parse
@@ -90,6 +90,9 @@ class TestTZPopping(BaseTestCase):
             # intentionally left alone, to avoid misreading unrelated
             # trailing numbers as part of a date (e.g. GH-1599 review).
             param("01.05.2020 -04.30", None),
+            param("19 june 1984 10:06 am Pacific Standard Time", -8),
+            param("19 june 1984 10:06 am Eastern Daylight Time", -4),
+            param("15 May 1972 10:15 pm India Standard Time", 5.5),
         ]
     )
     def test_extracting_valid_offset(
@@ -125,6 +128,10 @@ class TestTZPopping(BaseTestCase):
             param("2019-09-28WIB19:17:34+07:00", "2019-09-28 19:17:34"),
             param("Fri Jan 26 16:32:21 +0000 2018", "Fri Jan 26 16:32:21 2018"),
             param("16:32:21+0000 2018", "16:32:21 2018"),
+            param(
+                "19 june 1984 10:06 am Pacific Standard Time",
+                "19 june 1984 10:06 am ",
+            ),
         ]
     )
     def test_timezone_deleted_from_string(
@@ -182,6 +189,44 @@ class TestTZPopping(BaseTestCase):
             timedelta(hours=expected_offset) if expected_offset is not None else None
         )
         self.assertEqual(delta, self.timezone_offset)
+
+    def test_region_timezone_name_is_popped_as_pytz_timezone(self) -> None:
+        date_string, tz = pop_tz_offset_from_string(
+            "1 nov 1976 12:34 pm Australia/Sydney"
+        )
+        self.assertEqual("1 nov 1976 12:34 pm ", date_string)
+        assert isinstance(tz, BaseTzInfo)
+        self.assertEqual("Australia/Sydney", tz.zone)
+
+    def test_full_dates_with_long_and_region_timezone_names(self) -> None:
+        self.assertEqual(
+            parse(
+                "19 june 1984 10:06 am Pacific Standard Time",
+                settings={"RETURN_AS_TIMEZONE_AWARE": True},
+            ),
+            datetime(
+                1984, 6, 19, 10, 6, tzinfo=StaticTzInfo("PST", timedelta(hours=-8))
+            ),
+        )
+        self.assertEqual(
+            parse(
+                "1 nov 1976 12:34 pm Australia/Sydney",
+                settings={"RETURN_AS_TIMEZONE_AWARE": True},
+            ),
+            timezone("Australia/Sydney").localize(datetime(1976, 11, 1, 12, 34)),
+        )
+        self.assertEqual(
+            parse(
+                "15 May 1972 10:15 pm",
+                settings={
+                    "TIMEZONE": "India Standard Time",
+                    "RETURN_AS_TIMEZONE_AWARE": True,
+                },
+            ),
+            datetime(
+                1972, 5, 15, 22, 15, tzinfo=StaticTzInfo("IST", timedelta(hours=5.5))
+            ),
+        )
 
 
 class TestUnicodeDashOffsets(BaseTestCase):
@@ -408,7 +453,9 @@ class TestTzDatabasePreference(BaseTestCase):
         _, timezone_offset = pop_tz_offset_from_string(date_string)
         self.assertIsNotNone(timezone_offset, f"no timezone found in {date_string!r}")
         assert timezone_offset is not None
-        return timezone_offset.utcoffset(None)
+        offset = timezone_offset.utcoffset(None)
+        assert offset is not None
+        return offset
 
     @parameterized.expand(
         [
