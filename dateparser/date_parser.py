@@ -5,6 +5,7 @@ from typing import Any
 from .conf import Settings, apply_settings
 from .timezone_parser import pop_tz_offset_from_string
 from .utils import _get_localzone, apply_timezone, localize_timezone, strip_braces
+from .utils.strptime import _get_clamped_leap_second, _validate_leap_second
 
 
 class DateParser:
@@ -33,6 +34,7 @@ class DateParser:
         ],
         settings: Settings | dict[str, Any] | None = None,
         date_order: str | None = None,
+        raw_date_string: str | None = None,
     ) -> tuple[datetime, str | None, tuple[str, ...]]:
         assert isinstance(settings, Settings)
         date_string = str(date_string)
@@ -48,6 +50,17 @@ class DateParser:
         )
         date_obj, period = result[:2]
         parts = result[2] if len(result) == 3 else ()
+
+        if (
+            ptz is None
+            and raw_date_string is not None
+            and _get_clamped_leap_second() is not None
+        ):
+            # Re-derive the offset from the untranslated string, which
+            # regex-matches it regardless of locale.
+            _, raw_ptz = pop_tz_offset_from_string(raw_date_string, settings=settings)
+            if raw_ptz is not None:
+                _validate_leap_second(date_obj, raw_ptz)
 
         _settings_tz = settings.TIMEZONE.lower()
 
