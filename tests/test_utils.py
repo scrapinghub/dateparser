@@ -461,7 +461,7 @@ def test_apply_tzdatabase_timezone() -> None:
     converted = apply_tzdatabase_timezone(date, "Asia/Karachi")
     assert converted.utcoffset() == timedelta(hours=5)
     assert converted.replace(tzinfo=None) == datetime(2015, 12, 12, 15, 12)
-    # A date that is already in the time zone is returned as is.
+    # A date that is already in UTC is returned as is.
     assert apply_tzdatabase_timezone(date, "UTC") is date
     with pytest.raises(UnknownTimeZoneError):
         apply_tzdatabase_timezone(date, "Asia/Karach")
@@ -556,6 +556,7 @@ def test_get_logger_in_new_interpreter() -> None:
         capture_output=True,
         text=True,
         check=False,
+        timeout=60,
     )
     assert result.returncode == 0, result.stderr
     assert re.fullmatch(
