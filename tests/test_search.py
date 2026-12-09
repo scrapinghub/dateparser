@@ -2103,6 +2103,30 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertIsNone(result)
 
+    @parameterized.expand(
+        [
+            param("Signed this 20 day of September, 2021."),
+            param("Signed this  20 day of September, 2021."),
+        ]
+    )
+    def test_search_dates_reads_a_day_of_month_after_this(self, text: str) -> None:
+        result = search_dates(
+            text, languages=["en"], settings={"RELATIVE_BASE": relative_base}
+        )
+        self.assertEqual(
+            result, [("20 day of September, 2021", datetime.datetime(2021, 9, 20))]
+        )
+
+    def test_search_dates_does_not_read_a_number_of_days_as_a_day_of_month(
+        self,
+    ) -> None:
+        result = search_dates(
+            "the first 3 day of May",
+            languages=["en"],
+            settings={"RELATIVE_BASE": relative_base},
+        )
+        self.assertEqual(result, [("May", datetime.datetime(2020, 5, 13))])
+
     def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
         self,
     ) -> None:
@@ -2257,6 +2281,11 @@ class TestTranslateSearch(BaseTestCase):
             param(
                 text="See you next Friday at 5pm.",
                 expected=[("next Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
+            ),
+            # "this" is left out, as search_dates() joins two words at most.
+            param(
+                text="See you this coming Friday at 5pm.",
+                expected=[("coming Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
             ),
             param(
                 text="Meet this Friday or last Tuesday",

@@ -271,29 +271,77 @@ info = {
         ],
         "next monday": [
             "next monday",
-            "next mon"
+            "next mon",
+            "coming monday",
+            "coming mon",
+            "upcoming monday",
+            "upcoming mon",
+            "this coming monday",
+            "this coming mon",
+            "this upcoming monday",
+            "this upcoming mon"
         ],
         "next tuesday": [
             "next tuesday",
             "next tue",
-            "next tues"
+            "next tues",
+            "coming tuesday",
+            "coming tue",
+            "coming tues",
+            "upcoming tuesday",
+            "upcoming tue",
+            "upcoming tues",
+            "this coming tuesday",
+            "this coming tue",
+            "this coming tues",
+            "this upcoming tuesday",
+            "this upcoming tue",
+            "this upcoming tues"
         ],
         "next wednesday": [
-            "next wednesday"
+            "next wednesday",
+            "coming wednesday",
+            "upcoming wednesday",
+            "this coming wednesday",
+            "this upcoming wednesday"
         ],
         "next thursday": [
             "next thursday",
-            "next thu"
+            "next thu",
+            "coming thursday",
+            "coming thu",
+            "upcoming thursday",
+            "upcoming thu",
+            "this coming thursday",
+            "this coming thu",
+            "this upcoming thursday",
+            "this upcoming thu"
         ],
         "next friday": [
             "next friday",
-            "next fri"
+            "next fri",
+            "coming friday",
+            "coming fri",
+            "upcoming friday",
+            "upcoming fri",
+            "this coming friday",
+            "this coming fri",
+            "this upcoming friday",
+            "this upcoming fri"
         ],
         "next saturday": [
-            "next saturday"
+            "next saturday",
+            "coming saturday",
+            "upcoming saturday",
+            "this coming saturday",
+            "this upcoming saturday"
         ],
         "next sunday": [
-            "next sunday"
+            "next sunday",
+            "coming sunday",
+            "upcoming sunday",
+            "this coming sunday",
+            "this upcoming sunday"
         ]
     },
     "relative-type-regex": {
@@ -1346,6 +1394,9 @@ info = {
         },
         {
             "(\\d+(?:st|nd|rd|th)) day": "\\1"
+        },
+        {
+            "(?<=\\b(?:the|this)\\s+)(0?[1-9]|[12]\\d|3[01]) day of(?=\\s+(?:september|december|february|november|january|october|august|april|march|july|june|sept|apr|aug|dec|feb|jan|jul|jun|mar|may|nov|oct|sep|(?:last|this|next) month)\\b)": "\\1 of"
         },
         {
             "(\\d+)(?:st|nd|rd|th)\\s+(?:century|centuries|fortnight|fortnights)\\b": "\\1 ordinal"

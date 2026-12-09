@@ -2843,7 +2843,9 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("0,5 hours ago", date(2010, 6, 4), time(12, 45)),
             # Day of a relative month
             param("the 1st of last month", date(2010, 5, 1), time(13, 15)),
+            param("the 1 day of last month", date(2010, 5, 1), time(13, 15)),
             param("the 1st of this month", date(2010, 6, 1), time(13, 15)),
+            param("the 20 day of next month", date(2010, 7, 20), time(13, 15)),
             param("30th of next month at 5pm", date(2010, 7, 30), time(17, 0)),
         ]
     )

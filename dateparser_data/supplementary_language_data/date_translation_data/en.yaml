@@ -144,22 +144,70 @@ relative-type:
     next monday:
         - next monday
         - next mon
+        - coming monday
+        - coming mon
+        - upcoming monday
+        - upcoming mon
+        - this coming monday
+        - this coming mon
+        - this upcoming monday
+        - this upcoming mon
     next tuesday:
         - next tuesday
         - next tue
         - next tues
+        - coming tuesday
+        - coming tue
+        - coming tues
+        - upcoming tuesday
+        - upcoming tue
+        - upcoming tues
+        - this coming tuesday
+        - this coming tue
+        - this coming tues
+        - this upcoming tuesday
+        - this upcoming tue
+        - this upcoming tues
     next wednesday:
         - next wednesday
+        - coming wednesday
+        - upcoming wednesday
+        - this coming wednesday
+        - this upcoming wednesday
     next thursday:
         - next thursday
         - next thu
+        - coming thursday
+        - coming thu
+        - upcoming thursday
+        - upcoming thu
+        - this coming thursday
+        - this coming thu
+        - this upcoming thursday
+        - this upcoming thu
     next friday:
         - next friday
         - next fri
+        - coming friday
+        - coming fri
+        - upcoming friday
+        - upcoming fri
+        - this coming friday
+        - this coming fri
+        - this upcoming friday
+        - this upcoming fri
     next saturday:
         - next saturday
+        - coming saturday
+        - upcoming saturday
+        - this coming saturday
+        - this upcoming saturday
     next sunday:
         - next sunday
+        - coming sunday
+        - upcoming sunday
+        - this coming sunday
+        - this upcoming sunday
 
 relative-type-regex:
     in \1 week:
@@ -209,6 +257,11 @@ simplifications:
     - from\s+now: in
     - less than 1 minute ago: 45 second ago
     - (\d+(?:st|nd|rd|th)) day: \1
+    # "the 20 day of September" is "the 20 of September", like "the 20th day"
+    # above, but only after "the" or "this" (for search_dates() texts like
+    # "signed this 20 day of September") and before a month, as "3 day" is
+    # otherwise a number of days, e.g. in "the first 3 day of May".
+    - '(?<=\b(?:the|this)\s+)(0?[1-9]|[12]\d|3[01]) day of(?=\s+(?:{MONTH_NAMES}|(?:last|this|next) month)\b)': \1 of
     - (\d+)(?:st|nd|rd|th)\s+(?:century|centuries|fortnight|fortnights)\b: \1 ordinal
     - one: '1'
     - two: '2'

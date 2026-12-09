@@ -101,6 +101,7 @@ class TestDateParser(BaseTestCase):
             param("Tuesday Jul 22, 2014", datetime(2014, 7, 22)),
             param("Tues 9th Aug, 2015", datetime(2015, 8, 9)),
             param("the 1st day of March 2015", datetime(2015, 3, 1)),
+            param("the 20 day of September 2021", datetime(2021, 9, 20)),
             param("10:04am", datetime(2012, 11, 13, 10, 4)),
             param("Friday", datetime(2012, 11, 9)),
             param("November 19, 2014 at noon", datetime(2014, 11, 19, 12, 0)),
@@ -747,6 +748,12 @@ class TestDateParser(BaseTestCase):
     def test_dates_not_parsed(self, date_string: str, message: str) -> None:
         self.when_date_is_parsed_by_date_parser(date_string)
         self.then_error_was_raised(ValueError, message)
+
+    @parameterized.expand([param("2 day of May"), param("the 32 day of May")])
+    def test_number_of_days_before_a_month_is_not_parsed(
+        self, date_string: str
+    ) -> None:
+        self.assertIsNone(parse(date_string, languages=["en"]))
 
     @parameterized.expand(
         [
@@ -2757,6 +2764,8 @@ class TestDateParser(BaseTestCase):
                     "this": (weekday - base_weekday) % 7,
                     "next": (weekday - base_weekday - 1) % 7 + 1,
                 }
+                for synonym in ("coming", "upcoming", "this coming", "this upcoming"):
+                    expected[synonym] = expected["next"]
                 for modifier, days in expected.items():
                     date_string = f"{modifier} {name}"
                     with self.subTest(date_string=date_string, base=relative_base):
@@ -2773,6 +2782,11 @@ class TestDateParser(BaseTestCase):
             param("next Friday at 5pm", datetime(2026, 9, 25, 17)),
             param("12am last monday", datetime(2026, 9, 21)),
             param("next Friday, July 4, 2025", datetime(2025, 7, 4)),
+            param("This Coming Tuesday", datetime(2026, 9, 29)),
+            param("upcoming fri at 5pm", datetime(2026, 9, 25, 17)),
+            param("coming mon", datetime(2026, 9, 28)),
+            param("this upcoming thu", datetime(2026, 9, 24)),
+            param("upcoming tues", datetime(2026, 9, 29)),
         ]
     )
     def test_weekday_with_modifier_variants(
@@ -2792,6 +2806,11 @@ class TestDateParser(BaseTestCase):
             param("next friday last monday"),
             param("last friday of may"),
             param("next friday june"),
+            param("this coming"),
+            param("upcoming 5pm"),
+            param("coming sat"),
+            param("upcoming wed"),
+            param("this coming sun"),
         ]
     )
     def test_misplaced_modifier_is_not_parsed(self, date_string: str) -> None:
