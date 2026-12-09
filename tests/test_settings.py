@@ -410,6 +410,29 @@ def test_no_spaces_strict_parsing(date_string: str, expected_result: datetime) -
     assert parser.get_date_data(date_string)["date_obj"] is None
 
 
+@pytest.mark.parametrize("languages", [["zh"], ["en"], None])
+def test_strict_parsing_rejects_month_and_year_without_day(
+    languages: list[str] | None,
+) -> None:
+    # Regression test for #850: a YMD locale (zh) left a spare token that
+    # back-filled the missing day, so STRICT_PARSING wrongly accepted "10/2017".
+    assert (
+        parse("10/2017", languages=languages, settings={"STRICT_PARSING": True}) is None
+    )
+
+
+def test_require_parts_rejects_month_and_year_without_day() -> None:
+    # Same #850 reuse path, reached through REQUIRE_PARTS.
+    assert (
+        parse(
+            "10/2017",
+            languages=["zh"],
+            settings={"REQUIRE_PARTS": ["day", "month", "year"]},
+        )
+        is None
+    )
+
+
 def detect_languages(text: str, confidence_threshold: float) -> list[str]:
     if confidence_threshold > 0.5:
         return ["en"]
