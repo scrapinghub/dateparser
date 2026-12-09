@@ -288,6 +288,13 @@ class TestBundledLanguages(BaseTestCase):
             # Persian
             param("fa", "3 ژوئيه 2014", "3 july 2014"),
             param("fa", "1 اكتبر 2020", "1 october 2020"),
+            param("fa", "دو شنبه", "monday"),
+            param("fa", "سه شنبه", "tuesday"),
+            param("fa", "پنج‌شنبه", "thursday"),
+            param("fa", "روز شنبه", "saturday"),
+            param("fa", "یک‌شنبه", "sunday"),
+            param("fa", "یک شنبه", "sunday"),
+            param("fa", "5 ثانیه پیش", "5 second ago"),
             # Arabic (Levantine month names, numbered alternate form)
             param("ar-SY", "15 كانون 2 2023", "15 january 2023"),
             param("ar-JO", "15 كانون 1 2023", "15 december 2023"),

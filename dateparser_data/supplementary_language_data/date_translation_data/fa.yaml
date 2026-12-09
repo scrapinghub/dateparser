@@ -3,16 +3,21 @@ relative-type:
         - ماه پیش
 sentence_splitter_group: 6
 
+monday:
+    - دو شنبه
 tuesday:
     - سهشنبه
+    - سه شنبه
 wednesday:
     - چهار شنبه
 thursday:
     - پنج شنبه
+    - پنج‌شنبه
 saturday:
     - روز شنبه
-    - دو شنبه
-    - د
+sunday:
+    - یک‌شنبه
+    - یک شنبه
 
 january:
     - جنوری
@@ -38,9 +43,6 @@ november:
     - نومبر
 december:
     - دسمبر
-
-second:
-    - دوم
 
 ago:
     - پیش
