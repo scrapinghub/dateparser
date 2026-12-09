@@ -5,6 +5,28 @@ repos:
     - id: ruff-check
       args: [ --fix ]
     - id: ruff-format
+- repo: https://github.com/adamchainz/blacken-docs
+  rev: 1.21.0
+  hooks:
+    - id: blacken-docs
+      additional_dependencies:
+        # pre-commit autoupdate does not bump this pin; update it by hand.
+        - black==26.12.0
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v6.0.0
+  hooks:
+    - id: end-of-file-fixer
+      # LICENSE and the CLDR JSON files (written by
+      # dateparser_scripts/get_cldr_data.py) have no final newline on purpose.
+      # Fuzzing seeds are test inputs, where whitespace is part of the data.
+      exclude: ^(LICENSE$|dateparser_data/cldr_language_data/|fuzzing/corpus/)
+    - id: trailing-whitespace
+      args: [--markdown-linebreak-ext=md]
+      exclude: ^fuzzing/corpus/
+- repo: https://github.com/sphinx-contrib/sphinx-lint
+  rev: v1.0.2
+  hooks:
+    - id: sphinx-lint
 - repo: https://github.com/zizmorcore/zizmor-pre-commit
   rev: v1.28.0
   hooks:
