@@ -208,7 +208,7 @@ Date Order
        >>> parse('18-12-15 06:00', settings={'DATE_ORDER': 'DMY'})
        datetime.datetime(2015, 12, 18, 6, 0)
 
-For more on date order, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
+For more on date order, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html#date-order>`__.
 
 Timezone and UTC Offset
 -----------------------
@@ -244,7 +244,7 @@ using the ``TIMEZONE`` setting:
     >>> parse('10:00 am EST', settings={'TO_TIMEZONE': 'EDT'})
     datetime.datetime(2017, 3, 12, 11, 0, tzinfo=<StaticTzInfo 'EDT'>)
 
-For more on timezones, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
+For more on timezones, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html#timezone-related-configurations>`__.
 
 Incomplete Dates
 ----------------
@@ -279,7 +279,7 @@ You can also ignore incomplete dates by setting the ``STRICT_PARSING`` flag:
     >>> parse('December 2015', settings={'STRICT_PARSING': True})
     None
 
-For more on handling incomplete dates, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
+For more on handling incomplete dates, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html#handling-incomplete-dates>`__.
 
 Search for Dates in Longer Chunks of Text
 -----------------------------------------
@@ -370,8 +370,8 @@ To reduce the possibility of receiving false positives, make sure that:
 
 On the other hand, if you want to exclude any of the default parsers
 (``timestamp``, ``relative-time``...) or change the order in which they
-are executed, you can do so through the
-`settings PARSERS <https://dateparser.readthedocs.io/en/stable/settings.html#other-settings>`_.
+are executed, you can do so through the ``PARSERS`` setting (see
+`Other settings <https://dateparser.readthedocs.io/en/stable/settings.html#other-settings>`__).
 
 Installation
 ============
