@@ -612,6 +612,10 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("आज", ago={"days": 0}, period="day"),
             param("1 दशक", ago={"years": 10}, period="year"),
             param("1 दशक पहले", ago={"years": 10}, period="year"),
+            param("पिछले हफ्ते", ago={"weeks": 1}, period="week"),
+            param("2 हफ़्ते पहले", ago={"weeks": 2}, period="week"),
+            param("पिछले महीने", ago={"months": 1}, period="month"),
+            param("पिछले वर्ष", ago={"years": 1}, period="year"),
             # af
             param("2 uur gelede", ago={"hours": 2}, period="day"),
             param("verlede maand", ago={"months": 1}, period="month"),
@@ -2071,6 +2075,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 period="week",
             ),
             param("1 दशक में", in_future={"years": 10}, period="year"),
+            param("अगले हफ्ते", in_future={"weeks": 1}, period="week"),
+            param("अगले महीने", in_future={"months": 1}, period="month"),
             # af
             param("oor 10 jaar", in_future={"years": 10}, period="year"),
             param(
