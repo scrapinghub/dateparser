@@ -2679,6 +2679,43 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual(result, expected)
 
+    @parameterized.expand(
+        [
+            param(
+                text="April and May 2019",
+                expected=[
+                    ("April", datetime.datetime(2019, 4, 23)),
+                    ("May", datetime.datetime(2019, 5, 23)),
+                ],
+            ),
+            param(
+                text="June and July 2018",
+                expected=[
+                    ("June", datetime.datetime(2018, 6, 23)),
+                    ("July", datetime.datetime(2018, 7, 23)),
+                ],
+            ),
+            param(
+                text="April, May and June 2019",
+                expected=[
+                    ("April", datetime.datetime(2019, 4, 23)),
+                    ("May", datetime.datetime(2019, 5, 23)),
+                    ("June", datetime.datetime(2019, 6, 23)),
+                ],
+            ),
+        ]
+    )
+    def test_search_dates_months_sharing_a_trailing_year(
+        self, text: str, expected: list[tuple[str, datetime.datetime]]
+    ) -> None:
+        # https://github.com/scrapinghub/dateparser/issues/507
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings={"RELATIVE_BASE": datetime.datetime(2026, 9, 23, 12)},
+        )
+        self.assertEqual(result, expected)
+
     def test_search_dates_relative_to_now_without_relative_base(self) -> None:
         with patch(
             "dateparser.parser._now", return_value=datetime.datetime(2026, 9, 23, 12)
