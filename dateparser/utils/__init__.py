@@ -121,6 +121,7 @@ def _get_missing_parts(fmt: str) -> list[str]:
 
 
 def get_timezone_from_tz_string(tz_string: str) -> tzinfo:
+    tz_string = tz_string.strip()
     try:
         return timezone(tz_string)
     except UnknownTimeZoneError:
