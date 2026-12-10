@@ -59,10 +59,10 @@ Key Features
    relative dates (``"two weeks ago"`` or ``"tomorrow"``), timestamps,
    etc.
 -  Support for more than `200 language
-   locales <https://dateparser.readthedocs.io/en/latest/supported_locales.html>`__.
+   locales <https://dateparser.readthedocs.io/en/stable/supported_locales.html>`__.
 -  Language autodetection
 -  Customizable behavior through
-   `settings <https://dateparser.readthedocs.io/en/latest/settings.html>`__.
+   `settings <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
 -  Support for `non-Gregorian calendar
    systems <#supported-calendars>`__.
 -  Support for dates with timezones abbreviations or UTC offsets
@@ -208,7 +208,7 @@ Date Order
        >>> parse('18-12-15 06:00', settings={'DATE_ORDER': 'DMY'})
        datetime.datetime(2015, 12, 18, 6, 0)
 
-For more on date order, see the `settings documentation <https://dateparser.readthedocs.io/en/latest/settings.html>`__.
+For more on date order, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
 
 Timezone and UTC Offset
 -----------------------
@@ -244,7 +244,7 @@ using the ``TIMEZONE`` setting:
     >>> parse('10:00 am EST', settings={'TO_TIMEZONE': 'EDT'})
     datetime.datetime(2017, 3, 12, 11, 0, tzinfo=<StaticTzInfo 'EDT'>)
 
-For more on timezones, see the `settings documentation <https://dateparser.readthedocs.io/en/latest/settings.html>`__.
+For more on timezones, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
 
 Incomplete Dates
 ----------------
@@ -279,7 +279,7 @@ You can also ignore incomplete dates by setting the ``STRICT_PARSING`` flag:
     >>> parse('December 2015', settings={'STRICT_PARSING': True})
     None
 
-For more on handling incomplete dates, see the `settings documentation <https://dateparser.readthedocs.io/en/latest/settings.html>`__.
+For more on handling incomplete dates, see the `settings documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
 
 Search for Dates in Longer Chunks of Text
 -----------------------------------------
@@ -307,7 +307,7 @@ error-prone on short text. If no date is found, ``None`` is returned:
     None
 
 See the `API reference
-<https://dateparser.readthedocs.io/en/latest/dateparser.html#dateparser.search.search_dates>`__
+<https://dateparser.readthedocs.io/en/stable/dateparser.html#dateparser.search.search_dates>`__
 for other parameters, such as ``strategy``.
 
 ``search_first_date()`` stops at the first date, which is faster when you
@@ -354,7 +354,7 @@ You can control multiple behaviors by using the ``settings`` parameter:
     datetime.datetime(1992, 1, 2, 0, 0)
 
 To see all available settings, check the `settings
-documentation <https://dateparser.readthedocs.io/en/latest/settings.html>`__.
+documentation <https://dateparser.readthedocs.io/en/stable/settings.html>`__.
 
 False positives
 ---------------
@@ -371,7 +371,7 @@ To reduce the possibility of receiving false positives, make sure that:
 On the other hand, if you want to exclude any of the default parsers
 (``timestamp``, ``relative-time``...) or change the order in which they
 are executed, you can do so through the
-`settings PARSERS <https://dateparser.readthedocs.io/en/latest/usage.html#handling-incomplete-dates>`_.
+`settings PARSERS <https://dateparser.readthedocs.io/en/stable/settings.html#other-settings>`_.
 
 Installation
 ============
