@@ -539,6 +539,41 @@ class _ExactLanguageSearch:
             )
         return possible_splits
 
+    def split_months_sharing_year(
+        self,
+        parser: DateDataParser,
+        item: str,
+        original: str,
+        language: Locale,
+        settings: Settings,
+    ) -> list[list[list[str]]]:
+        """Split a chunk naming several months and one trailing year that
+        applies to all of them, e.g. "April and May 2019", into one "Month
+        Year" part per month, so each gets the shared year instead of only
+        the last month getting it and the others the current year, or none.
+        """
+        aligned = self.split_around_skipped_words(item, original, language, settings)
+        if not aligned:
+            return []
+        # The first split split_around_skipped_words returns always puts one
+        # word of item in each part, however many parts there are.
+        translated_words, original_words = aligned[0]
+        if len(translated_words) < 3:
+            return []
+        *month_words, year_word = translated_words
+        if parser.get_date_data(year_word)["parts"] != ("year",):
+            return []
+        if any(
+            parser.get_date_data(word)["parts"] != ("month",) for word in month_words
+        ):
+            return []
+        return [
+            [
+                [f"{word} {year_word}" for word in month_words],
+                original_words[:-1],
+            ]
+        ]
+
     def split_off_trailing_quantity(
         self, item: str, original: str, language: Locale, settings: Settings
     ) -> tuple[list[str], list[str]] | None:
@@ -692,6 +727,9 @@ class _ExactLanguageSearch:
     ) -> list[list[list[str]]]:
         splitters = [",", "،", "——", "—", "–", ".", " "]
         possible_splits = self.split_off_leading_number(parser, item, original)
+        possible_splits += self.split_months_sharing_year(
+            parser, item, original, language, settings
+        )
         misaligned = False
         for splitter in splitters:
             if splitter not in item or item.count(splitter) != original.count(splitter):
