@@ -21,9 +21,11 @@ RELATIVE_REG = re.compile("(ago|in|from now|tomorrow|today|yesterday)")
 
 # How a relative expression looks once translated. A single word such as "today"
 # turns into several words ("0 day ago"), which is why the translation of a
-# chunk can hold more words than the text it was translated from.
+# chunk can hold more words than the text it was translated from. "after" and
+# "from now" put the quantity before "in" ("50 year in"), the reverse of "in
+# 50 years", so both orders are matched.
 TRANSLATED_RELATIVE_REG = re.compile(
-    rf"\bin \d+ (?:{_UNITS})s?\b|\b\d+ (?:{_UNITS})s? ago\b"
+    rf"\bin \d+ (?:{_UNITS})s?\b|\b\d+ (?:{_UNITS})s? (?:ago|in)\b"
 )
 
 # Drop "am" unless it follows a 12-hour time: German "am" ("on the") also
@@ -710,13 +712,23 @@ class _ExactLanguageSearch:
                 misaligned = True
                 continue
             possible_splits.extend(self.split_by(item, original, splitter))
-        if not possible_splits or misaligned:
+        # A relative expression's punctuation, e.g. the period of "Sept." or
+        # the comma before a year, can coincide with a date's own, so a split
+        # by punctuation alone may never isolate the date. Try this split
+        # regardless of whether punctuation already split the chunk, and let
+        # choose_best_split() weigh it against the alternatives.
+        relative_splits = self.split_by_relative_expression(
+            parser, item, original, language, settings
+        )
+        fallback_needed = not possible_splits or misaligned
+        possible_splits.extend(relative_splits)
+        if fallback_needed and not relative_splits:
             # Only when no splitter lines up, or skipped words keep spaces from
             # doing so, so that a chunk which already splits keeps being split
             # exactly the way it is split today.
-            possible_splits += self.split_by_relative_expression(
-                parser, item, original, language, settings
-            ) or self.split_around_skipped_words(item, original, language, settings)
+            possible_splits += self.split_around_skipped_words(
+                item, original, language, settings
+            )
         return possible_splits
 
     def parse_item(
