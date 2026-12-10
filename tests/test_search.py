@@ -1556,28 +1556,44 @@ class TestTranslateSearch(BaseTestCase):
                 # parsed as two independent chunks, yielding
                 # ("11, 2001", 2001-11-15) -- the day number read as a month.
                 # Keeping "Sept. 11, 2001" together now routes it through
-                # split_if_not_parsed() instead, whose comma-based split wins
-                # the tie-break over its period-based one (both leave the
-                # relative expression unparsed, but the comma split's
-                # surviving pieces all contain a digit), yielding the year
-                # alone. Neither result is the date a reader would pick; a
-                # better one needs choose_best_split()'s tie-break to change.
+                # split_if_not_parsed() instead, whose punctuation-based
+                # splits, comma or period, both cut through the date itself
+                # ("Sept." and "11, 2001" each hold one of those marks), so
+                # neither isolates it. split_by_relative_expression() is now
+                # tried as well regardless of whether those splits succeed,
+                # and its split, on the relative expression's own boundary,
+                # keeps the date whole and parses both halves, so
+                # choose_best_split() picks it over the punctuation splits.
                 text="Twenty five years after the Sept. 11, 2001, attacks",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
-                expected=[("2001", datetime.datetime(2001, 6, 15, 0, 0))],
+                expected=[
+                    (
+                        "Twenty five years after",
+                        datetime.datetime(2045, 6, 15, 12, 0),
+                    ),
+                    ("Sept. 11, 2001", datetime.datetime(2001, 9, 11, 0, 0)),
+                ],
             ),
             param(
                 # "thirty two" is one number spelled across two words, so the
                 # "32" it translates to has no single word of the original to
-                # line up with, and split_around_skipped_words() gives up
-                # rather than align them wrongly. Nothing else in this file
-                # reaches that guard, so keep this case even though the
-                # result is None.
+                # line up with, and split_around_skipped_words() used to give
+                # up rather than align them wrongly, leaving this case
+                # unparsed. split_by_relative_expression() is now tried
+                # before that guard is ever reached, and it splits on the
+                # relative expression's own boundary instead, which needs no
+                # one-translated-word-per-original-word alignment.
                 text="thirty two months after March 2010",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
-                expected=None,
+                expected=[
+                    (
+                        "thirty two months after",
+                        datetime.datetime(2023, 2, 15, 12, 0),
+                    ),
+                    ("March 2010", datetime.datetime(2010, 3, 15, 0, 0)),
+                ],
             ),
             param(
                 text="Sep 15, 2026 10:50 AM Fifty years after Paris",
