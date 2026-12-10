@@ -126,8 +126,11 @@ def get_timezone_from_tz_string(tz_string: str) -> tzinfo:
     except UnknownTimeZoneError:
         found = _find_tz(f" {tz_string}")
         if found:
-            _, name, offset = found
-            return StaticTzInfo(name, offset)
+            span, name, offset = found
+            # The whole setting must be the timezone: a partial match
+            # (e.g. "UTC" inside "UTC+25") would silently drop the rest.
+            if span[1] == len(tz_string) + 1:
+                return StaticTzInfo(name, offset)
         raise
 
 

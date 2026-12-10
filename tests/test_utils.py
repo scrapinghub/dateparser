@@ -89,6 +89,8 @@ class TestUtils(BaseTestCase):
         [
             param(datetime(2015, 12, 12), timezone="UTB"),
             param(datetime(2015, 12, 12), timezone="Asia/Karach"),
+            param(datetime(2015, 12, 12), timezone="UTC+25"),
+            param(datetime(2015, 12, 12), timezone="UTC+8:60"),
         ]
     )
     def test_localize_timezone_function_raise_error(
