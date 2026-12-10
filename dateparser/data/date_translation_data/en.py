@@ -1345,7 +1345,7 @@ info = {
             "less than 1 minute ago": "45 second ago"
         },
         {
-            "(\\d+(?:st|nd|rd|th)) day": "\\1"
+            "(\\d+(?:st|nd|rd|th)) (?:day|month)": "\\1"
         },
         {
             "(\\d+)(?:st|nd|rd|th)\\s+(?:century|centuries|fortnight|fortnights)\\b": "\\1 ordinal"
