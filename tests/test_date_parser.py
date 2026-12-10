@@ -352,6 +352,25 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("3rd month", datetime(2012, 3, 13)),
+            param("1st month", datetime(2012, 1, 13)),
+            param("12th month", datetime(2012, 12, 13)),
+        ]
+    )
+    def test_ordinal_before_unit_is_not_a_relative_duration(
+        self, date_string: str, expected: datetime
+    ) -> None:
+        # An ordinal before a unit names a position ("the 3rd month" is
+        # March), unlike a bare number ("3 month"), which the freshness
+        # parser reads as a duration, "3 months ago" (#651).
+        result = parse(
+            date_string,
+            settings={"NORMALIZE": False, "RELATIVE_BASE": datetime(2012, 11, 13)},
+        )
+        self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
             param("hr", "02/10/2016 u 17:20", datetime(2016, 10, 2, 17, 20)),
             param("cs", "23.12.", datetime(2012, 12, 23)),
             param("cs", "23. 12.", datetime(2012, 12, 23)),
