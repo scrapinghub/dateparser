@@ -2,7 +2,7 @@ import calendar
 import contextlib
 import itertools
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -358,3 +358,17 @@ def test_localize_timezone_range_edges(
     tzaware_dt = localize_timezone(date, tz_string)
     assert tzaware_dt.replace(tzinfo=None) == date
     assert tzaware_dt.utcoffset() == offset
+
+
+def test_static_tzinfo_has_pytz_compatible_normalize() -> None:
+    """StaticTzInfo.normalize mirrors pytz: converts aware datetimes, raises on naive. See #1591."""
+    tz = StaticTzInfo("IST", timedelta(hours=5, minutes=30))
+    assert hasattr(tz, "normalize")
+
+    utc_dt = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
+    normalized = tz.normalize(utc_dt)
+    assert normalized == utc_dt
+    assert normalized.utcoffset() == timedelta(hours=5, minutes=30)
+
+    with pytest.raises(ValueError, match="Naive"):
+        tz.normalize(datetime(2026, 1, 1))

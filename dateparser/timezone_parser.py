@@ -54,6 +54,14 @@ class StaticTzInfo(tzinfo):
             raise ValueError("Not naive datetime (tzinfo is already set)")
         return dt.replace(tzinfo=self)
 
+    def normalize(self, dt: datetime, is_dst: bool = False) -> datetime:
+        # pytz parity: StaticTzInfo has no DST, so normalize just re-expresses an
+        # aware datetime in this zone. Libraries that duck-type pytz expect it to
+        # exist alongside localize(). (#1591)
+        if dt.tzinfo is None:
+            raise ValueError("Naive time - no tzinfo set")
+        return dt.astimezone(self)
+
     def __getinitargs__(self) -> tuple[str, timedelta]:
         return self.__name, self.__offset
 
