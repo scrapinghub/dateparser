@@ -252,6 +252,7 @@ class TestDateParser(BaseTestCase):
             param("2016年3月20日(日) 21時40分", datetime(2016, 3, 20, 21, 40)),
             param("2016年3月20日 21時40分", datetime(2016, 3, 20, 21, 40)),
             param("2016 年 3 月 20 日 21 時 40 分", datetime(2016, 3, 20, 21, 40)),
+            param("2016年3月20日 21時半", datetime(2016, 3, 20, 21, 30)),
             # Numeric dates
             param("06-17-2014", datetime(2014, 6, 17)),
             param("13/03/2014", datetime(2014, 3, 13)),

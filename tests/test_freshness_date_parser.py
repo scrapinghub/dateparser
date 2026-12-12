@@ -405,6 +405,9 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 },
                 period="day",
             ),
+            # Japanese dates
+            param("1時間半前", ago={"hours": 1, "minutes": 30}, period="day"),
+            param("2時間半前", ago={"hours": 2, "minutes": 30}, period="day"),
             # Chinese dates
             param("昨天", ago={"days": 1}, period="day"),
             param("前天", ago={"days": 2}, period="day"),
