@@ -71,6 +71,24 @@ relative-type:
     in 3 day:
         - 大後天
 
+# CLDR writes these with a space ("3 天後"); text usually has none ("3天後").
+relative-type-regex:
+    in \1 year:
+        - (\d+[.,]?\d*)年後
+    in \1 month:
+        - (\d+[.,]?\d*)個月後
+    in \1 week:
+        - (\d+[.,]?\d*)週後
+        - (\d+[.,]?\d*)星期後
+    in \1 day:
+        - (\d+[.,]?\d*)天後
+    in \1 hour:
+        - (\d+[.,]?\d*)小時後
+    in \1 minute:
+        - (\d+[.,]?\d*)分鐘後
+    in \1 second:
+        - (\d+[.,]?\d*)秒後
+
 simplifications:
     - 半小時前: 30分前
     - (?:中午|下午|(?:晚上?))(?:\s*)(\d+[.,]?\d*)(?:\s*):(?:\s+|:)?(\d+[.,]?\d*(?::\d+[.,]?\d*)?): \1:\2 pm

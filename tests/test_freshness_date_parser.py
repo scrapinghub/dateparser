@@ -2454,6 +2454,10 @@ class TestFreshnessDateDataParser(BaseTestCase):
             # zh-Hant
             param("2 分鐘後", in_future={"minutes": 2}, period="day"),
             param("4 週後", in_future={"weeks": 4}, period="week"),
+            param("3天後", in_future={"days": 3}, period="day"),
+            param("2小時後", in_future={"hours": 2}, period="day"),
+            param("2星期後", in_future={"weeks": 2}, period="week"),
+            param("6個月後", in_future={"months": 6}, period="month"),
             param("後天", in_future={"days": 2}, period="day"),
             param("大後天", in_future={"days": 3}, period="day"),
         ]

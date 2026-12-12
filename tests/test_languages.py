@@ -191,6 +191,8 @@ class TestBundledLanguages(BaseTestCase):
             param("zh-Hant", "禮拜一 中午", "monday 12:00"),
             param("zh-Hant", "2024 年 6 月 1 日", "2024-6-1"),
             param("zh-Hant", "2020年9月1日 下午6:25", "2020-9-1 6:25 pm"),
+            param("zh-Hant", "3天後", "in 3 day"),
+            param("zh-Hant", "5分鐘後", "in 5 minute"),
             # French
             param("fr", "20 Février 2012", "20 february 2012"),
             param("fr", "Mercredi 19 Novembre 2013", "wednesday 19 november 2013"),
