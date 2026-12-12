@@ -3702,8 +3702,14 @@ class TestTranslateSearch(BaseTestCase):
 
     def test_search_dates_with_chinese_am_before_the_hour(self) -> None:
         result = search_dates("2021年5月5日 上午8点", languages=["zh"])
-        assert result
-        self.assertEqual(result[0], ("2021年5月5日", datetime.datetime(2021, 5, 5)))
+        self.assertEqual(
+            result, [("2021年5月5日 上午8点", datetime.datetime(2021, 5, 5, 8, 0))]
+        )
+
+    def test_search_dates_with_chinese_number_of_points_is_not_a_time(self) -> None:
+        # "点" is also a count ("3 points"), so a bare number before it is
+        # not read as a time.
+        self.assertIsNone(search_dates("我们有3点建议", languages=["zh"]))
 
 
 class TestNgramSearch(BaseTestCase):

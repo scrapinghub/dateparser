@@ -272,6 +272,8 @@ class TestDateParser(BaseTestCase):
             param("2016年9月14日晚8:00", datetime(2016, 9, 14, 20, 0)),
             param("2020/10/9 下午 02:26:26", datetime(2020, 10, 9, 14, 26, 26)),
             param("2020/10/9 上午 02:26:26", datetime(2020, 10, 9, 2, 26, 26)),
+            param("2016年9月14日下午3点", datetime(2016, 9, 14, 15, 0)),
+            param("2016年9月14日晚上8点半", datetime(2016, 9, 14, 20, 30)),
             # Korean dates
             param("2020/10/9 오후 2:26", datetime(2020, 10, 9, 14, 26)),
             param("2023년 2월 10일 오전 3시 30분", datetime(2023, 2, 10, 3, 30)),
