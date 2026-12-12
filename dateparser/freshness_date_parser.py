@@ -30,6 +30,7 @@ PATTERN = re.compile(
     rf"(?<![\d/.:])((?:[+-]\s*+)?\d++[.,]?\d*+)\s*({_UNITS})\b", re.I | re.S | re.U
 )
 _GLUED_QUANTITY = re.compile(rf"\d\s*(?:{_UNITS})\b", re.I)
+_MERIDIEM_FIRST = re.compile(r"^\s*([ap]m)\s+(\d+(?::\d+)*)\s*$", re.I)
 # "the 1st of last month" translates to " 1 1 month ago".
 _DAY_OF_MONTH = re.compile(r"^\s*(\d{1,2})\s+(?=(?:in\s+)?\d+\s+month\b)")
 
@@ -81,6 +82,9 @@ class FreshnessDateDataParser:
         """Attempts to parse time part of date strings like '1 day ago, 2 PM'"""
         date_string = PATTERN.sub("", date_string)
         date_string = re.sub(r"\b(?:ago|in)\b", "", date_string)
+        # Korean and Japanese put the meridiem first: "오전 10시" and "午前10時"
+        # translate to "am 10:00".
+        date_string = _MERIDIEM_FIRST.sub(r"\2 \1", date_string)
         with contextlib.suppress(Exception):
             return time_parser(date_string)
         return None
