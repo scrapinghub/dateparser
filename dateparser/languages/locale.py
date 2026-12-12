@@ -188,8 +188,25 @@ _RE_CHINESE_NUMERAL_DATE = re.compile(
 _RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
 
 
+# A count written with Chinese numerals before the unit of a relative date, as in
+# 三天前 or 两周后, is read as a number. Only a count followed by a unit and
+# 前/后 is converted, so other numerals (三月, 一些) are left alone.
+_CHINESE_COUNT = (
+    r"(?:[一二两兩三四五六七八九]?十[一二三四五六七八九]?|[一二两兩三四五六七八九])"
+)
+_RE_CHINESE_NUMERAL_QUANTITY = re.compile(
+    rf"(?<![{_CHINESE_DIGIT_CLASS}十两兩])(?P<count>{_CHINESE_COUNT})"
+    r"(?=\s*(?:(?:[个個]\s*)?(?:年|周|週|星期|礼拜|禮拜|天|日|小时|小時|钟头|鐘頭)"
+    r"|[个個]\s*月|分钟|分鐘|秒钟|秒鐘|秒)"
+    r"\s*(?:前|后|後|以前|之前|以后|以後|之后|之後))"
+)
+
+
 def _has_chinese_numeral_date(text: str) -> bool:
-    """True if text contains a full date written with Chinese numerals."""
+    """True if text contains a full date, or the count of a relative date,
+    written with Chinese numerals."""
+    if _RE_CHINESE_NUMERAL_QUANTITY.search(text):
+        return True
     if not _RE_CHINESE_NUMERAL.search(text):
         return False
     # A date written with digits can come first, so every match has to be
@@ -222,10 +239,22 @@ def _replace_chinese_numeral_date(match: "re.Match[str]") -> str:
     )
 
 
+def _replace_chinese_numeral_quantity(match: "re.Match[str]") -> str:
+    count = match["count"].replace("两", "二").replace("兩", "二")
+    return str(_chinese_number(count))
+
+
 def _simplify_chinese_numeral_dates(date_string: str) -> str:
-    if not _RE_CHINESE_NUMERAL.search(date_string):
+    if not _RE_CHINESE_NUMERAL.search(date_string) and not (
+        "两" in date_string or "兩" in date_string
+    ):
         return date_string
-    return _RE_CHINESE_NUMERAL_DATE.sub(_replace_chinese_numeral_date, date_string)
+    date_string = _RE_CHINESE_NUMERAL_DATE.sub(
+        _replace_chinese_numeral_date, date_string
+    )
+    return _RE_CHINESE_NUMERAL_QUANTITY.sub(
+        _replace_chinese_numeral_quantity, date_string
+    )
 
 
 def _sub_with_spans(
@@ -1177,6 +1206,9 @@ class Locale:
         spans = list(range(len(text) + 1))
         text, spans = _sub_with_spans(
             _RE_CHINESE_NUMERAL_DATE, _replace_chinese_numeral_date, text, spans
+        )
+        text, spans = _sub_with_spans(
+            _RE_CHINESE_NUMERAL_QUANTITY, _replace_chinese_numeral_quantity, text, spans
         )
         for rule in self._get_simplifications(settings=settings):
             pattern, replacement = next(iter(rule.items()))

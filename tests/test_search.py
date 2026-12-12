@@ -3700,6 +3700,14 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual(result, expected)
 
+    def test_search_dates_with_a_chinese_numeral_count(self) -> None:
+        result = search_dates(
+            "他三天前来过",
+            languages=["zh"],
+            settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15)},
+        )
+        self.assertEqual(result, [("三天前", datetime.datetime(2020, 6, 12))])
+
     def test_search_dates_with_chinese_am_before_the_hour(self) -> None:
         result = search_dates("2021年5月5日 上午8点", languages=["zh"])
         assert result

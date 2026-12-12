@@ -409,6 +409,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("昨天", ago={"days": 1}, period="day"),
             param("前天", ago={"days": 2}, period="day"),
             param("大前天", ago={"days": 3}, period="day"),
+            param("两天前", ago={"days": 2}, period="day"),
+            param("十分钟前", ago={"minutes": 10}, period="day"),
             param("2小时前", ago={"hours": 2}, period="day"),
             param("约23小时前", ago={"hours": 23}, period="day"),
             param("1年2个月", ago={"years": 1, "months": 2}, period="month"),
