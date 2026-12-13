@@ -314,28 +314,47 @@ class _ExactLanguageSearch:
         possible_substrings_splits: Sequence[list[str]],
     ) -> tuple[list[tuple[DateData, bool]], list[str]]:
         rating: list[list[float]] = []
+        failures: list[list[str]] = []
+        parsed_characters: list[int] = []
         for i in range(len(possible_parsed_splits)):
             num_substrings = len(possible_substrings_splits[i])
             num_substrings_without_digits = 0
-            not_parsed = 0
-            for j, item in enumerate(possible_parsed_splits[i]):
+            not_parsed: list[str] = []
+            parsed_length = 0
+            for item, text in zip(
+                possible_parsed_splits[i], possible_substrings_splits[i], strict=True
+            ):
                 if item[0]["date_obj"] is None:
-                    not_parsed += 1
-                if not any(char.isdigit() for char in possible_substrings_splits[i][j]):
+                    not_parsed.append(text)
+                else:
+                    parsed_length += sum(char.isalnum() for char in text)
+                if not any(char.isdigit() for char in text):
                     num_substrings_without_digits += 1
+            failures.append(not_parsed)
+            parsed_characters.append(parsed_length)
             rating.append(
                 [
                     num_substrings,
-                    0
-                    if not_parsed == 0
-                    else (float(not_parsed) / float(num_substrings)),
+                    0 if not not_parsed else len(not_parsed) / num_substrings,
                     0
                     if num_substrings_without_digits == 0
                     else (float(num_substrings_without_digits) / float(num_substrings)),
                 ]
             )
-            best_index, _best_rating = min(
-                enumerate(rating), key=lambda p: (p[1][1], p[1][0], p[1][2])
+        best_index = min(
+            range(len(rating)), key=lambda i: (rating[i][1], rating[i][0], rating[i][2])
+        )
+        if failures[best_index]:
+            # Dividing by the number of pieces favors breaking up complete
+            # dates if each candidate leaves the same non-date text behind.
+            best_index = min(
+                (
+                    i
+                    for i in range(len(rating))
+                    if failures[i] == failures[best_index]
+                    and parsed_characters[i] >= parsed_characters[best_index]
+                ),
+                key=lambda i: (rating[i][0], rating[i][2]),
             )
         return (
             possible_parsed_splits[best_index],

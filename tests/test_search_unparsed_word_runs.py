@@ -45,6 +45,14 @@ class TestSearchDatesRunsOfWordsThatDoNotParse(BaseTestCase):
     @parameterized.expand(
         [
             param(
+                "Opening day, 5 May 2020, 6 June 2021, 7 July 2022",
+                [
+                    ("5 May 2020", datetime.datetime(2020, 5, 5)),
+                    ("6 June 2021", datetime.datetime(2021, 6, 6)),
+                    ("7 July 2022", datetime.datetime(2022, 7, 7)),
+                ],
+            ),
+            param(
                 "5 May 2020, in 2 days, hour hour hour, in 3 days",
                 [
                     ("5 May 2020", datetime.datetime(2020, 5, 5)),
