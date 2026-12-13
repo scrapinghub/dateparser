@@ -5,7 +5,7 @@ import threading
 import warnings
 from collections.abc import Callable, Iterable, Iterator
 from collections.abc import Set as AbstractSet
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from itertools import count
 from typing import TYPE_CHECKING, Any, ClassVar, TypeGuard, TypeVar
 
@@ -335,11 +335,16 @@ def get_date_from_timestamp(
             timezone = get_timezone_from_tz_string(settings.TIMEZONE)
 
         if negative:
-            seconds, micros = divmod(seconds * 1000000 - micros, 1000000)
-        date_obj = datetime.fromtimestamp(seconds, timezone).replace(
-            microsecond=micros, tzinfo=None
-        )
-        return apply_timezone_from_settings(date_obj, settings)
+            # Windows does not support negative values in datetime.fromtimestamp().
+            instant = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(
+                seconds=seconds, microseconds=-micros
+            )
+            date_obj = instant.astimezone(timezone)
+        else:
+            date_obj = datetime.fromtimestamp(seconds, timezone).replace(
+                microsecond=micros
+            )
+        return apply_timezone_from_settings(date_obj.replace(tzinfo=None), settings)
     return None
 
 

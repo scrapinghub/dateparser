@@ -2,12 +2,13 @@ import datetime as real_datetime
 import functools
 import os
 import sys
+import time
 import unittest
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from datetime import timezone as dttz
 from itertools import product
-from time import monotonic, process_time, tzset
+from time import monotonic, process_time
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -1860,7 +1861,7 @@ class TestTimestampParser(BaseTestCase):
             del os.environ["TZ"]
 
         # Call tzset
-        tzset()
+        time.tzset()
 
     def reset_tzstr(self) -> None:
         # If we never set it with given_tzstr, don't bother resetting it
@@ -1877,10 +1878,11 @@ class TestTimestampParser(BaseTestCase):
         del self.old_tzstr
 
         # Restore the old timezone behavior
-        tzset()
+        time.tzset()
 
     @parameterized.expand(
         [
+            ("-0000000000000001", -1),
             ("-1570308760263", -1570308760263000),
             ("-1570308760999", -1570308760999000),
             ("-1570308760000", -1570308760000000),
@@ -1915,6 +1917,7 @@ class TestTimestampParser(BaseTestCase):
             ["EST5EDT4", "UTC0", "PST8PDT7", None],
         )
     )
+    @unittest.skipUnless(hasattr(time, "tzset"), "requires time.tzset")
     def test_timestamp_with_different_timestr(
         self, timestamp: str, timezone: str, to_timezone: str | None, tzstr: str | None
     ) -> None:
@@ -1949,7 +1952,9 @@ class TestTimestampParser(BaseTestCase):
             param(
                 input_timestamp="-1570308760",
                 negative=True,
-                result=datetime.fromtimestamp(-1570308760),
+                result=datetime(1920, 3, 29, 3, 7, 20, tzinfo=real_datetime.UTC)
+                .astimezone(date._get_localzone())
+                .replace(tzinfo=None),
             ),
             param(input_timestamp="-1570308760", negative=False, result=None),
             param(input_timestamp="1570308760", negative=True, result=None),
