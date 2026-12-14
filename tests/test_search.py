@@ -1712,6 +1712,19 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[("大后天", datetime.datetime(2020, 6, 18, 12, 0))],
             ),
             param(
+                text="我们半小时后见面",
+                languages=["zh"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("半小时后", datetime.datetime(2020, 6, 15, 12, 30))],
+            ),
+            # Do not extract "half an hour" from "an hour and a half".
+            param(
+                text="一個半小時後見面",
+                languages=["zh-Hant"],
+                settings=None,
+                expected=None,
+            ),
+            param(
                 text="后天性免疫缺陷综合征",
                 languages=["zh"],
                 settings=None,
