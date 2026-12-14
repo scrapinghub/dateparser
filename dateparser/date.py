@@ -22,6 +22,7 @@ from dateparser.languages.locale import _MAX_TRANSLATIONS, _VARIANT_LETTERS
 from dateparser.parser import _parse_absolute, _parse_nospaces, _StrictDateOrderError
 from dateparser.timezone_parser import pop_tz_offset_from_string
 from dateparser.utils import (
+    _force_century,
     _get_localzone,
     _get_missing_parts,
     _get_parts,
@@ -344,9 +345,17 @@ def get_date_from_timestamp(
 
 
 def _apply_century_preference(
-    date_obj: datetime, now: datetime, prefer_from: str
+    date_obj: datetime,
+    now: datetime,
+    prefer_from: str,
+    two_digit_year_start: int | None = None,
 ) -> datetime:
-    """Shift *date_obj* by ±100 years to satisfy PREFER_DATES_FROM.
+    """Shift *date_obj* to satisfy TWO_DIGIT_YEAR_START or PREFER_DATES_FROM.
+
+    When *two_digit_year_start* is set, it takes precedence and *date_obj*'s
+    year is forced into the 100-year window starting at that value outright
+    (see :func:`_force_century`). Otherwise, *date_obj* is shifted by ±100
+    years to satisfy PREFER_DATES_FROM.
 
     *date_obj* and *now* are compared as naive datetimes, so either of them
     can be tz-aware.  When the shifted year falls on Feb 29 in a non-leap
@@ -355,6 +364,9 @@ def _apply_century_preference(
 
     Returns the adjusted datetime, or the original when no shift is needed.
     """
+    if two_digit_year_start is not None:
+        return _force_century(date_obj, two_digit_year_start)
+
     now_naive = now.replace(tzinfo=None)
     date_naive = date_obj.replace(tzinfo=None)
 
@@ -431,7 +443,10 @@ def parse_with_formats(
                 and "%Y" not in date_format
             ):
                 date_obj = _apply_century_preference(
-                    date_obj, now, settings.PREFER_DATES_FROM
+                    date_obj,
+                    now,
+                    settings.PREFER_DATES_FROM,
+                    settings.TWO_DIGIT_YEAR_START,
                 )
 
             date_obj = apply_timezone_from_settings(date_obj, settings)

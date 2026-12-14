@@ -1006,6 +1006,35 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("11/10/78", 1900, datetime(1978, 11, 10)),
+            param("8/14/62", 1900, datetime(1962, 8, 14)),
+            param("1/1/05", 1900, datetime(1905, 1, 1)),
+            param("11/10/78", 2000, datetime(2078, 11, 10)),
+            param("8/14/62", 1950, datetime(1962, 8, 14)),
+            param("1/1/30", 1950, datetime(2030, 1, 1)),
+            param("1/1/50", 1950, datetime(1950, 1, 1)),  # lower bound
+            param("1/1/49", 1950, datetime(2049, 1, 1)),  # upper bound
+            param("02/29/00", 1900, datetime(1904, 2, 29)),  # Feb 29 leap fallback
+            param(
+                "02/29/00", 2001, datetime(2096, 2, 29)
+            ),  # Feb 29, next leap year would exit the window
+        ]
+    )
+    def test_two_digit_year_start_dates(
+        self, date_string: str, two_digit_year_start: int, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={
+                "TWO_DIGIT_YEAR_START": two_digit_year_start,
+                "RELATIVE_BASE": datetime(2015, 2, 15, 15, 30),
+            }
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_was_parsed_by_date_parser()
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
             param(
                 "February 2015",
                 today=datetime(2015, 1, 31),
@@ -2661,6 +2690,51 @@ class TestDateParser(BaseTestCase):
         self.assertEqual(2104, result.year)
         self.assertEqual(2, result.month)
         self.assertEqual(29, result.day)
+
+    @parameterized.expand(
+        [
+            param("11/10/78", 1900, 1978),
+            param("8/14/62", 1900, 1962),
+            param("1/1/05", 1900, 1905),
+            param("11/10/78", 2000, 2078),
+            param("8/14/62", 1950, 1962),
+            param("1/1/30", 1950, 2030),
+            param("2/29/00", 1900, 1904),  # Feb 29 leap fallback
+            param("2/29/00", 2001, 2096),  # next leap year would exit the window
+        ]
+    )
+    def test_two_digit_year_start_with_date_formats(
+        self,
+        date_string: str,
+        two_digit_year_start: int,
+        expected_year: int,
+    ) -> None:
+        result = parse(
+            date_string,
+            date_formats=["%m/%d/%y"],
+            settings={
+                "TWO_DIGIT_YEAR_START": two_digit_year_start,
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(expected_year, result.year)
+
+    def test_two_digit_year_start_takes_precedence_over_prefer_dates_from(self) -> None:
+        """When both are set, TWO_DIGIT_YEAR_START wins for the 2-digit-year decision."""
+        result = parse(
+            "1/1/05",
+            date_formats=["%m/%d/%y"],
+            settings={
+                "TWO_DIGIT_YEAR_START": 1900,
+                "PREFER_DATES_FROM": "future",
+                "RELATIVE_BASE": datetime(2026, 1, 1),
+            },
+        )
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(1905, result.year)
 
     @parameterized.expand(
         [

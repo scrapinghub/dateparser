@@ -236,6 +236,23 @@ def get_next_leap_year(year: int) -> int:
     return _get_leap_year(year, future=True)
 
 
+def _force_century(date_obj: datetime, start_year: int) -> datetime:
+    """Force *date_obj*'s 2-digit year into the 100-year window starting at
+    *start_year* (e.g. 1900 for 1900-1999, or 1950 for 1950-2049), to satisfy
+    TWO_DIGIT_YEAR_START.
+    """
+    target_year = start_year + (date_obj.year - start_year) % 100
+    try:
+        return date_obj.replace(year=target_year)
+    except ValueError:
+        # Feb 29 forced into a non-leap year — find a valid one within
+        # [start_year, start_year + 99], preferring the next one
+        next_leap_year = get_next_leap_year(target_year)
+        if next_leap_year <= start_year + 99:
+            return date_obj.replace(year=next_leap_year)
+        return date_obj.replace(year=get_previous_leap_year(target_year))
+
+
 def _get_leap_year(year: int, future: bool) -> int:
     """
     Iterate through previous or next years until it gets a valid leap year
