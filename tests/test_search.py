@@ -3705,6 +3705,112 @@ class TestTranslateSearch(BaseTestCase):
         assert result
         self.assertEqual(result[0], ("2021年5月5日", datetime.datetime(2021, 5, 5)))
 
+    @parameterized.expand(
+        [
+            param(
+                text="12th - 13th April 2019",
+                expected=[
+                    ("12th", datetime.datetime(2019, 4, 12, 0, 0)),
+                    ("13th April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description="Issue #522: ordinal day range before a full date",
+            ),
+            param(
+                text="5 - 10 April 2020",
+                expected=[
+                    ("10 April 2020", datetime.datetime(2020, 4, 10, 0, 0)),
+                ],
+                description=("Whole range recognized as one date, nothing to fix"),
+            ),
+            param(
+                text="The event runs from the 28th to the 2nd of January 2024",
+                expected=[
+                    ("from the 28th", datetime.datetime(2023, 12, 28, 0, 0)),
+                    (
+                        "the 2nd of January 2024",
+                        datetime.datetime(2024, 1, 2, 0, 0),
+                    ),
+                ],
+                description=(
+                    "A range across a month boundary rolls the start back a "
+                    "month rather than landing after the end"
+                ),
+            ),
+            param(
+                text="31st - 13th April 2019",
+                expected=[
+                    ("31st", datetime.datetime(2019, 3, 31, 0, 0)),
+                    ("13th April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description=(
+                    "April has no 31st, but the previous month does, and "
+                    "that still precedes the end of the range"
+                ),
+            ),
+            param(
+                text="the 30th - 13th February 2019",
+                expected=[
+                    ("the 30th", datetime.datetime(2019, 1, 30, 0, 0)),
+                    ("13th February 2019", datetime.datetime(2019, 2, 13, 0, 0)),
+                ],
+                description=(
+                    "February has no 30th, but January does, and that still "
+                    "precedes the end of the range"
+                ),
+            ),
+            param(
+                text="30th - 5th March 2019",
+                expected=[
+                    ("5th March 2019", datetime.datetime(2019, 3, 5, 0, 0)),
+                ],
+                description=(
+                    "Neither March (no day 30 before the 5th) nor the "
+                    "rolled-back February (no 30th at all, 2019 not being a "
+                    "leap year) can place the 30th before the end of the "
+                    "range, so the fragment is dropped rather than kept wrong"
+                ),
+            ),
+            param(
+                text="It is the 4th. Deadline: 13 April 2019",
+                expected=[
+                    ("the 4th", datetime.datetime(today.year, 4, today.day)),
+                    ("13 April 2019", datetime.datetime(2019, 4, 13, 0, 0)),
+                ],
+                description=(
+                    "Two unrelated sentences, not joined by a range "
+                    "connector, are left alone even though the first ends "
+                    "in a bare day fragment and the next date is a full one"
+                ),
+            ),
+        ]
+    )
+    def test_search_dates_explicit_date_range(
+        self,
+        text: str,
+        expected: list[tuple[str, datetime.datetime]],
+        description: str,
+    ) -> None:
+        """
+        Test that a bare day fragment opening an explicit date range (e.g.
+        "12th - 13th April 2019") is resolved against the month/year of the
+        full date that closes the range, instead of against today's date.
+        See https://github.com/scrapinghub/dateparser/issues/522.
+        """
+        result = search_dates(text)
+        self.assertEqual(result, expected)
+
+    def test_search_dates_date_range_does_not_affect_unrelated_dates(self) -> None:
+        """
+        Two unrelated, independently coarse dates (no fully resolved date
+        follows them) must not be reinterpreted as a range.
+        """
+        result = search_dates("I was born in 1990. I graduated in 2015.")
+        expected = [
+            ("in 1990", datetime.datetime(1990, today.month, today.day, 0, 0)),
+            ("in 2015", datetime.datetime(2015, today.month, today.day, 0, 0)),
+        ]
+        self.assertEqual(result, expected)
+
 
 class TestNgramSearch(BaseTestCase):
     def setUp(self) -> None:
@@ -4031,6 +4137,16 @@ class TestSearchFirstDate(BaseTestCase):
                     ["en"],
                     {"RELATIVE_BASE": datetime.datetime(2025, 2, 15)},
                 ),
+                (
+                    "12th - 13th April 2019",
+                    ["en"],
+                    None,
+                ),
+                (
+                    "30th - 5th March 2019",
+                    ["en"],
+                    None,
+                ),
                 ("Hello world", ["en"], None),
             ]
             for strategy in ("split", "ngram")
@@ -4061,6 +4177,19 @@ class TestSearchFirstDate(BaseTestCase):
         self.assertEqual(
             search_first_date(text, **kwargs), expected[0] if expected else None
         )
+
+    def test_matches_first_search_dates_result_for_a_date_range(self) -> None:
+        """
+        search_first_date's limit=1 early stop used to return the bare day
+        fragment unfixed, since parse_found_objects stopped right after it
+        and never saw the full date _fix_date_range_fragments needs: unlike
+        search_dates, whose unlimited parse reaches that date. The early
+        stop now also waits for one more chunk when the last one found is a
+        bare day fragment, the same way it already does for a connector
+        such as "and" that is known to need what follows it.
+        """
+        result = search_first_date("12th - 13th April 2019")
+        self.assertEqual(result, ("12th", datetime.datetime(2019, 4, 12, 0, 0)))
 
     def test_date_formats(self) -> None:
         text = "Launched on 04/10/1957, it fell on 04/01/1958."
