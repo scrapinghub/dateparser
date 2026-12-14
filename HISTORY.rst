@@ -20,6 +20,11 @@ New features:
 - Parse dates written with Chinese numerals in the `zh`, `zh-Hans` and `zh-Hant`
   locales (#1569)
 
+Cleanups and internal improvements:
+
+- Build the package with hatchling and hatch-fancy-pypi-readme instead of
+  setuptools
+
 1.5.1 (2026-11-17)
 ------------------
 
