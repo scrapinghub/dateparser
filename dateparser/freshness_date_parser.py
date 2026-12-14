@@ -18,6 +18,11 @@ from dateparser.utils import (
 
 from .parser import time_parser
 from .timezone_parser import pop_tz_offset_from_string
+from .utils.strptime import (
+    _effective_tz_for_naive_input,
+    _get_clamped_leap_second,
+    _validate_leap_second,
+)
 
 if TYPE_CHECKING:
     from .conf import Settings
@@ -173,6 +178,21 @@ class FreshnessDateDataParser:
                 date = set_correct_day_from_settings(date, settings, date.day)
             old_date = date
             date = apply_time(date, _time)
+            # Leap-second validation uses the string's own offset as is, or
+            # `settings.TIMEZONE` re-resolved for the naive wall-clock value,
+            # or neither for the default "local".
+            validate_date = date
+            if ptz:
+                convert_tz = date.tzinfo
+            elif "local" not in _settings_tz and _get_clamped_leap_second() is not None:
+                validate_date = date.replace(tzinfo=None)
+                convert_tz = _effective_tz_for_naive_input(validate_date, settings)
+            else:
+                convert_tz = None
+            try:
+                _validate_leap_second(validate_date, convert_tz)
+            except ValueError:
+                return None, None, (), None
             if settings.RETURN_TIME_AS_PERIOD and old_date != date:
                 period = "time"
             if isinstance(_time, time) and "time" not in parts:

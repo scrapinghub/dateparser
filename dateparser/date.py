@@ -33,6 +33,12 @@ from dateparser.utils import (
     set_correct_day_from_settings,
     set_correct_month_from_settings,
 )
+from dateparser.utils.strptime import (
+    _effective_tz_for_naive_input,
+    _get_clamped_leap_second,
+    _reset_leap_second_flag,
+    _validate_leap_second,
+)
 from dateparser.utils.strptime import strptime as patched_strptime
 
 if TYPE_CHECKING:
@@ -387,6 +393,7 @@ def parse_with_formats(
     """
     period = "day"
     for date_format in date_formats:
+        _reset_leap_second_flag()
         now = settings.RELATIVE_BASE or _now(settings)
         try:
             date_obj = patched_strptime(
@@ -434,11 +441,27 @@ def parse_with_formats(
                     date_obj, now, settings.PREFER_DATES_FROM
                 )
 
+            try:
+                effective_tz = None
+                if _get_clamped_leap_second() is not None:
+                    effective_tz = (
+                        date_obj.tzinfo
+                        if date_obj.tzinfo is not None
+                        else _effective_tz_for_naive_input(date_obj, settings)
+                    )
+                _validate_leap_second(date_obj, effective_tz)
+            except ValueError:
+                continue
+
             date_obj = apply_timezone_from_settings(date_obj, settings)
 
-            return DateData(
+            date_data = DateData(
                 date_obj=date_obj, period=period, parts=_get_parts(date_format)
             )
+            clamped_second = _get_clamped_leap_second()
+            if clamped_second is not None:
+                date_data.leap_second = clamped_second
+            return date_data
     return DateData(date_obj=None, period=period)
 
 
@@ -609,6 +632,7 @@ class _DateLocaleParser:
             if rejected is not None and parser_name == "no-spaces-time":
                 # It would read the same numbers in a date order again.
                 continue
+            _reset_leap_second_flag()
             try:
                 date_data = self._parsers[parser_name](self)
             except _StrictDateOrderError as error:
@@ -617,6 +641,9 @@ class _DateLocaleParser:
                 rejected = error
                 continue
             if self._is_valid_date_data(date_data):
+                clamped_second = _get_clamped_leap_second()
+                if clamped_second is not None:
+                    date_data.leap_second = clamped_second
                 if self._part_of_day:
                     date_data.part_of_day = self._part_of_day
                     if (
@@ -699,12 +726,14 @@ class _DateLocaleParser:
         translated = self._get_translated_date()
 
         for order in candidates:
+            _reset_leap_second_flag()
             try:
                 date_obj, period, parts = date_parser._parse_with_parts(
                     translated,
                     parse_method=parse_method,
                     settings=self._settings,
                     date_order=order,
+                    raw_date_string=self.date_string,
                 )
                 return DateData(date_obj=date_obj, period=period, parts=parts)
             except _StrictDateOrderError:
@@ -808,6 +837,16 @@ class DateData:
     the date string also has a time, e.g. ``"tonight at 11pm"``. If it does
     not, and the ``RETURN_TIME_AS_PERIOD`` setting is enabled, ``period`` is
     ``"part_of_day"``.
+    """
+
+    leap_second: int | None = None
+    """``60`` if the input string named a real leap second, or ``None``
+    otherwise.
+
+    .. versionadded:: VERSION
+
+    ``date_obj``'s ``second`` is always 59 in that case, since
+    :class:`~datetime.datetime` cannot represent a leap second.
     """
 
     def __init__(
