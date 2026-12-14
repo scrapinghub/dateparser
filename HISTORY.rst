@@ -23,7 +23,7 @@ New features:
 Cleanups and internal improvements:
 
 - Build the package with hatchling and hatch-fancy-pypi-readme instead of
-  setuptools
+  setuptools (#1662)
 
 1.5.1 (2026-11-17)
 ------------------
