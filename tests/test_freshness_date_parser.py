@@ -446,6 +446,18 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("قبل 5 دقائق", ago={"minutes": 5}, period="day"),
             param("قبل دقيقتين", ago={"minutes": 2}, period="day"),
             param("قبل 10 ثوان", ago={"seconds": 10}, period="day"),
+            # CLDR "one", "two" and "few" forms with "منذ" and "قبل"
+            param("قبل يوم واحد", ago={"days": 1}, period="day"),
+            param("قبل ساعة واحدة", ago={"hours": 1}, period="day"),
+            param("قبل شهر واحد", ago={"months": 1}, period="month"),
+            param("قبل سنة واحدة", ago={"years": 1}, period="year"),
+            param("منذ أسبوعين", ago={"weeks": 2}, period="week"),
+            param("منذ شهرين", ago={"months": 2}, period="month"),
+            param("منذ سنتين", ago={"years": 2}, period="year"),
+            param("منذ 3 أسابيع", ago={"weeks": 3}, period="week"),
+            param("منذ 5 أشهر", ago={"months": 5}, period="month"),
+            param("منذ 10 سنوات", ago={"years": 10}, period="year"),
+            param("منذ 10 ثوان", ago={"seconds": 10}, period="day"),
             param(
                 "1 عام, 1 شهر, 1 أسبوع, 1 يوم, 1 ساعة, 1 دقيقة",
                 ago={
@@ -2079,6 +2091,18 @@ class TestFreshnessDateDataParser(BaseTestCase):
             # am
             param("በ2 ሳምንታት ውስጥ", in_future={"weeks": 2}, period="week"),
             param("በ16 ቀናት ውስጥ", in_future={"days": 16}, period="day"),
+            # ar
+            param("خلال يومين", in_future={"days": 2}, period="day"),
+            param("خلال ساعتين", in_future={"hours": 2}, period="day"),
+            param("خلال دقيقتين", in_future={"minutes": 2}, period="day"),
+            param("خلال يوم واحد", in_future={"days": 1}, period="day"),
+            param("خلال أسبوعين", in_future={"weeks": 2}, period="week"),
+            param("خلال ٣ أسابيع", in_future={"weeks": 3}, period="week"),
+            param("خلال 11 يومًا", in_future={"days": 11}, period="day"),
+            param("خلال 5 أشهر", in_future={"months": 5}, period="month"),
+            param("خلال شهرين", in_future={"months": 2}, period="month"),
+            param("خلال 10 سنوات", in_future={"years": 10}, period="year"),
+            param("خلال 10 ثوانٍ", in_future={"seconds": 10}, period="day"),
             # ast
             param("en 15 años", in_future={"years": 15}, period="year"),
             param("en 20 minutos", in_future={"minutes": 20}, period="day"),
