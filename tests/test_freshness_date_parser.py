@@ -2587,6 +2587,12 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("1 week ago at 12:00 am", date(2014, 8, 25), time(0, 0)),
             param("one week ago at 12:00 am", date(2014, 8, 25), time(0, 0)),
             param("tomorrow at 2 PM", date(2014, 9, 2), time(14, 0)),
+            param("어제 오후 3시", date(2014, 8, 31), time(15, 0)),
+            param("오늘 오후 9시", date(2014, 9, 1), time(21, 0)),
+            param("내일 오전 9시 45분", date(2014, 9, 2), time(9, 45)),
+            param("어제 오후 3:20", date(2014, 8, 31), time(15, 20)),
+            param("昨日午後3時", date(2014, 8, 31), time(15, 0)),
+            param("明日午前9時45分", date(2014, 9, 2), time(9, 45)),
         ]
     )
     def test_freshness_date_with_time(

@@ -168,6 +168,10 @@ class _time_parser:
         "%H:%M:%S.%f",
         "%I:%M:%S.%f %p",
         "%H:%M %p",
+        # Korean and Japanese put the meridiem first ("오후 3시" -> "pm 3:00").
+        "%p %I:%M:%S",
+        "%p %I:%M",
+        "%p %I",
     ]
 
     def __call__(self, timestring: str) -> time:
