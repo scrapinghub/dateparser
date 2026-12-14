@@ -127,6 +127,27 @@ class TestVietnameseZeroPaddedMonths:
         ]
 
 
+class TestCatalanDayBeforeYesterday:
+    """sanitize_date normalizes curly apostrophes to ASCII; both forms must parse."""
+
+    @pytest.mark.parametrize(
+        "date_string",
+        [
+            "abans-d'ahir",
+            "abans-d\u2019ahir",
+            "despús-ahir",
+            "dellà-ahir",
+        ],
+    )
+    def test_parse(self, date_string: str) -> None:
+        result = parse(
+            date_string,
+            locales=["ca"],
+            settings={"RELATIVE_BASE": datetime(2020, 6, 15, 12, 0, 0)},
+        )
+        assert result == datetime(2020, 6, 13, 12, 0, 0)
+
+
 class TestBundledLanguages(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -1693,6 +1714,8 @@ class TestBundledLanguages(BaseTestCase):
             param("ca", "el mes passat", "1 month ago"),
             param("ca", "la pròxima setmana", "in 1 week"),
             param("ca", "despús-ahir", "2 day ago"),
+            # ASCII apostrophe: sanitize_date turns the curly form into this
+            param("ca", "abans-d'ahir", "2 day ago"),
             param("ca", "en un dia", "in 1 day"),
             param("ca", "demà passat", "in 2 day"),
             # ce

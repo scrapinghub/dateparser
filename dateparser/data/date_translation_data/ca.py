@@ -187,6 +187,7 @@ info = {
         "2 day ago": [
             "despús-ahir",
             "abans-d’ahir",
+            "abans-d'ahir",
             "dellà-ahir"
         ],
         "in 2 day": [
