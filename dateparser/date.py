@@ -174,9 +174,24 @@ def date_range(begin: _D, end: _D, **kwargs: Any) -> Iterator[_D]:
     step = relativedelta(**kwargs) if kwargs else relativedelta(days=1)
 
     date = begin
-    while date < end:
-        yield date
-        date += step
+    if step.years or step.months:
+        # Years and months clip the day to fit a shorter month (Jan 31 + 1 month
+        # is Feb 29 in 2024). Add a growing multiple of the step to begin, not
+        # the step to the previous date, so that a clipped day does not carry
+        # over to later dates. The multiple is a running sum because
+        # relativedelta * n truncates fractional units such as hours=1.5.
+        offset = step
+        while date < end:
+            yield date
+            date = begin + offset
+            offset += step
+    else:
+        # Other units never clip. Keep adding the step to the previous date:
+        # each addition rounds a fractional step to whole microseconds, and
+        # adding a multiple of the step to begin would round differently.
+        while date < end:
+            yield date
+            date += step
 
     # handles edge-case when iterating months and last interval is < 30 days
     if kwargs.get("months", 0) > 0 and (date.year, date.month) == (end.year, end.month):

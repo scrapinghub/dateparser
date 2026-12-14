@@ -3,7 +3,7 @@ import functools
 import os
 import sys
 import unittest
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 from datetime import timezone as dttz
 from itertools import product
@@ -28,7 +28,7 @@ from tests import BaseTestCase, digits_unknown_to_int
 class TestDateRangeFunction(BaseTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.result: list[datetime] = NotImplemented
+        self.result: list[real_datetime.date] = NotImplemented
 
     @parameterized.expand(
         [
@@ -79,6 +79,192 @@ class TestDateRangeFunction(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 4, 30, 12),
+                step={"months": 1},
+                expected=[
+                    datetime(2024, 1, 31),
+                    datetime(2024, 2, 29),
+                    datetime(2024, 3, 31),
+                    datetime(2024, 4, 30),
+                ],
+            ),
+            param(
+                begin=datetime(2023, 12, 31),
+                end=datetime(2025, 1, 1),
+                step={"months": 3},
+                expected=[
+                    datetime(2023, 12, 31),
+                    datetime(2024, 3, 31),
+                    datetime(2024, 6, 30),
+                    datetime(2024, 9, 30),
+                    datetime(2024, 12, 31),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 2, 29),
+                end=datetime(2028, 3, 1),
+                step={"years": 1},
+                expected=[
+                    datetime(2024, 2, 29),
+                    datetime(2025, 2, 28),
+                    datetime(2026, 2, 28),
+                    datetime(2027, 2, 28),
+                    datetime(2028, 2, 29),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 4, 30, 12),
+                step={"months": 1, "hours": 1.5},
+                expected=[
+                    datetime(2024, 1, 31, 0),
+                    datetime(2024, 2, 29, 1, 30),
+                    datetime(2024, 3, 31, 3),
+                    datetime(2024, 4, 30, 4, 30),
+                ],
+            ),
+            param(
+                begin=real_datetime.date(2023, 1, 30),
+                end=real_datetime.date(2023, 3, 31),
+                step={"months": 1},
+                expected=[
+                    real_datetime.date(2023, 1, 30),
+                    real_datetime.date(2023, 2, 28),
+                    real_datetime.date(2023, 3, 30),
+                ],
+            ),
+            param(
+                begin=datetime(2023, 10, 31, tzinfo=dttz(timedelta(hours=2))),
+                end=datetime(2023, 12, 31, 12, tzinfo=dttz(timedelta(hours=2))),
+                step={"months": 1},
+                expected=[
+                    datetime(2023, 10, 31, tzinfo=dttz(timedelta(hours=2))),
+                    datetime(2023, 11, 30, tzinfo=dttz(timedelta(hours=2))),
+                    datetime(2023, 12, 31, tzinfo=dttz(timedelta(hours=2))),
+                ],
+            ),
+        ]
+    )
+    def test_steps_with_months_or_years_are_counted_from_begin(
+        self,
+        begin: real_datetime.date,
+        end: real_datetime.date,
+        step: dict[str, float],
+        expected: list[real_datetime.date],
+    ) -> None:
+        self.when_date_range_generated(begin, end, **step)
+        self.then_dates_are(expected)
+
+    @parameterized.expand(
+        [
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 3, 1),
+                step={"weeks": 1},
+                expected=[
+                    datetime(2024, 1, 31),
+                    datetime(2024, 2, 7),
+                    datetime(2024, 2, 14),
+                    datetime(2024, 2, 21),
+                    datetime(2024, 2, 28),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 2, 29, 21),
+                end=datetime(2024, 3, 1, 3),
+                step={"hours": 1.5},
+                expected=[
+                    datetime(2024, 2, 29, 21),
+                    datetime(2024, 2, 29, 22, 30),
+                    datetime(2024, 3, 1, 0),
+                    datetime(2024, 3, 1, 1, 30),
+                ],
+            ),
+            # Each addition rounds 1.5 microseconds to 2, as timedelta does.
+            # Rounding a running sum instead would give 0, 2, 3, 4, 6 and 8.
+            param(
+                begin=datetime(2024, 1, 1),
+                end=datetime(2024, 1, 1, 0, 0, 0, 9),
+                step={"microseconds": 1.5},
+                expected=[datetime(2024, 1, 1, 0, 0, 0, us) for us in (0, 2, 4, 6, 8)],
+            ),
+            # Each addition rounds 1.8194319098061535 hours to 1:49:09.954875,
+            # as timedelta does. Rounding a running sum instead would make the
+            # third date 03:38:19.909751 and push the 84th date past end.
+            param(
+                begin=datetime(2024, 1, 1),
+                end=datetime(2024, 1, 7, 7, 0, 46, 254626),
+                step={"hours": 1.8194319098061535},
+                expected=[
+                    datetime(2024, 1, 1) + n * timedelta(hours=1.8194319098061535)
+                    for n in range(84)
+                ],
+            ),
+        ]
+    )
+    def test_steps_without_months_or_years_are_added_to_the_previous_date(
+        self,
+        begin: datetime,
+        end: datetime,
+        step: dict[str, float],
+        expected: list[datetime],
+    ) -> None:
+        self.when_date_range_generated(begin, end, **step)
+        self.then_dates_are(expected)
+
+    @parameterized.expand(
+        [
+            param(
+                begin=datetime(2014, 4, 25),
+                end=datetime(2014, 6, 5),
+                expected=[
+                    datetime(2014, 4, 25),
+                    datetime(2014, 5, 25),
+                    datetime(2014, 6, 5),
+                ],
+            ),
+            param(
+                begin=datetime(2014, 4, 15),
+                end=datetime(2014, 6, 15),
+                expected=[
+                    datetime(2014, 4, 15),
+                    datetime(2014, 5, 15),
+                    datetime(2014, 6, 15),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 3, 30),
+                expected=[
+                    datetime(2024, 1, 31),
+                    datetime(2024, 2, 29),
+                    datetime(2024, 3, 30),
+                ],
+            ),
+            param(
+                begin=datetime(2024, 1, 31),
+                end=datetime(2024, 3, 31),
+                expected=[
+                    datetime(2024, 1, 31),
+                    datetime(2024, 2, 29),
+                    datetime(2024, 3, 31),
+                ],
+            ),
+        ]
+    )
+    def test_end_is_yielded_once_when_the_step_for_its_month_reaches_it(
+        self,
+        begin: datetime,
+        end: datetime,
+        expected: list[datetime],
+    ) -> None:
+        self.when_date_range_generated(begin, end, months=1)
+        self.then_dates_are(expected)
+
+    @parameterized.expand(
+        [
             "year",
             "month",
             "week",
@@ -99,7 +285,7 @@ class TestDateRangeFunction(BaseTestCase):
         self.then_period_was_rejected(invalid_period)
 
     def when_date_range_generated(
-        self, begin: datetime, end: datetime, **size: int
+        self, begin: real_datetime.date, end: real_datetime.date, **size: float
     ) -> None:
         try:
             self.result = list(date.date_range(begin, end, **size))
@@ -108,6 +294,9 @@ class TestDateRangeFunction(BaseTestCase):
 
     def then_expected_months_are(self, expected: list[tuple[int, int]]) -> None:
         self.assertEqual(expected, [(d.year, d.month) for d in self.result])
+
+    def then_dates_are(self, expected: Sequence[real_datetime.date]) -> None:
+        self.assertEqual(expected, self.result)
 
     def then_range_length_is(self, expected_length: int) -> None:
         self.assertEqual(expected_length, len(self.result))
