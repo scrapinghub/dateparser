@@ -43,8 +43,10 @@ langdetect = ["langdetect>=1.0.0"]
 docs = ["sphinx-rtd-theme"]
 
 [project.urls]
+Documentation = "https://dateparser.readthedocs.io/en/stable/"
 Source = "https://github.com/scrapinghub/dateparser"
-History = "https://dateparser.readthedocs.io/en/latest/history.html"
+Issues = "https://github.com/scrapinghub/dateparser/issues"
+History = "https://dateparser.readthedocs.io/en/stable/history.html"
 
 [project.scripts]
 dateparser-download = "dateparser_cli.cli:entrance"
