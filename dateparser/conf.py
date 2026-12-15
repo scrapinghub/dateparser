@@ -330,6 +330,16 @@ def check_settings(settings: Settings) -> None:
         setting_props = settings_values[setting_name]
 
         # check type:
+        # bool subclasses int, so isinstance(True, int) is true. These settings
+        # already treat a bool as 0 or 1, so warn and leave the value in place.
+        if isinstance(setting_value, bool) and setting_props["type"] is int:
+            warnings.warn(
+                f'Passing a bool for "{setting_name}" is deprecated and will be '
+                "rejected in a future release. Pass an int instead. "
+                f"Got {setting_value!r}.",
+                FutureWarning,
+                stacklevel=2,
+            )
         if not isinstance(setting_value, setting_props["type"]):
             raise SettingValidationError(
                 '"{}" must be "{}", not "{}".'.format(

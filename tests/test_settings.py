@@ -323,6 +323,13 @@ class InvalidSettingsTest(BaseTestCase):
             DateDataParser(settings={"DEFAULT_LANGUAGES": ["abcd"]})
 
 
+@pytest.mark.parametrize("setting", ["CACHE_SIZE_LIMIT", "DEFAULT_DAYS_IN_MONTH"])
+@pytest.mark.parametrize("value", [False, True])
+def test_bool_for_int_setting_deprecated(setting: str, value: bool) -> None:
+    with pytest.warns(FutureWarning, match=f'"{setting}"'):
+        DateDataParser(settings={setting: value})
+
+
 class StrictDateOrderSettingsTest(BaseTestCase):
     """STRICT_DATE_ORDER enforces the DATE_ORDER that the caller sets, so it
     needs one."""
