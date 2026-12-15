@@ -12,6 +12,7 @@ from dateparser.calendars.french_republican import (
 )
 from dateparser.conf import settings
 from tests import BaseTestCase
+from tests.linear_time import assert_fast
 
 
 class TestFrenchRepublicanCalendar(BaseTestCase):
@@ -99,3 +100,20 @@ class TestFrenchRepublicanCalendar(BaseTestCase):
     )
     def test_invalid(self, date_string: str) -> None:
         self.assertIsNone(FrenchRepublicanCalendar(date_string).get_date())
+
+
+SETUP = """
+from dateparser.calendars.french_republican import FrenchRepublicanCalendar
+"""
+
+
+@pytest.mark.parametrize(
+    "date_string",
+    [
+        '"an 1 (" + "1" * 30_000',
+        '"an 1 [" + "1" * 30_000 + "x"',
+        '"an 1 de la republ " + "1" * 30_000 + " (" + "1" * 30_000',
+    ],
+)
+def test_unclosed_annotation_does_not_take_quadratic_time(date_string: str) -> None:
+    assert_fast(SETUP, [f"FrenchRepublicanCalendar({date_string}).get_date()"])

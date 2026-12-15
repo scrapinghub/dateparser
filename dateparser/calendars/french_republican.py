@@ -63,7 +63,11 @@ _RE_DATE = re.compile(
     r"C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))"
     rf"|(?P<word>{'|'.join(_YEAR_WORDS)}))\.?(?:er|e|eme|me)?\.?"
     r"(?:\s+de\s+la\s+republ[^\[\]()]*)?"
-    r"(?:\s*(?:[\[(][^\[\]()]*\d{4}[^\[\]()]*[\])]|[-=,]?\s*\d{4}(?:/\d{2,4})?))?",
+    # The lookahead finds the year of a bracketed annotation without letting
+    # the text around it be split in every way, which took quadratic time on an
+    # unclosed bracket.
+    r"(?:\s*(?:[\[(](?=[^\[\]()]*\d{4})[^\[\]()]*[\])]"
+    r"|[-=,]?\s*\d{4}(?:/\d{2,4})?))?",
     flags=re.IGNORECASE,
 )
 _ROMAN_NUMERAL_VALUES = {"C": 100, "L": 50, "X": 10, "V": 5, "I": 1}
