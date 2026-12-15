@@ -113,7 +113,14 @@ from dateparser.calendars.french_republican import FrenchRepublicanCalendar
         '"an 1 (" + "1" * 30_000',
         '"an 1 [" + "1" * 30_000 + "x"',
         '"an 1 de la republ " + "1" * 30_000 + " (" + "1" * 30_000',
+        '"an 1 de la republ" + " " * 30_000 + "(" + "1" * 30_000',
+        '"an 1 de la republ" + " " * 30_000 + ")"',
+        '"an 1" + " " * 30_000 + "(" + "1" * 30_000',
+        '"an 1" + " " * 30_000 + "z"',
+        '"an" + " " * 30_000 + "z"',
     ],
 )
-def test_unclosed_annotation_does_not_take_quadratic_time(date_string: str) -> None:
+def test_text_that_does_not_match_does_not_take_quadratic_time(
+    date_string: str,
+) -> None:
     assert_fast(SETUP, [f"FrenchRepublicanCalendar({date_string}).get_date()"])

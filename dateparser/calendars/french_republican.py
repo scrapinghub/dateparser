@@ -59,15 +59,16 @@ _YEAR_WORDS = {
 # Gregorian equivalent, e.g. "An X de la République [i.e. 1802]".
 _RE_DATE = re.compile(
     rf"(?:(?:(?P<day>\d{{1,2}})(?:er)?\s+)?(?P<month>{'|'.join(_MONTHS)})\s+)?"
-    r"an(?:no)?\.?\s+(?:(?P<year>\d{1,3})|(?P<roman>"
+    r"an(?:no)?\.?\s+(?:(?P<year>\d{1,3})|(?P<roman>(?=[CLXVI])"
     r"C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))"
     rf"|(?P<word>{'|'.join(_YEAR_WORDS)}))\.?(?:er|e|eme|me)?\.?"
-    r"(?:\s+de\s+la\s+republ[^\[\]()]*)?"
-    # The lookahead finds the year of a bracketed annotation without letting
-    # the text around it be split in every way, which took quadratic time on an
-    # unclosed bracket.
+    # Each run of text below can be matched in one way only (a Roman numeral is
+    # never empty, the text after "republ" is possessive, a single \s* takes the
+    # spaces before the year, and a lookahead finds the year of a bracketed
+    # annotation), so text that does not match fails in linear time.
+    r"(?:\s+de\s+la\s+republ[^\[\]()]*+)?"
     r"(?:\s*(?:[\[(](?=[^\[\]()]*\d{4})[^\[\]()]*[\])]"
-    r"|[-=,]?\s*\d{4}(?:/\d{2,4})?))?",
+    r"|(?:[-=,]\s*)?\d{4}(?:/\d{2,4})?))?",
     flags=re.IGNORECASE,
 )
 _ROMAN_NUMERAL_VALUES = {"C": 100, "L": 50, "X": 10, "V": 5, "I": 1}
