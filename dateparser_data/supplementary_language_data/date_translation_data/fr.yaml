@@ -66,6 +66,8 @@ relative-type:
         - après-demain
 
 simplifications:
+    # An era marker only counts after a 4-digit year: "79 apr. J.-C." is not 1979.
+    - \b(\d{4})\s*ap(?:r(?:ès)?)?\.?\s?j\.?[-\s]?c\b\.?: \1
     - d'une: '1'
     - d'un: '1'
     - une: '1'

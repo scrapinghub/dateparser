@@ -29,5 +29,7 @@ relative-type:
         - altro ieri
 
 simplifications:
+    # An era marker only counts after a 4-digit year: "79 d.C." is not 1979.
+    - \b(\d{4})\s*d\.?\s?c\b\.?: \1
     - (\d+[.,]?\d*)\s+ora: \1 ore
     - \bun[' ]ora\b: 1 ore
