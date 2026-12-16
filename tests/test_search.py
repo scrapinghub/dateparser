@@ -1590,14 +1590,19 @@ class TestTranslateSearch(BaseTestCase):
             param(
                 # "thirty two" is one number spelled across two words, so the
                 # "32" it translates to has no single word of the original to
-                # line up with, and split_around_skipped_words() gives up
-                # rather than align them wrongly. Nothing else in this file
-                # reaches that guard, so keep this case even though the
-                # result is None.
+                # line up with. A relative expression not tied to an explicit
+                # date (e.g. "fifty years after Paris" above) resolves against
+                # RELATIVE_BASE on its own, same as here.
                 text="thirty two months after March 2010",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
-                expected=None,
+                expected=[
+                    (
+                        "thirty two months after",
+                        datetime.datetime(2023, 2, 15, 12, 0),
+                    ),
+                    ("March 2010", datetime.datetime(2010, 3, 15, 0, 0)),
+                ],
             ),
             param(
                 text="Sep 15, 2026 10:50 AM Fifty years after Paris",

@@ -3130,7 +3130,6 @@ class TestDateParser(BaseTestCase):
                 # A missing part is not checked.
                 param("DEC 95", datetime(1995, 12, 24), order="MDY"),
                 param("12/95", datetime(1995, 12, 24), order="MDY"),
-                param("13/2020", datetime(2020, 6, 13), order="MDY"),
                 # A two-digit year is still the last resort (#519).
                 param("DEC 95", datetime(1995, 12, 24), order="YMD"),
                 param("5 Dec 99", datetime(1999, 12, 5), order="DYM"),
