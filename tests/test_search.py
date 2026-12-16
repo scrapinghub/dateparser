@@ -2188,6 +2188,40 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual(result, [("May", datetime.datetime(2020, 5, 13))])
 
+    @parameterized.expand(
+        [
+            param(
+                text="I will come the day after tomorrow, for sure.",
+                expected=[
+                    ("the day after tomorrow", datetime.datetime(2020, 2, 15, 20, 7, 6))
+                ],
+            ),
+            param(
+                text='She said "day after tomorrow" works',
+                expected=[
+                    ("day after tomorrow", datetime.datetime(2020, 2, 15, 20, 7, 6))
+                ],
+            ),
+            param(
+                text="Meet me (day before yesterday) at noon",
+                expected=[
+                    ("day before yesterday", datetime.datetime(2020, 2, 11, 20, 7, 6)),
+                    ("at noon", datetime.datetime(2020, 2, 13, 12, 0)),
+                ],
+            ),
+        ]
+    )
+    def test_search_dates_multiword_relative_phrase(
+        self, text: str, expected: list[tuple[str, datetime.datetime]]
+    ) -> None:
+        # A dictionary phrase of more than two words, e.g. "day after
+        # tomorrow", used to be cut short at two words ("tomorrow"), because
+        # search_dates() only ever joined tokens in pairs.
+        result = search_dates(
+            text, languages=["en"], settings={"RELATIVE_BASE": relative_base}
+        )
+        self.assertEqual(result, expected)
+
     def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
         self,
     ) -> None:
@@ -2343,10 +2377,11 @@ class TestTranslateSearch(BaseTestCase):
                 text="See you next Friday at 5pm.",
                 expected=[("next Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
             ),
-            # "this" is left out, as search_dates() joins two words at most.
             param(
                 text="See you this coming Friday at 5pm.",
-                expected=[("coming Friday at 5pm", datetime.datetime(2026, 9, 25, 17))],
+                expected=[
+                    ("this coming Friday at 5pm", datetime.datetime(2026, 9, 25, 17))
+                ],
             ),
             param(
                 text="Meet this Friday or last Tuesday",
