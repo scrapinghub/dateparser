@@ -395,17 +395,17 @@ class TestTranslateSearch(BaseTestCase):
             ),
             param(
                 "ht",
-                "jou mèkr 7 sept 2020 a te gen yon manifestasyon"
+                "jou mèkr 9 sept 2020 a te gen yon manifestasyon "
                 "sa te gentan anonse de dawout 2020 sa.",
                 [
-                    ("jou mèkr 7 sept 2020 a", datetime.datetime(2020, 9, 7, 0, 0)),
+                    ("jou mèkr 9 sept 2020 a", datetime.datetime(2020, 9, 9, 0, 0)),
                     ("de dawout 2020", datetime.datetime(2020, 8, 2, 0, 0)),
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
-             param(
+            param(
                 "ht",
-                "Li gen ant 5 e 6 an, lap fete ant 7 e 8 oktòb 2020",
+                "Ann konte 1, ... 5 e 6. Li pran nimewo 2 e 4. Lap fete ant 7 e 8 oktòb 2020",
                 [("7 e 8 oktòb 2020", datetime.datetime(2020, 10, 7, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
