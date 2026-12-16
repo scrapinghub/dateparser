@@ -2767,6 +2767,62 @@ class TestFreshnessDateDataParser(BaseTestCase):
             self.result["date_obj"].astimezone(UTC).isoformat(),
         )
 
+    @parameterized.expand(
+        [
+            param(text, base, expected, aware)
+            for text, base, expected in [
+                (
+                    "2 hours ago",
+                    datetime(2026, 3, 8, 3, 30),
+                    "2026-03-08T00:30:00-05:00",
+                ),
+                (
+                    "in 2 hours",
+                    datetime(2026, 3, 8, 1, 30),
+                    "2026-03-08T04:30:00-04:00",
+                ),
+                (
+                    "2 hours ago",
+                    datetime(2026, 11, 1, 2, 30),
+                    "2026-11-01T01:30:00-04:00",
+                ),
+                (
+                    "in 2 hours",
+                    datetime(2026, 11, 1, 0, 30),
+                    "2026-11-01T01:30:00-05:00",
+                ),
+                (
+                    "90 minutes ago",
+                    datetime(2026, 3, 8, 3, 30),
+                    "2026-03-08T01:00:00-05:00",
+                ),
+                (
+                    "in 3600 seconds",
+                    datetime(2026, 3, 8, 1, 30),
+                    "2026-03-08T03:30:00-04:00",
+                ),
+            ]
+            for aware in (False, True)
+        ]
+    )
+    def test_elapsed_time_local_representation_across_dst(
+        self, date_string: str, base: datetime, expected: str, aware: bool
+    ) -> None:
+        self.given_parser(
+            settings={
+                "RELATIVE_BASE": base,
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": aware,
+            }
+        )
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.then_date_was_parsed_by_freshness_parser()
+        if not aware:
+            expected = datetime.fromisoformat(expected).replace(tzinfo=None).isoformat()
+        self.assertEqual(expected, self.result["date_obj"].isoformat())
+
     def test_freshness_date_with_to_timezone_setting(self) -> None:
         _settings = settings.replace(
             TIMEZONE="local",

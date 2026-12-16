@@ -180,9 +180,13 @@ class FreshnessDateDataParser:
 
             # Date arithmetic keeps the UTC offset `now` was localized with, which
             # is wrong once the result lands on the other side of a DST transition.
-            # Re-localizing the resulting wall time recomputes the correct offset.
-            if not is_elapsed_time_unit and isinstance(date.tzinfo, DstTzInfo):
-                date = date.tzinfo.localize(date.replace(tzinfo=None))
+            # Elapsed units preserve the instant; calendar units preserve wall time.
+            timezone = date.tzinfo
+            if isinstance(timezone, DstTzInfo):
+                if is_elapsed_time_unit:
+                    date = timezone.normalize(date)
+                else:
+                    date = timezone.localize(date.replace(tzinfo=None))
 
             if settings.TO_TIMEZONE:
                 date = apply_timezone(date, settings.TO_TIMEZONE)
