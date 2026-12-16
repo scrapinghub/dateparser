@@ -395,7 +395,7 @@ class TestBundledLanguages(BaseTestCase):
                 "fi", "28 maalis klo 9:37", "28 march 9:37"
             ),  # Issue #1302: preserve single space
             # Japanese
-            param("ja", "午後3時", "pm 3:00"),
+            param("ja", "午後3時", "3:00 pm"),
             param("ja", "2時", "2:00"),
             param("ja", "11時42分", "11:42"),
             param("ja", "3ヶ月", "3 month"),
@@ -414,11 +414,12 @@ class TestBundledLanguages(BaseTestCase):
             param("ja", "正午", "12:00"),
             param("ja", "明日の13時20分", "in 1 day 13:20"),
             # Korean
-            param("ko", "2023년 2월 10일 오전 3시 30분", "2023 february 10 am 3:30"),
-            param("ko", "12월 31일 오후 3시", "december 31 pm 3:00"),
+            param("ko", "2023년 2월 10일 오전 3시 30분", "2023 february 10 3:30 am"),
+            param("ko", "12월 31일 오후 3시", "december 31 3:00 pm"),
             param("ko", "11시 42분 15초", "11:42:15"),
             param("ko", "2013년08월04일에", "2013 august 04"),
-            param("ko", "오후3시 반쯤", "pm 3:30"),
+            param("ko", "오후3시 반쯤", "3:30 pm"),
+            param("ko", "오후 3:30:15KST", "pm 3:30:15 kst"),
             param("ko", "3시간 전", "3 hour ago"),
             # Hebrew
             param("he", "20 לאפריל 2012", "20 april 2012"),
