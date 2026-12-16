@@ -332,6 +332,25 @@ class TestStaticTzInfo(BaseTestCase):
         self.assertEqual(self.localized_date.date(), expected_date.date())
         self.assertEqual(self.localized_date.tzname(), expected_tzname)
 
+    def test_normalize_same_tzinfo_returns_datetime(self) -> None:
+        tz = StaticTzInfo("UTC+01:00", timedelta(hours=1))
+        dt = tz.localize(datetime(2026, 11, 21, 5, 0))
+        self.assertEqual(tz.normalize(dt), dt)
+        self.assertIs(tz.normalize(dt).tzinfo, tz)
+        self.assertEqual(tz.normalize(dt, is_dst=True), dt)
+
+    def test_normalize_converts_other_tzinfo(self) -> None:
+        tz = StaticTzInfo("UTC+02:00", timedelta(hours=2))
+        dt = datetime(2026, 11, 21, 5, 0, tzinfo=timezone("UTC"))
+        normalized = tz.normalize(dt)
+        self.assertEqual(normalized, datetime(2026, 11, 21, 7, 0, tzinfo=tz))
+        self.assertIs(normalized.tzinfo, tz)
+
+    def test_normalize_raises_error_for_naive_datetime(self) -> None:
+        tz = StaticTzInfo("UTC+00:00", timedelta(0))
+        with self.assertRaisesRegex(ValueError, "Naive time - no tzinfo set"):
+            tz.normalize(datetime(2026, 11, 21, 5, 0))
+
 
 class TestIsTimezoneToken(BaseTestCase):
     """Unit tests for ``is_timezone_token``, used to keep a trailing timezone
