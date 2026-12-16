@@ -3019,7 +3019,7 @@ class TestDateParser(BaseTestCase):
     def test_normalization_does_not_add_meanings_to_non_date_words(self) -> None:
         # Lower Sorbian "ź" (day) normalizes to "z", the UTC designator.
         self.assertEqual(
-            datetime(2021, 1, 1, tzinfo=timezone.utc),
+            datetime(2021, 1, 1, tzinfo=UTC),
             parse("20210101T000000Z", languages=["dsb"]),
         )
 
