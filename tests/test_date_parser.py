@@ -3019,7 +3019,7 @@ class TestDateParser(BaseTestCase):
     def test_normalization_does_not_add_meanings_to_non_date_words(self) -> None:
         # Lower Sorbian "ź" (day) normalizes to "z", the UTC designator.
         self.assertEqual(
-            datetime(2021, 1, 1, tzinfo=timezone.utc),
+            datetime(2021, 1, 1, tzinfo=UTC),
             parse("20210101T000000Z", languages=["dsb"]),
         )
 
@@ -3130,7 +3130,14 @@ class TestDateParser(BaseTestCase):
                 # A missing part is not checked.
                 param("DEC 95", datetime(1995, 12, 24), order="MDY"),
                 param("12/95", datetime(1995, 12, 24), order="MDY"),
-                param("13/2020", datetime(2020, 6, 13), order="MDY"),
+                # A day and a year need PREFER_MONTH_OF_YEAR to fill in the
+                # month (#1530).
+                param(
+                    "13/2020",
+                    datetime(2020, 6, 13),
+                    order="MDY",
+                    settings={"PREFER_MONTH_OF_YEAR": "current"},
+                ),
                 # A two-digit year is still the last resort (#519).
                 param("DEC 95", datetime(1995, 12, 24), order="YMD"),
                 param("5 Dec 99", datetime(1999, 12, 5), order="DYM"),
