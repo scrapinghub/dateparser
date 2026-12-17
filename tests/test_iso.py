@@ -402,3 +402,38 @@ class TestISOParser(TestCase):
     def test_disabled(self) -> None:
         parsers = [p for p in settings.PARSERS if p != "iso"]
         self.assertIsNone(parse("20210629", settings={"PARSERS": parsers}))
+
+    @parameterized.expand(
+        [
+            param("2026-W05-3", datetime(2026, 1, 28), "day"),
+            param("2026W053", datetime(2026, 1, 28), "day"),
+            param("2026-W05", datetime(2026, 1, 26), "week"),
+            param("2026W05", datetime(2026, 1, 26), "week"),
+            param("2020-W01-1", datetime(2019, 12, 30), "day"),
+            param("2020-W53-7", datetime(2021, 1, 3), "day"),
+            param("2026-W53", datetime(2026, 12, 28), "week"),
+        ]
+    )
+    def test_week_dates(
+        self, date_string: str, expected: datetime, period: str
+    ) -> None:
+        # Default settings: language detection used to read 2026-W05-3 as
+        # Polish 2026-05-3.
+        date_data = DateDataParser().get_date_data(date_string)
+        self.assertEqual(date_data.date_obj, expected)
+        self.assertEqual(date_data.period, period)
+        self.assertEqual(date_data.parts, ("year", "month", "day"))
+        self.assertEqual(parse(date_string), expected)
+
+    @parameterized.expand(
+        [
+            param("2026-W54"),
+            param("2025-W53-1"),
+            param("2026-W00-1"),
+            param("2026-W05-0"),
+            param("2026-W05-8"),
+            param("2026-W053"),
+        ]
+    )
+    def test_invalid_week_dates(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string))

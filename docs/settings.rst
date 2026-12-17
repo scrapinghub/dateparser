@@ -388,6 +388,11 @@ The following parsers exist:
     years 1900 to 2099. It is tried after all other parsers, regardless of its
     position in the list.
 
+    It also parses ISO 8601 week dates (e.g. “2026-W05-3”, “2026W053”), and a
+    week without a weekday (e.g. “2026-W05”) as the Monday of that week. Week
+    dates are tried before all other parsers instead, since other parsers
+    misread them.
+
     .. versionadded:: VERSION
 
 -   ``'no-spaces-time'``: Parses dates and times that consist in only digits or

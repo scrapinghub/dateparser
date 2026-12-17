@@ -699,6 +699,31 @@ def _parse_iso(
     return date_obj, period, ("year", "month", "day", "time")
 
 
+# ISO 8601 week dates, in the extended (2026-W05-3) and basic (2026W053) formats,
+# with an optional weekday.
+_ISO_WEEK_DATE_PATTERN = re.compile(
+    r"(?P<year>\d{4})(?:-W(?P<week>\d\d)(?:-(?P<weekday>\d))?"
+    r"|W(?P<basic_week>\d\d)(?P<basic_weekday>\d)?)"
+)
+
+
+def _parse_iso_week_date(
+    date_string: str,
+    settings: Settings,
+    tz: tzinfo | None = None,
+    date_order: str | None = None,
+) -> tuple[datetime, str, tuple[str, ...]]:
+    match = _ISO_WEEK_DATE_PATTERN.fullmatch(date_string)
+    if not match:
+        raise ValueError(f"{date_string!r} is not an ISO 8601 week date")
+    week = match["week"] or match["basic_week"]
+    weekday = match["weekday"] or match["basic_weekday"]
+    # Raises ValueError for a week or weekday out of range, e.g. 2026-W54.
+    day = date.fromisocalendar(int(match["year"]), int(week), int(weekday or 1))
+    date_obj = datetime(day.year, day.month, day.day)
+    return date_obj, "day" if weekday else "week", ("year", "month", "day")
+
+
 class _DateLocaleParser:
     def __init__(
         self,
@@ -1186,6 +1211,20 @@ class DateDataParser:
                 return localized_res
 
         date_string = sanitize_date(date_string)
+        if "iso" in self._settings.PARSERS and _ISO_WEEK_DATE_PATTERN.fullmatch(
+            date_string
+        ):
+            # Locales misread ISO 8601 week dates, e.g. Polish drops "w" and
+            # reads 2026-W05-3 as 2026-05-3, so they are parsed first.
+            try:
+                date_obj, period, parts = date_parser._parse_with_parts(
+                    date_string,
+                    parse_method=_parse_iso_week_date,
+                    settings=self._settings,
+                )
+            except ValueError:
+                return DateData(date_obj=None, period="day", locale=None)
+            return DateData(date_obj=date_obj, period=period, parts=parts)
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
 
