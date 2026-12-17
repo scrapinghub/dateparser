@@ -3,9 +3,11 @@ import threading
 import warnings
 from datetime import UTC, datetime, timedelta, tzinfo
 from functools import cache
-from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict, overload
+from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict, cast, overload
 
+import pytz
 import regex
+from pytz.tzinfo import DstTzInfo
 
 from .timezones import timezone_info_list
 
@@ -15,7 +17,7 @@ if TYPE_CHECKING:
     from .conf import Settings
 
 _MAX_EXTRA_TZ = 2
-"""Timezone tokens equivalent to the first one, e.g. "CDT" and "(CDT)" after
+"""Timezone tokens equivalent tofrom typing import cast the first one, e.g. "CDT" and "(CDT)" after
 "-0500", that :func:`pop_tz_offset_from_string` also removes."""
 
 _NUMERIC_OFFSET_BEFORE_YEAR = re.compile(r"[+-]\d{1,2}(?::?\d{2})?\s?(\d{4})$")
@@ -56,6 +58,37 @@ class StaticTzInfo(tzinfo):
 
     def __getinitargs__(self) -> tuple[str, timedelta]:
         return self.__name, self.__offset
+
+
+class CentralTime(tzinfo):
+    """DST-aware Central Time ("CT").
+
+    "CT" is a derived abbreviation that means CST (UTC-6) in winter and CDT
+    (UTC-5) in summer, so a fixed offset cannot represent it. Delegating to
+    the ``US/Central`` zone keeps the offset correct for the parsed date.
+    """
+
+    _zone = cast("DstTzInfo", pytz.timezone("America/Chicago"))
+
+    def tzname(self, dt: datetime | None) -> str:
+        return "CT"
+
+    def utcoffset(self, dt: datetime | None) -> timedelta:
+        if dt is None:
+            dt = datetime.now()
+        if dt.tzinfo is not None:
+            dt = dt.replace(tzinfo=None)
+        return self._zone.utcoffset(dt, is_dst=False)
+
+    def dst(self, dt: datetime | None) -> timedelta | None:
+        if dt is None:
+            dt = datetime.now()
+        if dt.tzinfo is not None:
+            dt = dt.replace(tzinfo=None)
+        return self._zone.dst(dt, is_dst=False)
+
+    def localize(self, dt: datetime, is_dst: bool = False) -> datetime:
+        return self._zone.localize(dt, is_dst=is_dst)
 
 
 def _search_and_pop_tz(date_string: str) -> tuple[str, str, timedelta] | None:
@@ -100,7 +133,7 @@ def pop_tz_offset_from_string(
     date_string: str,
     as_offset: Literal[True] = True,
     settings: "Settings | None" = None,
-) -> tuple[str, StaticTzInfo | None]: ...
+) -> tuple[str, StaticTzInfo | None | CentralTime]: ...
 
 
 @overload
@@ -113,7 +146,7 @@ def pop_tz_offset_from_string(
 
 def pop_tz_offset_from_string(
     date_string: str, as_offset: bool = True, settings: "Settings | None" = None
-) -> tuple[str, StaticTzInfo | str | None]:
+) -> tuple[str, StaticTzInfo | str | CentralTime | None]:
     overrides = settings.TIMEZONE_ABBREVIATIONS if settings else {}
     match = _search_and_pop_tz(date_string)
     if match is None:
@@ -121,7 +154,11 @@ def pop_tz_offset_from_string(
 
     date_string, name, offset = match
     offset = overrides.get(name, offset)
-    result = StaticTzInfo(name, offset) if as_offset else name
+    result: StaticTzInfo | CentralTime | str
+    if as_offset and name == "CT":
+        result = CentralTime()
+    else:
+        result = StaticTzInfo(name, offset) if as_offset else name
 
     # A date string may carry both a numeric UTC offset and a redundant,
     # equivalent timezone abbreviation, e.g. the RFC 2822 email form
