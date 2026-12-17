@@ -2481,11 +2481,13 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("7天后", in_future={"days": 7}, period="day"),
             param("后天", in_future={"days": 2}, period="day"),
             param("大后天", in_future={"days": 3}, period="day"),
+            param("半小时后", in_future={"minutes": 30}, period="day"),
             # zh-Hant
             param("2 分鐘後", in_future={"minutes": 2}, period="day"),
             param("4 週後", in_future={"weeks": 4}, period="week"),
             param("後天", in_future={"days": 2}, period="day"),
             param("大後天", in_future={"days": 3}, period="day"),
+            param("半個小時後", in_future={"minutes": 30}, period="day"),
         ]
     )
     def test_relative_future_dates(
