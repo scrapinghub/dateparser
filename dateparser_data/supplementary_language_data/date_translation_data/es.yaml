@@ -109,6 +109,8 @@ relative-type:
         - anteayer
 
 simplifications:
+    # An era marker only counts after a 4-digit year: "79 d.C." is not 1979.
+    - \b(\d{4})\s*d\.?\s?(?:de\s)?c\b\.?: \1
     - esta madrugada: hoy madrugada
     - (?:de|por|en) la madrugada: madrugada
     - (?:al? )?mediodía: '12:00'

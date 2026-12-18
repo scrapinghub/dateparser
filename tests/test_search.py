@@ -1946,6 +1946,21 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("12V CE May 5, 2020", "en", "May 5, 2020"),
+            param("12V DC May 5, 2020", "es", "May 5, 2020"),
+            param("12V DC 5 maggio 2020", "it", "5 maggio 2020"),
+        ]
+    )
+    def test_search_dates_era_marker_needs_a_year(
+        self, text: str, language: str, expected: str
+    ) -> None:
+        self.assertEqual(
+            search_dates(text, languages=[language]),
+            [(expected, datetime.datetime(2020, 5, 5))],
+        )
+
+    @parameterized.expand(
+        [
             param(text="Shoes available in sizes of 10 12 14 16"),
             param(text="rooms on 1 2 3 floors"),
         ]
