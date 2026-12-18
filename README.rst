@@ -181,6 +181,9 @@ Relative Dates
     >>> parse("next Wednesday")
     datetime.datetime(2015, 6, 3, 0, 0)
 
+In Chinese, ``一刻钟前`` means 15 minutes ago and ``三刻鐘後`` means 45 minutes
+from now. These relative expressions use a quarter of an hour as the unit.
+
 In English, ``last``, ``this`` and ``next`` before a weekday mean its closest
 occurrence before, on or after, and after the current date, respectively,
 regardless of the ``PREFER_DATES_FROM`` setting, and ``coming`` and
