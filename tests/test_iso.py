@@ -1,4 +1,4 @@
-from datetime import MAXYEAR, MINYEAR, datetime, timedelta, timezone
+from datetime import MAXYEAR, MINYEAR, UTC, datetime, timedelta, timezone
 from typing import Any
 from unittest import TestCase
 
@@ -373,7 +373,7 @@ class TestISOParser(TestCase):
 
     @parameterized.expand(
         [
-            param("20210101T000000Z", datetime(2021, 1, 1, tzinfo=timezone.utc)),
+            param("20210101T000000Z", datetime(2021, 1, 1, tzinfo=UTC)),
             param(
                 "20210101T123045,5-0330",
                 datetime(
