@@ -322,6 +322,27 @@ class InvalidSettingsTest(BaseTestCase):
         ):
             DateDataParser(settings={"DEFAULT_LANGUAGES": ["abcd"]})
 
+    @parameterized.expand(
+        [
+            param("DEFAULT_DAYS_IN_MONTH", 0, 1),
+            param("DEFAULT_DAYS_IN_MONTH", -30, 1),
+            param("CACHE_SIZE_LIMIT", -1, 0),
+        ]
+    )
+    def test_check_settings_extra_check_at_least(
+        self, setting: str, value: int, minimum: int
+    ) -> None:
+        with self.assertRaisesRegex(
+            SettingValidationError,
+            rf"{value} is not a valid value for {setting}. "
+            rf"It must be at least {minimum}.",
+        ):
+            DateDataParser(settings={setting: value})
+
+    def test_check_settings_at_least_boundary_values(self) -> None:
+        assert DateDataParser(settings={"DEFAULT_DAYS_IN_MONTH": 1})
+        assert DateDataParser(settings={"CACHE_SIZE_LIMIT": 0})
+
 
 @pytest.mark.parametrize("setting", ["CACHE_SIZE_LIMIT", "DEFAULT_DAYS_IN_MONTH"])
 @pytest.mark.parametrize("value", [False, True])

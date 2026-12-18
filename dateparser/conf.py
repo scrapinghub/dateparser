@@ -240,6 +240,21 @@ def _check_between_0_and_1(setting_name: str, setting_value: float) -> None:
         )
 
 
+def _check_at_least(minimum: int) -> Callable[[str, int], None]:
+    def check(setting_name: str, setting_value: int) -> None:
+        # A bool is deprecated for int settings and still treated as 0 or 1
+        # (see check_settings), so leave it to that warning.
+        if isinstance(setting_value, bool):
+            return
+        if setting_value < minimum:
+            raise SettingValidationError(
+                f"{setting_value} is not a valid value for {setting_name}. "
+                f"It must be at least {minimum}."
+            )
+
+    return check
+
+
 def check_settings(settings: Settings) -> None:
     """
     Check if provided settings are valid, if not it raises `SettingValidationError`.
@@ -306,6 +321,7 @@ def check_settings(settings: Settings) -> None:
         },
         "CACHE_SIZE_LIMIT": {
             "type": int,
+            "extra_check": _check_at_least(0),
         },
         "RETURN_TIME_SPAN": {"type": bool},
         "DEFAULT_START_OF_WEEK": {
@@ -314,6 +330,7 @@ def check_settings(settings: Settings) -> None:
         },
         "DEFAULT_DAYS_IN_MONTH": {
             "type": int,
+            "extra_check": _check_at_least(1),
         },
         "PARTS_OF_DAY": {"type": PartsOfDay},
     }
