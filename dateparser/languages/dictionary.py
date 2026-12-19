@@ -1,4 +1,5 @@
 import threading
+import unicodedata
 from collections.abc import Iterable, Iterator
 from functools import cached_property
 from itertools import chain, zip_longest
@@ -487,6 +488,12 @@ class Dictionary:
         )
 
 
+def _any_word(words: Iterable[str]) -> str:
+    """Return a pattern that captures any of *words* not touching a letter."""
+    alternatives = "|".join(map(re.escape, words))
+    return rf"(?<![\p{{L}}\p{{M}}])({alternatives})(?![\p{{L}}\p{{M}}])"
+
+
 class NormalizedDictionary(Dictionary):
     def __init__(
         self, locale_info: dict[str, Any], settings: "Settings | None" = None
@@ -495,6 +502,38 @@ class NormalizedDictionary(Dictionary):
         self._normalize()
 
     def _normalize(self) -> None:
+        # Words that differ only in their marks can mean different things:
+        # Slovak "št" (Thursday) and "st" (Wednesday), or Marathi "मे" (May)
+        # and "म" (month), whose mark is a vowel sign. Such words keep their
+        # marks, so that text spelling them can still be told apart, unless a
+        # pattern of the locale, which is matched without marks, contains them.
+        meanings_by_form: dict[str, set[str | None]] = {}
+        for key, value in self._dictionary.items():
+            meanings_by_form.setdefault(normalize_unicode(key), set()).add(value)
+        patterns = normalize_unicode(
+            " ".join(
+                chain(
+                    self._relative_strings,
+                    *self.info.get("simplifications", []),
+                )
+            ).lower()
+        )
+        exact_words = {
+            unicodedata.normalize("NFKD", key): value
+            for key, value in self._dictionary.items()
+            if value is not None
+            and key != normalize_unicode(key)
+            and len(meanings_by_form[normalize_unicode(key)] - {None}) > 1
+            and not re.search(_any_word([normalize_unicode(key)]), patterns)
+        }
+        self._exact_words_regex = (
+            re.compile(
+                _any_word(sorted(exact_words, key=len, reverse=True)), re.IGNORECASE
+            )
+            if exact_words
+            else None
+        )
+
         new_dict: dict[str, str | None] = {}
         conflicting_keys = []
         for key, value in self._dictionary.items():
@@ -512,6 +551,7 @@ class NormalizedDictionary(Dictionary):
                 new_dict[normalized] = self._dictionary[key]
             elif normalized not in self._meanings:
                 unmerged_keys.add(key)
+        new_dict.update(exact_words)
         self._dictionary = new_dict
         meanings: dict[str, list[str]] = {}
         for key, key_meanings in self._meanings.items():
@@ -523,3 +563,12 @@ class NormalizedDictionary(Dictionary):
             )
         self._meanings = meanings
         self._relative_strings = list(map(normalize_unicode, self._relative_strings))
+
+    def normalize(self, string: str) -> str:
+        """Return *string* normalized like the words of the dictionary."""
+        if self._exact_words_regex is None:
+            return normalize_unicode(string)
+        parts = self._exact_words_regex.split(unicodedata.normalize("NFKD", string))
+        return "".join(
+            part if i % 2 else normalize_unicode(part) for i, part in enumerate(parts)
+        )

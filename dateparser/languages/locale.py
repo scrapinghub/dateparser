@@ -424,7 +424,7 @@ class Locale:
         date_string = self._translate_numerals(date_string)
         assert settings is not None
         if settings.NORMALIZE:
-            date_string = normalize_unicode(date_string)
+            date_string = self._normalize(date_string, settings=settings)
         date_string = self._simplify(date_string, settings=settings)
         dictionary = self._get_dictionary(settings)
         date_tokens = dictionary.split(date_string)
@@ -539,7 +539,7 @@ class Locale:
         date_string = self._translate_numerals(date_string)
         assert settings is not None
         if settings.NORMALIZE:
-            date_string = normalize_unicode(date_string)
+            date_string = self._normalize(date_string, settings=settings)
         date_string = self._simplify(date_string, settings=settings)
         dictionary = self._get_dictionary(settings)
         date_string_tokens = dictionary.split(date_string, keep_formatting)
@@ -1097,14 +1097,19 @@ class Locale:
         # in parallel.
         simplified_tokens = self._word_split(
             self._simplify(
-                normalize_unicode(original), settings=settings, english_year_words=False
+                self._normalize(original, settings=settings),
+                settings=settings,
+                english_year_words=False,
             ),
             settings=settings,
         )
         if len(original_tokens) == len(simplified_tokens):
             return original_tokens, simplified_tokens
 
-        original_keys = [normalize_unicode(token.lower()) for token in original_tokens]
+        original_keys = [
+            self._normalize(token.lower(), settings=settings)
+            for token in original_tokens
+        ]
         if len(original_tokens) < len(simplified_tokens):
             original_tokens = self._pad_with_empties(
                 original_tokens, original_keys, simplified_tokens
@@ -1163,7 +1168,7 @@ class Locale:
     def _simplify_split_align_exact(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
-        normalized = normalize_unicode(original)
+        normalized = self._normalize(original, settings=settings)
         simplified = self._simplify(
             normalized, settings=settings, english_year_words=False
         )
@@ -1558,6 +1563,9 @@ class Locale:
                 self._generate_dictionary()
             assert self._dictionary is not None
             return self._dictionary
+
+    def _normalize(self, string: str, settings: "Settings | None" = None) -> str:
+        return self._get_normalized_dictionary(settings).normalize(string)
 
     def _get_normalized_dictionary(
         self, settings: "Settings | None" = None

@@ -2704,6 +2704,30 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("mr", "बैठक 15 मे, 2026", "15 मे, 2026", datetime.datetime(2026, 5, 15)),
+            param(
+                "pa", "ਮੀਟਿੰਗ 13 ਜੂਨ 2026", "13 ਜੂਨ 2026", datetime.datetime(2026, 6, 13)
+            ),
+            param(
+                "sk",
+                "Porada bude v št o 10:00",
+                "v št o 10:00",
+                datetime.datetime(2026, 12, 17, 10),
+            ),
+        ]
+    )
+    def test_search_dates_words_that_differ_only_in_marks(
+        self, language: str, text: str, matched: str, expected: datetime.datetime
+    ) -> None:
+        result = search_dates(
+            text,
+            languages=[language],
+            settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 19)},
+        )
+        self.assertEqual(result, [(matched, expected)])
+
+    @parameterized.expand(
+        [
             param(
                 text="June 5 and next week",
                 language="en",
