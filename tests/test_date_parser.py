@@ -1232,6 +1232,33 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            # Marathi and Gujarati May lost its vowel sign and became "month"
+            param("15 मे, 2026", "mr", datetime(2026, 5, 15)),
+            param("15 મે, 2026", "gu", datetime(2026, 5, 15)),
+            # Punjabi June became January
+            param("13 ਜੂਨ 2026", "pa", datetime(2026, 6, 13)),
+            # Thai March became January
+            param("13 มี.ค. 2026", "th", datetime(2026, 3, 13)),
+            # Burmese January became June
+            param("2026 ဇန် 14", "my", datetime(2026, 1, 14)),
+            # Slovak Thursday became Wednesday
+            param("št", "sk", datetime(2026, 12, 17)),
+        ]
+    )
+    def test_words_that_differ_only_in_marks(
+        self, date_string: str, language: str, expected: datetime
+    ) -> None:
+        assert (
+            parse(
+                date_string,
+                languages=[language],
+                settings={"RELATIVE_BASE": datetime(2026, 12, 19)},
+            )
+            == expected
+        )
+
+    @parameterized.expand(
+        [
             param({}, datetime(2021, 4, 29, 6, tzinfo=timezone(timedelta(hours=2)))),
             param({"TO_TIMEZONE": "UTC"}, datetime(2021, 4, 29, 4, tzinfo=UTC)),
             param({"RETURN_AS_TIMEZONE_AWARE": False}, datetime(2021, 4, 29, 6)),

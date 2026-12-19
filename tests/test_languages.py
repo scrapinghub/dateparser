@@ -1300,6 +1300,38 @@ class TestBundledLanguages(BaseTestCase):
 
     @parameterized.expand(
         [
+            # Words that only their marks tell apart from another word
+            param("mr", "15 मे 2026", "15 may 2026"),
+            param("gu", "15 મે 2026", "15 may 2026"),
+            param("pa", "13 ਜੂਨ 2026", "13 june 2026"),
+            param("th", "13 มีค 2026", "13 march 2026"),
+            param("my", "2026 ဇန် 14", "2026 january 14"),
+            param("sk", "št 17. decembra 2026", "thursday 17. december 2026"),
+            param("sk", "ŠT 17. DECEMBRA 2026", "thursday 17. december 2026"),
+            param("az", "ça", "tuesday"),
+            # The other words keep their meaning
+            param("mr", "5 म", "5 month"),
+            param("pa", "13 ਜਨ 2026", "13 january 2026"),
+            param("th", "13 มค 2026", "13 january 2026"),
+            param("sk", "st 16. decembra 2026", "wednesday 16. december 2026"),
+            param("az", "ca", "thursday"),
+            # Marks that tell no words apart can still be left out
+            param("sk", "stvrtok 17. decembra 2026", "thursday 17. december 2026"),
+        ]
+    )
+    def test_words_that_differ_only_in_marks_translation(
+        self, shortname: str, datetime_string: str, expected_translation: str
+    ) -> None:
+        self.given_settings()
+        self.given_bundled_language(shortname)
+        # given_string() would normalize the string and so drop its marks.
+        self.translation = self.language.translate(
+            datetime_string, settings=self.settings
+        )
+        self.then_string_translated_to(expected_translation)
+
+    @parameterized.expand(
+        [
             # English
             param("en", "yesterday", "1 day ago"),
             param("en", "today", "0 day ago"),
