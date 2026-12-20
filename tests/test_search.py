@@ -1731,6 +1731,24 @@ class TestTranslateSearch(BaseTestCase):
                 ],
             ),
             param(
+                text="一刻钟后开会",
+                languages=["zh"],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 31, 23, 50)},
+                expected=[("一刻钟后", datetime.datetime(2027, 1, 1, 0, 5))],
+            ),
+            param(
+                text="3刻鐘後出發",
+                languages=["zh-Hant"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("3刻鐘後", datetime.datetime(2020, 6, 15, 12, 45))],
+            ),
+            param(
+                text="两刻钟前结束",
+                languages=["zh-Hans"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("两刻钟前", datetime.datetime(2020, 6, 15, 11, 30))],
+            ),
+            param(
                 text="我们大后天见面",
                 languages=["zh"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
