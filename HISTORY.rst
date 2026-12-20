@@ -19,6 +19,7 @@ New features:
   span of each date within the searched text (#379)
 - Parse dates written with Chinese numerals in the `zh`, `zh-Hans` and `zh-Hant`
   locales (#1569)
+- Parse ISO 8601 week dates (#1672)
 
 1.5.1 (2026-11-17)
 ------------------

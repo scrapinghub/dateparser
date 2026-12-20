@@ -20,7 +20,11 @@ from dateparser.freshness_date_parser import RelativeDelta, freshness_date_parse
 from dateparser.languages.loader import LocaleDataLoader
 from dateparser.languages.locale import _MAX_TRANSLATIONS, _VARIANT_LETTERS
 from dateparser.parser import _parse_absolute, _parse_nospaces, _StrictDateOrderError
-from dateparser.timezone_parser import _strip_tz, is_timezone_token
+from dateparser.timezone_parser import (
+    _strip_tz,
+    is_timezone_token,
+    pop_tz_offset_from_string,
+)
 from dateparser.utils import (
     _get_localzone,
     _get_missing_parts,
@@ -32,6 +36,7 @@ from dateparser.utils import (
     get_timezone_from_tz_string,
     set_correct_day_from_settings,
     set_correct_month_from_settings,
+    strip_braces,
 )
 from dateparser.utils.strptime import strptime as patched_strptime
 
@@ -666,6 +671,90 @@ _ISO_PATTERNS = (
     ),
 )
 
+_ISO_WEEK_PATTERNS = (
+    # extended format: YYYY-Www[-D][T hh:mm[:ss]]
+    re.compile(
+        r"""
+        (?P<year>\d{4})
+        -W
+        (?P<week>\d\d)
+        (?:
+            -
+            (?P<weekday>\d)
+            (?:
+                [T\s]
+                (?P<hour>\d\d)
+                :
+                (?P<minute>\d\d)
+                (?:
+                    :
+                    (?P<second>\d\d(?:[.,]\d*)?)
+                )?
+            )?
+        )?
+        """,
+        re.VERBOSE,
+    ),
+    # basic format: YYYYWww[D][Thhmm[ss]]
+    re.compile(
+        r"""
+        (?P<year>\d{4})
+        W
+        (?P<week>\d\d)
+        (?:
+            (?P<weekday>\d)
+            (?:
+                T
+                (?P<hour>\d\d)
+                (?P<minute>\d\d)
+                (?P<second>\d\d(?:[.,]\d*)?)?
+            )?
+        )?
+        """,
+        re.VERBOSE,
+    ),
+)
+
+
+def _parse_iso_week(
+    date_string: str,
+    settings: Settings,
+    tz: tzinfo | None = None,
+    date_order: str | None = None,
+) -> tuple[datetime, str, tuple[str, ...]]:
+    for pattern in _ISO_WEEK_PATTERNS:
+        match = pattern.fullmatch(date_string)
+        if match:
+            break
+    else:
+        raise ValueError(f"{date_string!r} is not an ISO 8601 week date")
+    weekday = int(match["weekday"]) if match["weekday"] is not None else None
+    iso_date = date.fromisocalendar(
+        int(match["year"]),
+        int(match["week"]),
+        weekday if weekday is not None else 1,
+    )
+    seconds = float((match["second"] or "0").replace(",", "."))
+    date_obj = datetime(
+        iso_date.year,
+        iso_date.month,
+        iso_date.day,
+        int(match["hour"] or 0),
+        int(match["minute"] or 0),
+        int(seconds),
+        min(round((seconds % 1) * 1_000_000), 999_999),
+    )
+    if weekday is None:
+        return date_obj, "week", ("year", "month", "day")
+    if match["hour"] is None:
+        return date_obj, "day", ("year", "month", "day")
+    period = "time" if settings.RETURN_TIME_AS_PERIOD else "day"
+    return date_obj, period, ("year", "month", "day", "time")
+
+
+def _is_iso_week_date(date_string: str) -> bool:
+    return any(pattern.fullmatch(date_string) for pattern in _ISO_WEEK_PATTERNS)
+
 
 def _parse_iso(
     date_string: str,
@@ -1113,6 +1202,22 @@ class DateDataParser:
         # multiple threads (previous_locales and the lazily detected languages).
         self._lock = threading.RLock()
 
+    def _parse_iso_week_date(self, date_string: str) -> DateData | None:
+        stripped_date_string, _ = pop_tz_offset_from_string(
+            strip_braces(date_string), settings=self._settings
+        )
+        if not _is_iso_week_date(stripped_date_string):
+            return None
+        try:
+            date_obj, period, parts = date_parser._parse_with_parts(
+                date_string,
+                parse_method=_parse_iso_week,
+                settings=self._settings,
+            )
+        except ValueError:
+            return DateData(date_obj=None, period="day", locale=None)
+        return DateData(date_obj=date_obj, period=period, parts=parts)
+
     def get_date_data(
         self, date_string: str, date_formats: Iterable[str] | None = None
     ) -> DateData:
@@ -1186,6 +1291,10 @@ class DateDataParser:
                 return localized_res
 
         date_string = sanitize_date(date_string)
+        if "iso" in self._settings.PARSERS:
+            week_date = self._parse_iso_week_date(date_string)
+            if week_date is not None:
+                return week_date
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
 

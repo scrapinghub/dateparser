@@ -384,9 +384,13 @@ The following parsers exist:
 -   ``'iso'``: Parses complete `ISO 8601
     <https://en.wikipedia.org/wiki/ISO_8601>`_ dates, optionally with a time,
     in both the extended and basic formats (e.g. “2021-06-29T12:30:45Z”,
-    “20210629T123045Z”). Dates written as 8 digits alone must be from the
-    years 1900 to 2099. It is tried after all other parsers, regardless of its
-    position in the list.
+    “20210629T123045Z”). It also parses ISO 8601 week dates in the extended
+    and basic formats (e.g. “2026-W05-3”, “2026W053”, “2026-W05”, “2026W05”),
+    where a week without a weekday is read as its Monday and out-of-range
+    weeks or weekdays are not parsed. Week dates are tried before the other
+    parsers, regardless of the position of ``'iso'`` in the list, while other
+    ISO dates are tried after all other parsers. Dates written as 8 digits
+    alone must be from the years 1900 to 2099.
 
     .. versionadded:: VERSION
 

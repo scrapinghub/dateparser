@@ -1,4 +1,4 @@
-from datetime import MAXYEAR, MINYEAR, datetime, timedelta, timezone
+from datetime import MAXYEAR, MINYEAR, UTC, datetime, timedelta, timezone
 from typing import Any
 from unittest import TestCase
 
@@ -373,7 +373,7 @@ class TestISOParser(TestCase):
 
     @parameterized.expand(
         [
-            param("20210101T000000Z", datetime(2021, 1, 1, tzinfo=timezone.utc)),
+            param("20210101T000000Z", datetime(2021, 1, 1, tzinfo=UTC)),
             param(
                 "20210101T123045,5-0330",
                 datetime(
@@ -398,6 +398,178 @@ class TestISOParser(TestCase):
             "2020-01-02T03:04"
         )
         self.assertEqual(date_data.period, "day")
+
+    @parameterized.expand(
+        [
+            param(
+                "2026-W05-3",
+                datetime(2026, 1, 28),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2026W053",
+                datetime(2026, 1, 28),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2026-W05",
+                datetime(2026, 1, 26),
+                "week",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2026W05",
+                datetime(2026, 1, 26),
+                "week",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2020-W01-1",
+                datetime(2019, 12, 30),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2020W011",
+                datetime(2019, 12, 30),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2020-W53-5",
+                datetime(2021, 1, 1),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2026-W05-7",
+                datetime(2026, 2, 1),
+                "day",
+                ("year", "month", "day"),
+            ),
+            param(
+                "2026-W05-3T10:20",
+                datetime(2026, 1, 28, 10, 20),
+                "day",
+                ("year", "month", "day", "time"),
+            ),
+            param(
+                "2026-W05-3 10:20:30,5",
+                datetime(2026, 1, 28, 10, 20, 30, 500000),
+                "day",
+                ("year", "month", "day", "time"),
+            ),
+            param(
+                "2026W053T1020",
+                datetime(2026, 1, 28, 10, 20),
+                "day",
+                ("year", "month", "day", "time"),
+            ),
+            param(
+                "2026W053T102030",
+                datetime(2026, 1, 28, 10, 20, 30),
+                "day",
+                ("year", "month", "day", "time"),
+            ),
+        ]
+    )
+    def test_week_dates(
+        self,
+        date_string: str,
+        expected: datetime,
+        period: str,
+        parts: tuple[str, ...],
+    ) -> None:
+        for languages in (None, ["en"]):
+            with self.subTest(languages=languages):
+                date_data = DateDataParser(languages=languages).get_date_data(
+                    date_string
+                )
+                self.assertEqual(date_data.date_obj, expected)
+                self.assertEqual(date_data.period, period)
+                self.assertEqual(date_data.parts, parts)
+                self.assertEqual(parse(date_string, languages=languages), expected)
+
+    def test_week_date_time_period_setting(self) -> None:
+        date_data = DateDataParser(
+            settings={"PARSERS": ["iso"], "RETURN_TIME_AS_PERIOD": True}
+        ).get_date_data("2026-W05-3T10:20")
+        self.assertEqual(date_data.date_obj, datetime(2026, 1, 28, 10, 20))
+        self.assertEqual(date_data.period, "time")
+        self.assertEqual(date_data.parts, ("year", "month", "day", "time"))
+
+    def test_week_date_with_utc_offset(self) -> None:
+        expected = datetime(2026, 1, 28, 10, 20, tzinfo=timezone(timedelta(hours=2)))
+        self.assertEqual(parse("2026-W05-3T10:20+0200"), expected)
+        self.assertEqual(parse("2026W053T1020+02:00"), expected)
+
+    @parameterized.expand(
+        [
+            "2026-W54",
+            "2026-W54-1",
+            "2026W540",
+            "2025-W53-1",
+            "2026-W00-1",
+            "2026-W05-0",
+            "2026-W05-8",
+            "0000-W01-1",
+        ]
+    )
+    def test_invalid_week_dates(self, date_string: str) -> None:
+        for languages in (None, ["en"]):
+            with self.subTest(languages=languages):
+                date_data = DateDataParser(languages=languages).get_date_data(
+                    date_string
+                )
+                self.assertIsNone(date_data.date_obj)
+                self.assertIsNone(parse(date_string, languages=languages))
+
+    @parameterized.expand(
+        [
+            "2026-W5",
+            "2026W5",
+            "2026-W053",
+            "2026W0530",
+            "2026-W05-3foo",
+        ]
+    )
+    def test_malformed_week_dates(self, date_string: str) -> None:
+        self.assertIsNone(_parse_iso_date(date_string))
+        self.assertIsNone(parse(date_string, settings={"PARSERS": ["iso"]}))
+
+    def test_week_dates_disabled(self) -> None:
+        parsers = [p for p in settings.PARSERS if p != "iso"]
+        self.assertEqual(
+            parse("2026-W05-3", settings={"PARSERS": parsers}),
+            datetime(2026, 5, 3),
+        )
+        self.assertIsNone(
+            parse(
+                "2026-W05-3",
+                languages=["en"],
+                settings={"PARSERS": parsers},
+            )
+        )
+
+    def test_regular_dates_unchanged(self) -> None:
+        for date_string, expected in (
+            ("2026-05-03", datetime(2026, 5, 3)),
+            ("20210503", datetime(2021, 5, 3)),
+        ):
+            for languages in (None, ["en"]):
+                with self.subTest(date_string=date_string, languages=languages):
+                    date_data = DateDataParser(languages=languages).get_date_data(
+                        date_string
+                    )
+                    self.assertEqual(date_data.date_obj, expected)
+                    self.assertEqual(date_data.period, "day")
+                    self.assertEqual(parse(date_string, languages=languages), expected)
+        self.assertEqual(
+            parse("next week", settings={"RELATIVE_BASE": datetime(2026, 12, 20)}),
+            datetime(2026, 12, 27),
+        )
 
     def test_disabled(self) -> None:
         parsers = [p for p in settings.PARSERS if p != "iso"]
