@@ -1617,6 +1617,18 @@ class TestTranslateSearch(BaseTestCase):
                 expected=None,
             ),
             param(
+                # A word before a list of complete dates must not make
+                # search_dates() read each date as a month and a year.
+                text="Opening day, 5 May 2020, 6 June 2021, 7 July 2022",
+                languages=["en"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    ("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                    ("6 June 2021", datetime.datetime(2021, 6, 6, 0, 0)),
+                    ("7 July 2022", datetime.datetime(2022, 7, 7, 0, 0)),
+                ],
+            ),
+            param(
                 text="Sep 15, 2026 10:50 AM Fifty years after Paris",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},

@@ -332,15 +332,26 @@ class _ExactLanguageSearch:
         possible_substrings_splits: Sequence[list[str]],
     ) -> tuple[list[tuple[DateData, bool]], list[str]]:
         rating: list[list[float]] = []
+        stats: list[tuple[int, int, bool]] = []
         for i in range(len(possible_parsed_splits)):
             num_substrings = len(possible_substrings_splits[i])
             num_substrings_without_digits = 0
             not_parsed = 0
+            num_coarse = 0
+            all_days = True
             for j, item in enumerate(possible_parsed_splits[i]):
                 if item[0]["date_obj"] is None:
                     not_parsed += 1
+                elif item[0]["period"] in ("month", "year"):
+                    num_coarse += 1
+                    all_days = False
+                elif item[0]["period"] != "day":
+                    all_days = False
                 if not any(char.isdigit() for char in possible_substrings_splits[i][j]):
                     num_substrings_without_digits += 1
+            stats.append(
+                (not_parsed, num_coarse, all_days and not_parsed < num_substrings)
+            )
             rating.append(
                 [
                     num_substrings,
@@ -355,6 +366,26 @@ class _ExactLanguageSearch:
             best_index, _best_rating = min(
                 enumerate(rating), key=lambda p: (p[1][1], p[1][0], p[1][2])
             )
+        # The share of unparsed pieces rewards cutting complete dates
+        # into fragments that each parse as a month or a year, since
+        # every extra fragment dilutes that share. When the winning
+        # split is made of such fragments and another split leaves the
+        # same number of pieces unparsed while keeping complete dates
+        # together, the complete dates are the better reading.
+        if stats[best_index][1] >= 2:
+            complete = [
+                i
+                for i, (not_parsed, _coarse, all_days) in enumerate(stats)
+                if all_days and not_parsed == stats[best_index][0]
+            ]
+            if complete:
+                best_index = max(
+                    complete,
+                    key=lambda i: (
+                        len(possible_substrings_splits[i]) - stats[i][0],
+                        -len(possible_substrings_splits[i]),
+                    ),
+                )
         return (
             possible_parsed_splits[best_index],
             possible_substrings_splits[best_index],
