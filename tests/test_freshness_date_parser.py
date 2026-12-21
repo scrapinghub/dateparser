@@ -1021,6 +1021,17 @@ class TestFreshnessDateDataParser(BaseTestCase):
         self.then_date_obj_is_exactly_this_time_ago(ago)
         self.then_period_is(period)
 
+    def test_urdu_hours_ago(self) -> None:
+        self.assertEqual(
+            dateparser.parse(
+                "12 گھنٹے قبل", languages=["ur"], settings={"RELATIVE_BASE": self.now}
+            ),
+            self.now - timedelta(hours=12),
+        )
+
+    def test_urdu_first_three_days_is_not_three_days_ago(self) -> None:
+        self.assertIsNone(dateparser.parse("پہلے 3 دن", languages=["ur"]))
+
     @parameterized.expand(
         [
             # English dates

@@ -1781,6 +1781,18 @@ class TestTranslateSearch(BaseTestCase):
                     ("On Dec 31, 2023", datetime.datetime(2023, 12, 31, 0, 0)),
                 ],
             ),
+            param(
+                text="یہ خبر ۳۰ منٹ پہلے شائع ہوئی",
+                languages=["ur"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("۳۰ منٹ پہلے", datetime.datetime(2020, 6, 15, 11, 30))],
+            ),
+            param(
+                text="یہ خبر ۳ ہفتے قبل شائع ہوئی",
+                languages=["ur"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[("۳ ہفتے قبل", datetime.datetime(2020, 5, 25, 12))],
+            ),
         ]
     )
     def test_date_search_function(

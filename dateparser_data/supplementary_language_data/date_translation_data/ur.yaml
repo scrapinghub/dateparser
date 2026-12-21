@@ -1,5 +1,12 @@
 monday:
     - سوموار
+week:
+    - ہفتے
+ago:
+    - قبل
+simplifications:
+    # پہلے means "ago" after a duration, but "first" before a number.
+    - '(?<=\d\s+(?:سیکنڈ|منٹ|گھنٹہ|گھنٹے|دن|ہفتہ|ہفتے|ماہ|مہینہ|سال)\s+)پہلے\b': قبل
 relative-type-regex:
     in \1 hour:
         - (\d+[.,]?\d*) گھنٹہ میں
