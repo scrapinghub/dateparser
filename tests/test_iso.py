@@ -25,6 +25,101 @@ def _parse_iso_date(date_string: str) -> dict[str, Any] | None:
 class TestISOParser(TestCase):
     @parameterized.expand(
         [
+            param("2026-W05", datetime(2026, 1, 26)),
+            param("2026-W05-3", datetime(2026, 1, 28)),
+            param("2020-W01-1", datetime(2019, 12, 30)),
+            param("2020-W53-5", datetime(2021, 1, 1)),
+            param("2026W05", datetime(2026, 1, 26)),
+            param("2026W053", datetime(2026, 1, 28)),
+            param("2026-W05-3 14:30", datetime(2026, 1, 28, 14, 30)),
+            param("2026W053T1430Z", datetime(2026, 1, 28, 14, 30, tzinfo=UTC)),
+            param("2026-W00", None),
+            param("2026-W54-1", None),
+            param("2021-W53-1", None),
+            param("2026-W05-0", None),
+            param("2026-W05-8", None),
+            param("2021W53", None),
+            param("2026W058", None),
+        ]
+    )
+    def test_week_dates(self, date_string: str, expected: datetime | None) -> None:
+        self.assertEqual(parse(date_string), expected)
+        self.assertEqual(parse(date_string, languages=["en"]), expected)
+
+    @parameterized.expand(
+        [
+            param("2026-w05-3"),
+            param("2026-W5-3"),
+            param("2026-W05-03"),
+            param("+2026-W05-3"),
+            param("-2026-W05-3"),
+            param("２０２６-W０５-３"),
+            param("2026-Ｗ05-5"),
+            param("２０２６－ｗ０５－３"),
+            param("²⁰²⁶-Ⓦ05-3"),
+        ]
+    )
+    def test_reject_week_candidates(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string))
+        parsers = [p for p in settings.PARSERS if p != "iso"]
+        self.assertIsNone(parse(date_string, settings={"PARSERS": parsers}))
+
+    def test_embedded_week_date(self) -> None:
+        self.assertIsNone(
+            parse("on 2026-W05-3 please", settings={"IGNORE_SURROUNDING_TEXT": True})
+        )
+
+    @parameterized.expand(
+        [
+            param("0001-W01-1T00:00+01:00"),
+            param("0001-01-01T00:00+01:00"),
+        ]
+    )
+    def test_timezone_overflow(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string, settings={"TIMEZONE": "UTC"}))
+        self.assertIsNone(
+            parse(date_string, settings={"TIMEZONE": "UTC", "PARSERS": ["iso"]})
+        )
+
+    def test_week_date_with_iso_disabled(self) -> None:
+        parsers = [p for p in settings.PARSERS if p != "iso"]
+        self.assertIsNone(parse("2026-W05-3", settings={"PARSERS": parsers}))
+
+    def test_week_date_settings(self) -> None:
+        actual = parse(
+            "2026-W05",
+            settings={
+                "PARSERS": ["iso"],
+                "RELATIVE_BASE": datetime(2000, 3, 15),
+                "PREFER_DAY_OF_MONTH": "last",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+                "TIMEZONE": "UTC",
+            },
+        )
+        self.assertEqual(actual, datetime(2026, 1, 26, tzinfo=UTC))
+
+    def test_non_week_dates(self) -> None:
+        base = datetime(2026, 1, 1)
+        self.assertEqual(
+            parse("now-2026w3d", settings={"RELATIVE_BASE": base}),
+            base - timedelta(weeks=2026, days=3),
+        )
+        self.assertEqual(
+            parse("now-2026w12h", settings={"RELATIVE_BASE": base}),
+            base - timedelta(weeks=2026, hours=12),
+        )
+        self.assertEqual(
+            parse("now-2026W3d", settings={"RELATIVE_BASE": base}),
+            base - timedelta(weeks=2026, days=3),
+        )
+        self.assertEqual(
+            parse("2026 weeks ago", settings={"RELATIVE_BASE": base}),
+            base - timedelta(weeks=2026),
+        )
+        self.assertEqual(parse("2026-05-03"), datetime(2026, 5, 3))
+
+    @parameterized.expand(
+        [
             param("2017-06-22", True),
             param("201706-22", False),
             param("2017-0622", False),

@@ -30,6 +30,7 @@ from dateparser.utils import (
     get_next_leap_year,
     get_previous_leap_year,
     get_timezone_from_tz_string,
+    normalize_unicode,
     set_correct_day_from_settings,
     set_correct_month_from_settings,
 )
@@ -642,6 +643,13 @@ def _translate_names(
         )
 
 
+# Also detect embedded or malformed candidates, including non-ASCII digits.
+# Leave compact durations such as now-2026w3d to locale simplifications.
+_RE_ISO_WEEK_CANDIDATE = re.compile(r"\d{4}(?![Ww]\d{1,9}[ydhmsYDHMS])-?[Ww]\d")
+_RE_ISO_WEEK = re.compile(
+    r"(?P<year>[0-9]{4})(?P<sep>-?)W(?P<week>[0-9]{2})"
+    r"(?:(?P=sep)(?P<weekday>[0-9]))?(?=$|[T\s])"
+)
 _ISO_PATTERNS = (
     # extended format
     re.compile(
@@ -879,7 +887,7 @@ class _DateLocaleParser:
                 # Only raised with an explicit DATE_ORDER, which leaves a single
                 # candidate order.
                 raise
-            except ValueError:
+            except (OverflowError, ValueError):
                 continue
         return None
 
@@ -1204,22 +1212,54 @@ class DateDataParser:
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
 
+        # Locales may drop the W or read it as a relative number of weeks.
+        # Resolve the week first and leave the time and zone to the ISO parser.
+        week = _RE_ISO_WEEK.match(date_string)
+        if not week and (
+            _RE_ISO_WEEK_CANDIDATE.search(date_string)
+            or (
+                not date_string.isascii()
+                and _RE_ISO_WEEK_CANDIDATE.search(normalize_unicode(date_string))
+            )
+        ):
+            return DateData(period="day")
+        parsed_date = None
+        if week:
+            if "iso" not in self._settings.PARSERS:
+                return DateData(period="day")
+            try:
+                day = date.fromisocalendar(
+                    int(week["year"]), int(week["week"]), int(week["weekday"] or 1)
+                )
+            except ValueError:
+                return DateData(period="day")
+            suffix = date_string[week.end() :]
+            calendar_date = day.isoformat()
+            if re.match(r"T[0-9]{4}", suffix):
+                calendar_date = calendar_date.replace("-", "")
+            date_string = calendar_date + suffix
+
         try:
-            parsed_date = self._parse_using_applicable_locales(
-                date_string, date_formats
-            ) or self._parse_with_short_roman_year(date_string, date_formats)
+            if not week:
+                parsed_date = self._parse_using_applicable_locales(
+                    date_string, date_formats
+                ) or self._parse_with_short_roman_year(date_string, date_formats)
             if not parsed_date and "iso" in self._settings.PARSERS:
                 try:
                     date_obj, period, parts = date_parser._parse_with_parts(
                         date_string, parse_method=_parse_iso, settings=self._settings
                     )
-                except ValueError:
+                except (OverflowError, ValueError):
                     pass
                 else:
                     parsed_date = DateData(
                         date_obj=date_obj, period=period, parts=parts
                     )
-            if not parsed_date and self._settings.IGNORE_SURROUNDING_TEXT:
+            if (
+                not week
+                and not parsed_date
+                and self._settings.IGNORE_SURROUNDING_TEXT
+            ):
                 # The whole string could not be parsed as a date. Retry,
                 # ignoring unrecognized words at the edges of the string, so
                 # that a date wrapped in harmless extra text is still parsed
