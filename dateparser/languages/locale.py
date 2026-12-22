@@ -1079,8 +1079,12 @@ class Locale:
     def _simplify_split_align(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
-        if self._uses_chinese_numeral_dates and _has_chinese_numeral_date(
-            normalize_unicode(original)
+        # A quarter-hour phrase becomes several tokens (e.g. 一刻钟后 -> +15分).
+        # Map them back to the phrase rather than to the surrounding text.
+        if self._uses_chinese_numeral_dates and (
+            "刻钟" in original
+            or "刻鐘" in original
+            or _has_chinese_numeral_date(normalize_unicode(original))
         ):
             return self._simplify_split_align_exact(original, settings=settings)
         return self._simplify_split_align_original(original, settings=settings)
