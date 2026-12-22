@@ -54,6 +54,8 @@ relative-type-regex:
         - vor (\d+[.,]?\d*)\s*s
 
 simplifications:
+    # An era marker only counts after a 4-digit year: "79 n. Chr." is not 1979.
+    - \b(\d{4})\s*n\.?\s?chr\b\.?: \1
     - einer: '1'
     - einem: '1'
     - ein: '1'

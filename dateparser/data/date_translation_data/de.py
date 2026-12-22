@@ -316,6 +316,9 @@ info = {
     ],
     "simplifications": [
         {
+            "\\b(\\d{4})\\s*n\\.?\\s?chr\\b\\.?": "\\1"
+        },
+        {
             "einer": "1"
         },
         {
