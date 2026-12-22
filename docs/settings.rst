@@ -29,7 +29,7 @@ Date Order
    >>> parse('le 02-03-2016')  # detects french, hence, uses DMY date order
    datetime.datetime(2016, 3, 2, 0, 0)
 
-.. note:: There's no language level default ``DATE_ORDER`` associated with `en` language. That's why it assumes ``MDY`` which is :obj:``settings <dateparser.conf.settings>`` default. If the language has a default ``DATE_ORDER`` associated, supplying custom date order will not be applied unless we set ``PREFER_LOCALE_DATE_ORDER`` to ``False``:
+.. note:: There's no language level default ``DATE_ORDER`` associated with `en` language. That's why it assumes ``MDY`` which is :obj:`settings <dateparser.conf.settings>` default. If the language has a default ``DATE_ORDER`` associated, supplying custom date order will not be applied unless we set ``PREFER_LOCALE_DATE_ORDER`` to ``False``:
 
     >>> parse('le 02-03-2016', settings={'DATE_ORDER': 'MDY'})
     datetime.datetime(2016, 3, 2, 0, 0)  # MDY didn't apply
@@ -377,7 +377,8 @@ The following parsers exist:
     tried then, and without ``date_formats`` nothing is parsed.
 
 -   ``'absolute-time'``: Parses dates and times expressed in absolute form
-    (e.g. “May 4th”, “1991-05-17”). It takes into account settings such as
+    (e.g. “May 4th”, “1991-05-17”, “19910517”), with 8-digit dates limited to
+    the years 1900 to 2099. It takes into account settings such as
     ``DATE_ORDER`` or ``PREFER_LOCALE_DATE_ORDER``.
 
 -   ``'iso'``: Parses complete `ISO 8601
