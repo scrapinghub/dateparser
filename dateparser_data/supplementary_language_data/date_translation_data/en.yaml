@@ -230,7 +230,9 @@ relative-type-regex:
 
 simplifications:
     # An era marker only counts after a 4-digit year: "79 CE" is not 1979.
-    - \b(\d{4})\s*c\.?e\b\.?: \1
+    # It becomes the skip word "ad", as search_dates() matches original and
+    # translated words by position.
+    - \b(\d{4})\s*c\.?e\b\.?: \1 ad
     - (\d+[.,]?\d*)\s*mons?\b: \1 month
     # Before "a: 1" below, so that "a.m." does not turn into "1.m." (with "m"
     # then read as the "minute" abbreviation) and "8:45 p.m." does not lose
