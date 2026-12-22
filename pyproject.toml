@@ -1,7 +1,8 @@
 [build-system]
-build-backend = "setuptools.build_meta"
+build-backend = "hatchling.build"
 requires = [
-    "setuptools >= 77.0",
+    "hatch-fancy-pypi-readme >= 22.4.0",
+    "hatchling >= 1.27.0",
 ]
 
 [project]
@@ -51,13 +52,53 @@ History = "https://dateparser.readthedocs.io/en/stable/history.html"
 [project.scripts]
 dateparser-download = "dateparser_cli.cli:entrance"
 
-[tool.setuptools]
-include-package-data = true
-zip-safe = false
+# Of dateparser_data and dateparser_scripts, only the modules are packaged: the
+# JSON and YAML files in dateparser_data are inputs of the scripts, which
+# generate dateparser/data from them.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/dateparser",
+    "/dateparser_cli",
+    "/dateparser_data/*.py",
+    "/dateparser_scripts/*.py",
+    "/docs",
+    "/tests",
+    "/AUTHORS.rst",
+    "/CONTRIBUTING.rst",
+    "/HISTORY.rst",
+    "/LICENSE",
+    "/README.rst",
+]
 
-[tool.setuptools.packages.find]
-namespaces = false
-exclude = ["tests", "tests.*"]
+[tool.hatch.build.targets.wheel]
+include = [
+    "/dateparser",
+    "/dateparser_cli",
+    "/dateparser_data/*.py",
+    "/dateparser_scripts/*.py",
+]
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/x-rst"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.rst"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+text = "\n\n"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "HISTORY.rst"
+
+# Remove `.. raw:: html` blocks, which are not supported by PyPI.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(?m)^\.\. raw:: html\n(?:^[ \t].*\n|^[ \t]*\n)*?\n\n'
+replacement = ""
+
+# Remove the Sphinx roles of HISTORY.rst, which PyPI does not support either.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = ":mod:|:class:|:func:"
+replacement = ""
 
 [tool.sphinx-scrapy]
 python-version = "3.14"  # Keep in sync with .github/workflows/main.yml

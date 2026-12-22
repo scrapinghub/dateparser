@@ -427,10 +427,7 @@ class TestTranslateSearch(BaseTestCase):
                 "de",
                 "Die UdSSR blieb gemäß dem Neutralitätspakt "
                 "vom 13. April 1941 gegenüber Japan vorerst neutral.",
-                [
-                    ("Die", datetime.datetime(1999, 12, 28, 0, 0)),
-                    ("13. April 1941", datetime.datetime(1941, 4, 13, 0, 0)),
-                ],
+                [("13. April 1941", datetime.datetime(1941, 4, 13, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
             # Indonesian
@@ -491,6 +488,18 @@ class TestTranslateSearch(BaseTestCase):
                     ("2 września 1945", datetime.datetime(1945, 9, 2, 0, 0)),
                     ("8 maja 1945", datetime.datetime(1945, 5, 8, 0, 0)),
                 ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Nie przyjdę dziś o 11:00",
+                [("dziś o 11:00", datetime.datetime(2000, 1, 1, 11, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Nie wiem, czy spotkanie będzie 5 maja 2020.",
+                [("5 maja 2020", datetime.datetime(2020, 5, 5, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
             # Portuguese
@@ -1146,6 +1155,14 @@ class TestTranslateSearch(BaseTestCase):
                 expected=[("Em outubro de 1936", datetime.datetime(1936, 10, 1, 0, 0))],
             ),
             param(
+                text="Am 9. November 1989 fiel die Mauer.",
+                languages=None,
+                settings=None,
+                expected=[
+                    ("Am 9. November 1989", datetime.datetime(1989, 11, 9, 0, 0))
+                ],
+            ),
+            param(
                 text="19 марта 2001, 20 марта, 21 марта был отличный день.",
                 languages=["en", "ru"],
                 settings=None,
@@ -1592,12 +1609,18 @@ class TestTranslateSearch(BaseTestCase):
                 # "32" it translates to has no single word of the original to
                 # line up with, and split_around_skipped_words() gives up
                 # rather than align them wrongly. Nothing else in this file
-                # reaches that guard, so keep this case even though the
-                # result is None.
+                # reaches that guard. split_off_trailing_words() then splits
+                # the text where its words are the same in the translation.
                 text="thirty two months after March 2010",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
-                expected=None,
+                expected=[
+                    (
+                        "thirty two months after",
+                        datetime.datetime(2023, 2, 15, 12, 0),
+                    ),
+                    ("March 2010", datetime.datetime(2010, 3, 15, 0, 0)),
+                ],
             ),
             param(
                 text="Sep 15, 2026 10:50 AM Fifty years after Paris",
