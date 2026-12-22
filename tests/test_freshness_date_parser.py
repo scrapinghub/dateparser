@@ -2877,6 +2877,15 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("the 1st of this month", date(2010, 6, 1), time(13, 15)),
             param("the 20 day of next month", date(2010, 7, 20), time(13, 15)),
             param("30th of next month at 5pm", date(2010, 7, 30), time(17, 0)),
+            # AM/PM before the hour
+            param("어제 오후 3시", date(2010, 6, 3), time(15, 0)),
+            param("내일 오전 9시", date(2010, 6, 5), time(9, 0)),
+            param("오늘 오후 3시 30분", date(2010, 6, 4), time(15, 30)),
+            param("어제 오후 3시 5분", date(2010, 6, 3), time(15, 5)),
+            param("3일 전 오후 3시", date(2010, 6, 1), time(15, 0)),
+            param("昨日午後3時", date(2010, 6, 3), time(15, 0)),
+            param("明日午前9時", date(2010, 6, 5), time(9, 0)),
+            param("今日午後3時30分", date(2010, 6, 4), time(15, 30)),
         ]
     )
     def test_freshness_date_with_relative_base(

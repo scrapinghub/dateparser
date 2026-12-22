@@ -468,6 +468,41 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "ko",
+                '10월 27일 (화) 오후 7시)">',
+                [
+                    (
+                        '10월 27일 (화) 오후 7시)">',
+                        datetime.datetime(2000, 10, 27, 19, 0),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ko",
+                "2026년 10월 27일 오후 7:30+09:00",
+                [
+                    (
+                        "2026년 10월 27일 오후 7:30+09:00",
+                        datetime.datetime(
+                            2026,
+                            10,
+                            27,
+                            19,
+                            30,
+                            tzinfo=datetime.timezone(timedelta(hours=9)),
+                        ),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ko",
+                "공개(오전 11시)",
+                [("11시", datetime.datetime(2000, 1, 1, 11, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Persian
             param(
                 "fa",

@@ -191,6 +191,10 @@ class _time_parser:
         "%H:%M:%S.%f",
         "%I:%M:%S.%f %p",
         "%H:%M %p",
+        # Some languages, e.g. Korean, put AM/PM first ("오후 3시" -> "pm 3:00").
+        "%p %I:%M:%S",
+        "%p %I:%M",
+        "%p %I",
     ]
 
     def __call__(self, timestring: str) -> time:
