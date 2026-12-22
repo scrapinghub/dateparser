@@ -324,6 +324,24 @@ class TestStaticTzInfo(BaseTestCase):
             ValueError, ["Not naive datetime (tzinfo is already set)"]
         )
 
+    def test_normalize_parsed_offset(self) -> None:
+        parsed = parse("2026-11-21T05:00+01:00")
+        assert parsed is not None
+        zone = parsed.tzinfo
+        assert isinstance(zone, StaticTzInfo)
+        self.assertIs(zone.normalize(parsed), parsed)
+
+        utc = datetime(2026, 11, 21, 23, 30, tzinfo=timezone("UTC"))
+        normalized = zone.normalize(utc)
+        self.assertIs(normalized.tzinfo, zone)
+        self.assertEqual(normalized.replace(tzinfo=None), datetime(2026, 11, 22, 0, 30))
+        self.assertEqual(normalized, utc)
+
+    def test_normalize_rejects_naive_datetime(self) -> None:
+        zone = StaticTzInfo("UTC", timedelta(0))
+        with self.assertRaises(ValueError):
+            zone.normalize(datetime(2026, 11, 21))
+
     def when_date_is_localized(self, given_date: datetime) -> None:
         try:
             self.localized_date = self.timezone_info.localize(given_date)
