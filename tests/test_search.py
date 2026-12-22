@@ -1717,6 +1717,33 @@ class TestTranslateSearch(BaseTestCase):
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
                 expected=[("半小时后", datetime.datetime(2020, 6, 15, 12, 30))],
             ),
+            param(
+                text="请在半小时后再来，明天见",
+                languages=["zh"],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
+                expected=[
+                    ("在半小时后", datetime.datetime(2026, 12, 14, 12, 0)),
+                    ("明天", datetime.datetime(2026, 12, 15, 11, 30)),
+                ],
+            ),
+            param(
+                text="半个小时前",
+                languages=["zh-Hans"],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
+                expected=[("半个小时前", datetime.datetime(2026, 12, 14, 11, 0))],
+            ),
+            param(
+                text="半個小時前",
+                languages=["zh-Hant"],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
+                expected=[("半個小時前", datetime.datetime(2026, 12, 14, 11, 0))],
+            ),
+            param(
+                text="一個半小時前",
+                languages=["zh-Hant"],
+                settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
+                expected=None,
+            ),
             # Do not extract "half an hour" from "an hour and a half".
             param(
                 text="一個半小時後見面",

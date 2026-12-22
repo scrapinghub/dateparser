@@ -89,7 +89,7 @@ def _has_weekday_modifier(text: str) -> bool:
     return any(_is_weekday_modifier(word) for word in text.split())
 
 
-_STRIPPED_CHARS = " .,:：-'\""
+_STRIPPED_CHARS = " .,:：，、-'\""
 
 
 def _clean_substring(substring: str, skip: AbstractSet[str]) -> str:

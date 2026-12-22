@@ -985,8 +985,10 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("5 分鐘前", ago={"minutes": 5}, period="day"),
             # zh-Hans
             param("3周前", ago={"weeks": 3}, period="week"),
+            param("半个小时前", ago={"minutes": 30}, period="day"),
             # zh-Hant
             param("2 年前", ago={"years": 2}, period="year"),
+            param("半個小時前", ago={"minutes": 30}, period="day"),
             # zu
             param("21 izinsuku ezedlule", ago={"days": 21}, period="day"),
         ]
