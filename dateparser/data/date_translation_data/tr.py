@@ -22,7 +22,8 @@ info = {
     ],
     "may": [
         "may",
-        "mayıs"
+        "mayıs",
+        "mayis"
     ],
     "june": [
         "haz",
@@ -52,11 +53,13 @@ info = {
     "november": [
         "kas",
         "kasım",
+        "kasim",
         "Ka"
     ],
     "december": [
         "ara",
         "aralık",
+        "aralik",
         "Ar"
     ],
     "monday": [
