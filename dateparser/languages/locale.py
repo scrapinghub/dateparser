@@ -347,6 +347,8 @@ class Locale:
     _normalized_relative_translations: dict[re.Pattern[str], str] | None = None
     _relative_phrase_triggers: tuple[set[str], set[str]] | None = None
     _normalized_relative_phrase_triggers: tuple[set[str], set[str]] | None = None
+    _dictionary_phrase_starts: frozenset[str] | None = None
+    _normalized_dictionary_phrase_starts: frozenset[str] | None = None
     _abbreviations: list[str] | None = None
     _sentence_splitter: re.Pattern[str] | None = None
     _split_dictionary: dict[str, str | None] | None = None
@@ -746,6 +748,45 @@ class Locale:
                 trigger_set.add(word.lower())
         return leading_triggers, post_digit_triggers
 
+    def _get_dictionary_phrase_starts(
+        self, settings: "Settings | None" = None
+    ) -> frozenset[str]:
+        r"""Return the first word of every dictionary entry of more than two
+        words, e.g. English "day after tomorrow", used to cheaply rule out,
+        before :meth:`_match_dictionary_phrase` joins and looks up a whole
+        window of tokens, a token that could not possibly start such a
+        phrase. An entry of two words or fewer, such as a weekday-modifier
+        one, is matched separately, without this method's help."""
+        assert settings is not None
+        with self._lock:
+            if settings.NORMALIZE:
+                if self._normalized_dictionary_phrase_starts is None:
+                    self._normalized_dictionary_phrase_starts = (
+                        self._generate_dictionary_phrase_starts(settings=settings)
+                    )
+                return self._normalized_dictionary_phrase_starts
+            if self._dictionary_phrase_starts is None:
+                self._dictionary_phrase_starts = (
+                    self._generate_dictionary_phrase_starts(settings=settings)
+                )
+            return self._dictionary_phrase_starts
+
+    def _generate_dictionary_phrase_starts(
+        self, settings: "Settings | None" = None
+    ) -> frozenset[str]:
+        assert settings is not None
+        dictionary = self._get_dictionary(settings=settings)
+        # SKIP_TOKENS is a per-call settings value, unlike the rest of
+        # *dictionary*, which this method's own cache (keyed only on
+        # NORMALIZE) assumes is fixed for the locale: leaving a SKIP_TOKENS
+        # entry's first word in the result would make a later call, with a
+        # different SKIP_TOKENS, see a stale one.
+        return frozenset(
+            entry.split(" ", 1)[0]
+            for entry in dictionary
+            if entry.count(" ") >= 2 and entry not in settings.SKIP_TOKENS
+        )
+
     def translate_search(  # noqa: PLR0912, PLR0915
         self, search_string: str, settings: "Settings | None" = None
     ) -> tuple[list[str], list[str]]:
@@ -762,6 +803,7 @@ class Locale:
         leading_triggers, post_digit_triggers = self._get_relative_phrase_triggers(
             settings=settings
         )
+        dictionary_phrase_starts = self._get_dictionary_phrase_starts(settings=settings)
         translated: list[Any] = []
         original: list[Any] = []
         for sentence in sentences:
@@ -836,11 +878,42 @@ class Locale:
                         settings=settings,
                     )
                 )
+                dictionary_phrase = (
+                    word not in dashes
+                    and word.strip(PUNCTUATION) in dictionary_phrase_starts
+                    and self.shortname.split("-")[0]
+                    not in word_joint_unsupported_languages
+                    and self._match_dictionary_phrase(
+                        simplified_tokens, i, dictionary, settings=settings
+                    )
+                )
                 if word in {"", " "}:
                     translated_chunk.append(word)
                     original_chunk.append(original_tokens[i])
                 elif relative_phrase:
                     translated_text, consumed = relative_phrase
+                    translated_chunk.append(translated_text)
+                    original_chunk.append(
+                        self._join_chunk(
+                            [
+                                token
+                                for token in original_tokens[i : i + consumed]
+                                if token
+                            ],
+                            settings=settings,
+                        )
+                    )
+                    skip_until = i + consumed - 1
+                elif dictionary_phrase:
+                    translated_text, consumed = dictionary_phrase
+                    if translated_chunk and not self._in_dictionary(word, dictionary):
+                        # The first word would end the chunk on its own, e.g.
+                        # "il" in "30 septembre 2026 il y a 20 heures", so the
+                        # entry starts a new chunk.
+                        translated.append(translated_chunk)
+                        translated_chunk = []
+                        original.append(original_chunk)
+                        original_chunk = []
                     translated_chunk.append(translated_text)
                     original_chunk.append(
                         self._join_chunk(
@@ -1346,6 +1419,33 @@ class Locale:
             for pattern, replacement in relative_translations.items():
                 if pattern.match(joined):
                     return pattern.sub(replacement, joined), end - start
+        return None
+
+    def _match_dictionary_phrase(
+        self,
+        tokens: list[str],
+        start: int,
+        dictionary: Dictionary,
+        settings: "Settings | None",
+    ) -> tuple[str, int] | None:
+        """Return the translation and the number of tokens consumed for the
+        longest fixed dictionary entry of more than two words (e.g. English
+        "day after tomorrow") that starts at *start* in *tokens*, with any
+        punctuation around it kept the way :meth:`_translate_token` keeps it
+        for a single token - or None if no such entry starts there. An entry
+        of two words or fewer, such as a weekday-modifier one, is matched by
+        the caller instead."""
+        last = min(len(tokens), start + _MAX_RELATIVE_PHRASE_WORDS)
+        for end in range(last, start + 2, -1):
+            window = tokens[start:end]
+            if any(token in ("", " ") for token in window):
+                continue
+            joined = self._join_chunk(window, settings=settings)
+            if not self._in_dictionary(joined, dictionary):
+                continue
+            translation = self._translate_token(joined, dictionary)
+            if translation:
+                return translation, end - start
         return None
 
     @staticmethod

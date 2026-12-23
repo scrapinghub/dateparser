@@ -400,5 +400,9 @@ class TestISOParser(TestCase):
         self.assertEqual(date_data.period, "day")
 
     def test_disabled(self) -> None:
+        # "20210629" is not used here: absolute-time parses a bare 8-digit
+        # string as an ISO 8601 basic date itself since gh-1421, with no need
+        # for the iso parser. "20200102T030405" still needs it, since
+        # absolute-time's tokenizer does not parse its glued-together time.
         parsers = [p for p in settings.PARSERS if p != "iso"]
-        self.assertIsNone(parse("20210629", settings={"PARSERS": parsers}))
+        self.assertIsNone(parse("20200102T030405", settings={"PARSERS": parsers}))
