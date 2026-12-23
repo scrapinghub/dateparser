@@ -930,6 +930,20 @@ class TestTranslateSearch(BaseTestCase):
         )
         self.assertEqual([date[:2] for date in result], expected)
 
+    def test_full_dates_after_unparsed_day(self) -> None:
+        self.assertEqual(
+            search_dates(
+                "Opening day, 5 May 2020, 6 June 2021, 7 July 2022",
+                languages=["en"],
+                settings={"RELATIVE_BASE": relative_base},
+            ),
+            [
+                ("5 May 2020", datetime.datetime(2020, 5, 5)),
+                ("6 June 2021", datetime.datetime(2021, 6, 6)),
+                ("7 July 2022", datetime.datetime(2022, 7, 7)),
+            ],
+        )
+
     def test_no_relative_base_leak_across_split_candidates(self) -> None:
         """The first date of a text must not inherit RELATIVE_BASE left over
         from a different, unrelated candidate split explored earlier for the

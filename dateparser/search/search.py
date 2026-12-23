@@ -332,15 +332,18 @@ class _ExactLanguageSearch:
         possible_substrings_splits: Sequence[list[str]],
     ) -> tuple[list[tuple[DateData, bool]], list[str]]:
         rating: list[list[float]] = []
+        leftovers: list[list[str]] = []
         for i in range(len(possible_parsed_splits)):
             num_substrings = len(possible_substrings_splits[i])
             num_substrings_without_digits = 0
-            not_parsed = 0
+            unparsed = []
             for j, item in enumerate(possible_parsed_splits[i]):
                 if item[0]["date_obj"] is None:
-                    not_parsed += 1
+                    unparsed.append(possible_substrings_splits[i][j])
                 if not any(char.isdigit() for char in possible_substrings_splits[i][j]):
                     num_substrings_without_digits += 1
+            leftovers.append(unparsed)
+            not_parsed = len(unparsed)
             rating.append(
                 [
                     num_substrings,
@@ -352,8 +355,15 @@ class _ExactLanguageSearch:
                     else (float(num_substrings_without_digits) / float(num_substrings)),
                 ]
             )
-            best_index, _best_rating = min(
-                enumerate(rating), key=lambda p: (p[1][1], p[1][0], p[1][2])
+        best_index, _best_rating = min(
+            enumerate(rating), key=lambda p: (p[1][1], p[1][0], p[1][2])
+        )
+        # If the same text is left unparsed, prefer fewer matches. Splitting
+        # a date into a month and a year artificially lowers the failure rate.
+        if remaining := leftovers[best_index]:
+            best_index = min(
+                (i for i, words in enumerate(leftovers) if words == remaining),
+                key=lambda i: (rating[i][0], rating[i][2]),
             )
         return (
             possible_parsed_splits[best_index],
