@@ -43,6 +43,20 @@ class TestISOParser(TestCase):
 
     @parameterized.expand(
         [
+            param("2026-W05-3", datetime(2026, 1, 28)),
+            param("2026-W05", datetime(2026, 1, 26)),
+            param("2026W05", datetime(2026, 1, 26)),
+            param("2026W053", datetime(2026, 1, 28)),
+            param("2020-W01-1", datetime(2019, 12, 30)),
+        ]
+    )
+    def test_week_date_formats_with_default_parsers(
+        self, date_string: str, expected: datetime
+    ) -> None:
+        assert parse(date_string) == expected
+
+    @parameterized.expand(
+        [
             param("2017-06-22", True),
             param("201706-22", False),
             param("2017-0622", False),

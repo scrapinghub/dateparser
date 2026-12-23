@@ -642,7 +642,7 @@ def _translate_names(
         )
 
 
-_ISO_PATTERNS = (
+_ISO_WEEK_PATTERNS = (
     # extended ISO week-date format
     re.compile(
         r"""
@@ -683,6 +683,9 @@ _ISO_PATTERNS = (
         """,
         re.VERBOSE,
     ),
+)
+
+_ISO_PATTERNS = _ISO_WEEK_PATTERNS + (
     # extended format
     re.compile(
         r"""
@@ -1260,10 +1263,24 @@ class DateDataParser:
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
 
+        parsed_date = None
+        if "iso" in self._settings.PARSERS and any(
+            pattern.fullmatch(date_string) for pattern in _ISO_WEEK_PATTERNS
+        ):
+            try:
+                date_obj, period, parts = date_parser._parse_with_parts(
+                    date_string, parse_method=_parse_iso, settings=self._settings
+                )
+            except ValueError:
+                pass
+            else:
+                parsed_date = DateData(date_obj=date_obj, period=period, parts=parts)
         try:
-            parsed_date = self._parse_using_applicable_locales(
-                date_string, date_formats
-            ) or self._parse_with_short_roman_year(date_string, date_formats)
+            parsed_date = (
+                parsed_date
+                or self._parse_using_applicable_locales(date_string, date_formats)
+                or self._parse_with_short_roman_year(date_string, date_formats)
+            )
             if not parsed_date and "iso" in self._settings.PARSERS:
                 try:
                     date_obj, period, parts = date_parser._parse_with_parts(
