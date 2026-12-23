@@ -906,6 +906,14 @@ class Locale:
                     skip_until = i + consumed - 1
                 elif dictionary_phrase:
                     translated_text, consumed = dictionary_phrase
+                    if translated_chunk and not self._in_dictionary(word, dictionary):
+                        # The first word would end the chunk on its own, e.g.
+                        # "il" in "30 septembre 2026 il y a 20 heures", so the
+                        # entry starts a new chunk.
+                        translated.append(translated_chunk)
+                        translated_chunk = []
+                        original.append(original_chunk)
+                        original_chunk = []
                     translated_chunk.append(translated_text)
                     original_chunk.append(
                         self._join_chunk(

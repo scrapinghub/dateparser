@@ -2214,6 +2214,15 @@ class TestTranslateSearch(BaseTestCase):
                     ("at noon", datetime.datetime(2020, 2, 13, 12, 0)),
                 ],
             ),
+            param(
+                # The phrase's first word, "this", has no meaning of its own,
+                # so it must not be read as continuing the date before it.
+                text="10 May 2020 and this coming friday",
+                expected=[
+                    ("10 May 2020", datetime.datetime(2020, 5, 10)),
+                    ("this coming friday", datetime.datetime(2020, 2, 14)),
+                ],
+            ),
         ]
     )
     def test_search_dates_multiword_relative_phrase(
@@ -2226,6 +2235,25 @@ class TestTranslateSearch(BaseTestCase):
             text, languages=["en"], settings={"RELATIVE_BASE": relative_base}
         )
         self.assertEqual(result, expected)
+
+    def test_search_dates_multiword_relative_phrase_does_not_swallow_a_preceding_date(
+        self,
+    ) -> None:
+        # French "il y a" ("ago") is a three-word dictionary entry whose
+        # first word, "il", has no meaning of its own: it must start a new
+        # chunk instead of being absorbed into the date before it.
+        result = search_dates(
+            "30 septembre 2026 Il y a 20 heures",
+            languages=["fr"],
+            settings={"RELATIVE_BASE": relative_base},
+        )
+        self.assertEqual(
+            result,
+            [
+                ("30 septembre 2026", datetime.datetime(2026, 9, 30)),
+                ("Il y a 20 heures", datetime.datetime(2020, 2, 13, 0, 7, 6)),
+            ],
+        )
 
     def test_search_dates_keeps_the_quantity_of_a_relative_expression_at_the_end_of_a_sentence(
         self,
