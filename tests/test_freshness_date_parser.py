@@ -2501,6 +2501,38 @@ class TestFreshnessDateDataParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("خلال يومين", datetime(2026, 12, 24, 12)),
+            param("خلال ساعتين", datetime(2026, 12, 22, 14)),
+            param("خلال أسبوعين", datetime(2027, 1, 5, 12)),
+            param("خلال 3 أسابيع", datetime(2027, 1, 12, 12)),
+            param("خلال 3 أيام", datetime(2026, 12, 25, 12)),
+            param("خلال ساعة", datetime(2026, 12, 22, 13)),
+            param("خلال دقيقتين", datetime(2026, 12, 22, 12, 2)),
+            param("خلال شهرين", datetime(2027, 2, 22, 12)),
+            param("خلال 3 سنوات", datetime(2029, 12, 22, 12)),
+            param("بعد يومين", datetime(2026, 12, 24, 12)),
+            param("بعد 3 أيام", datetime(2026, 12, 25, 12)),
+            param("بعد أسبوع", datetime(2026, 12, 29, 12)),
+            param("بعد ٣ أسابيع", datetime(2027, 1, 12, 12)),
+            param("بعد ثانيتين", datetime(2026, 12, 22, 12, 0, 2)),
+            param("بعد سنتين", datetime(2028, 12, 22, 12)),
+            param("بعد عامين", datetime(2028, 12, 22, 12)),
+            param("بعد 3 أشهر", datetime(2027, 3, 22, 12)),
+            param("بعد 5 ثوان", datetime(2026, 12, 22, 12, 0, 5)),
+            param("قبل يومين", datetime(2026, 12, 20, 12)),
+            param("منذ ساعتين", datetime(2026, 12, 22, 10)),
+            param("اليوم", datetime(2026, 12, 22, 12)),
+        ]
+    )
+    def test_arabic_relative_dates(self, date_string: str, expected: datetime) -> None:
+        self.given_parser(settings={"RELATIVE_BASE": datetime(2026, 12, 22, 12)})
+        self.given_date_string(date_string)
+        self.when_date_is_parsed()
+        self.then_error_was_not_raised()
+        self.assertEqual(self.result["date_obj"], expected)
+
+    @parameterized.expand(
+        [
             param("15th of Aug, 2014 Diane Bennett"),
             param("4 heures ago"),
             param("the 31st of this month"),
