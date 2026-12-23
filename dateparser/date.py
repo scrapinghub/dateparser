@@ -111,6 +111,7 @@ RE_SANITIZE_SKIP = re.compile(
     r"\t|\n|\r|\u00bb|,\s\u0432\b|\u200e|\xb7|\u200f|\u064e|\u064f", flags=re.M
 )
 RE_SANITIZE_RUSSIAN = re.compile(r"([\W\d])\u0433\.", flags=re.I | re.U)
+RE_SANITIZE_LITHUANIAN_DAY = re.compile(r"(\d{1,2})\s+d\.", flags=re.I | re.U)
 RE_SANITIZE_CROATIAN = re.compile(
     r"(?<!\d)(\d+)\.\s?(\d+)\.\s?(\d+)\.( u)?", flags=re.I | re.U
 )
@@ -278,6 +279,7 @@ def sanitize_date(date_string: str) -> str:
     date_string = RE_SANITIZE_RUSSIAN.sub(
         r"\1 ", date_string
     )  # remove 'г.' (Russian for year) but not in words
+    date_string = RE_SANITIZE_LITHUANIAN_DAY.sub(r"\1 ", date_string)
     date_string = RE_SANITIZE_CROATIAN.sub(
         r"\1.\2.\3 ", date_string
     )  # extra '.' and 'u' interferes with parsing relative fractional dates
