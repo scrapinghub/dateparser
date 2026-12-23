@@ -119,7 +119,7 @@ RE_SANITIZE_DECIMAL_COMMA = re.compile(
     r"(?<=\d:\d{2}:\d{2}),(?=(\d{3,})(\s*[ap]\.?m\b)?)", flags=re.I
 )
 RE_SANITIZE_ISO_HOUR = re.compile(
-    r"^([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]))"
+    r"^([0-9]{4}-(?:[0-9]{2}-[0-9]{2}|W[0-9]{2}-[0-9])T(?:[01][0-9]|2[0-3]))"
     r"(?=Z?$|[+-][0-9]{2}:?[0-9]{2}$)"
 )
 RE_SANITIZE_ON = re.compile(r"^.*?on:\s+(.*)")
@@ -642,15 +642,17 @@ def _translate_names(
         )
 
 
+_ISO_WEEK_PREFIX = re.compile(r"(?:\d{4}|\+\d{5,})-?W\d\d")
 _ISO_PATTERNS = (
     # extended format
     re.compile(
         r"""
         (?P<year>\d{4}|\+\d{5,})
         -
-        (?P<month>\d\d)
-        -
-        (?P<day>\d\d)
+        (?:
+            (?P<month>\d\d) - (?P<day>\d\d)
+          | W(?P<week>\d\d)(?:-(?P<weekday>\d))?
+        )
         (?:
             [T\s]
             (?P<hour>\d\d)
@@ -668,8 +670,10 @@ _ISO_PATTERNS = (
     re.compile(
         r"""
         (?P<year>\d{4}|\+\d{5,})
-        (?P<month>\d\d)
-        (?P<day>\d\d)
+        (?:
+            (?P<month>\d\d)(?P<day>\d\d)
+          | W(?P<week>\d\d)(?P<weekday>\d)?
+        )
         (?:
             T
             (?P<hour>\d\d)
@@ -682,27 +686,46 @@ _ISO_PATTERNS = (
 )
 
 
+class _NotISODate(ValueError):
+    """The string does not match an ISO format, so other parsers may try it."""
+
+
 def _parse_iso(
     date_string: str,
     settings: Settings,
     tz: tzinfo | None = None,
     date_order: str | None = None,
 ) -> tuple[datetime, str, tuple[str, ...]]:
+    if tz is not None:
+        # Removing a time zone like " UTC" can leave a trailing space.
+        date_string = date_string.rstrip()
     for pattern in _ISO_PATTERNS:
         match = pattern.fullmatch(date_string)
         if match:
             break
     else:
-        raise ValueError(f"{date_string!r} is not an ISO 8601 date")
+        raise _NotISODate(f"{date_string!r} is not an ISO 8601 date")
+    year = int(match["year"])
     # Outside these years, 8 bare digits are far more often a phone number or
     # an ID than a date.
-    if date_string.isdigit() and not 1900 <= int(match["year"]) <= 2099:
+    if date_string.isdigit() and not 1900 <= year <= 2099:
         raise ValueError(f"{date_string!r} is not a date from 1900 to 2099")
+    if match["week"] is not None:
+        week_date = date.fromisocalendar(
+            year, int(match["week"]), int(match["weekday"] or 1)
+        )
+        year, month, day = week_date.year, week_date.month, week_date.day
+        if match["weekday"] is None:
+            if match["hour"] is not None:
+                raise ValueError("An ISO week date with a time requires a weekday")
+            return datetime(year, month, day), "week", ("year", "month", "day")
+    else:
+        month, day = int(match["month"]), int(match["day"])
     seconds = float((match["second"] or "0").replace(",", "."))
     date_obj = datetime(
-        int(match["year"]),
-        int(match["month"]),
-        int(match["day"]),
+        year,
+        month,
+        day,
         int(match["hour"] or 0),
         int(match["minute"] or 0),
         int(seconds),
@@ -1201,6 +1224,16 @@ class DateDataParser:
                 return localized_res
 
         date_string = sanitize_date(date_string)
+        # Locales can drop the W (Polish) or read it as weeks ago (German).
+        # Only a full ISO match rules out these readings, even if out of range.
+        if "iso" in self._settings.PARSERS and _ISO_WEEK_PREFIX.match(date_string):
+            try:
+                return self._parse_iso_date(date_string)
+            except _NotISODate:
+                pass
+            except (ValueError, OverflowError):
+                return DateData(period="day")
+
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
 
@@ -1210,15 +1243,9 @@ class DateDataParser:
             ) or self._parse_with_short_roman_year(date_string, date_formats)
             if not parsed_date and "iso" in self._settings.PARSERS:
                 try:
-                    date_obj, period, parts = date_parser._parse_with_parts(
-                        date_string, parse_method=_parse_iso, settings=self._settings
-                    )
+                    parsed_date = self._parse_iso_date(date_string)
                 except ValueError:
-                    pass
-                else:
-                    parsed_date = DateData(
-                        date_obj=date_obj, period=period, parts=parts
-                    )
+                    parsed_date = None
             if not parsed_date and self._settings.IGNORE_SURROUNDING_TEXT:
                 # The whole string could not be parsed as a date. Retry,
                 # ignoring unrecognized words at the edges of the string, so
@@ -1240,6 +1267,12 @@ class DateDataParser:
             parsed_date.period = "quarter"
             parsed_date.parts = ("year",)
         return parsed_date or DateData(date_obj=None, period="day", locale=None)
+
+    def _parse_iso_date(self, date_string: str) -> DateData:
+        date_obj, period, parts = date_parser._parse_with_parts(
+            date_string, parse_method=_parse_iso, settings=self._settings
+        )
+        return DateData(date_obj=date_obj, period=period, parts=parts)
 
     def _parse_with_localized_formats(
         self, date_string: str, date_formats: Iterable[str]

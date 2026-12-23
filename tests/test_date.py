@@ -2270,6 +2270,122 @@ YMD = ("year", "month", "day")
 
 
 @pytest.mark.parametrize(
+    ("text", "expected", "period"),
+    [
+        ("2026-W05-3", datetime(2026, 1, 28), "day"),
+        ("2026W053", datetime(2026, 1, 28), "day"),
+        ("2026-W05", datetime(2026, 1, 26), "week"),
+        ("2026W05", datetime(2026, 1, 26), "week"),
+        ("2020-W01-1", datetime(2019, 12, 30), "day"),
+        ("2020W011", datetime(2019, 12, 30), "day"),
+        ("2020-W53-7", datetime(2021, 1, 3), "day"),
+        ("2026-W53", datetime(2026, 12, 28), "week"),
+    ],
+)
+def test_iso_week_date(text: str, expected: datetime, period: str) -> None:
+    data = date.DateDataParser().get_date_data(text)
+    assert data.date_obj == expected
+    assert data.period == period
+    assert data.parts == YMD
+    assert data.locale is None
+    assert dateparser.parse(text, languages=["en"]) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("2026-W05-3T14:30:00", datetime(2026, 1, 28, 14, 30)),
+        ("2026-W05-3 14:30", datetime(2026, 1, 28, 14, 30)),
+        ("2026-W05-3T14Z", datetime(2026, 1, 28, 14, tzinfo=real_datetime.UTC)),
+        (
+            "2026-W05-3T14:30 UTC",
+            datetime(2026, 1, 28, 14, 30, tzinfo=real_datetime.UTC),
+        ),
+        (
+            "2026-W05-3T14:30:00Z",
+            datetime(2026, 1, 28, 14, 30, tzinfo=real_datetime.UTC),
+        ),
+        (
+            "2026-W05-3T14:30:00+02:00",
+            datetime(2026, 1, 28, 14, 30, tzinfo=dttz(timedelta(hours=2))),
+        ),
+        (
+            "2026W053T143000,5Z",
+            datetime(2026, 1, 28, 14, 30, 0, 500000, real_datetime.UTC),
+        ),
+    ],
+)
+def test_iso_week_date_with_time(text: str, expected: datetime) -> None:
+    data = date.DateDataParser().get_date_data(text)
+    assert data.date_obj == expected
+    assert data.date_obj.utcoffset() == expected.utcoffset()
+    assert data.period == "day"
+    assert data.parts == (*YMD, "time")
+    assert data.locale is None
+
+
+def test_iso_week_date_settings() -> None:
+    parser = date.DateDataParser(
+        settings={
+            "PARSERS": ["iso"],
+            "PREFER_DATES_FROM": "future",
+            "RELATIVE_BASE": datetime(2030, 1, 1),
+            "REQUIRE_PARTS": ["year", "month", "day"],
+            "TIMEZONE": "+0200",
+            "TO_TIMEZONE": "UTC",
+            "RETURN_AS_TIMEZONE_AWARE": True,
+            "RETURN_TIME_AS_PERIOD": True,
+        }
+    )
+    data = parser.get_date_data("2026-W05-3T01:30")
+    assert data.date_obj == datetime(2026, 1, 27, 23, 30, tzinfo=real_datetime.UTC)
+    assert data.date_obj.utcoffset() == timedelta(0)
+    assert data.period == "time"
+    assert parser.get_date_data("2026W05").period == "week"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2026-W00",
+        "2026-W54",
+        "2025-W53",
+        "2025-W53-1",
+        "2026-W05-0",
+        "2026-W05-8",
+        "2026W00",
+        "2026W54",
+        "2026W058",
+        "2026-W05-8T14:30:00Z",
+        "2026W053T2500",
+        "2026-W05T14:30",
+    ],
+)
+def test_invalid_iso_week_date(text: str) -> None:
+    assert dateparser.parse(text) is None
+
+
+def test_iso_week_date_precedence() -> None:
+    assert dateparser.parse(
+        "2026-W05-3", languages=["pl"], settings={"PARSERS": ["absolute-time"]}
+    ) == datetime(2026, 5, 3)
+    assert dateparser.parse("2026-w05-3", settings={"PARSERS": ["iso"]}) is None
+
+
+def test_iso_week_prefix_in_relative_date() -> None:
+    base = datetime(2026, 1, 1)
+    assert dateparser.parse(
+        "2026W05d", languages=["en"], settings={"RELATIVE_BASE": base}
+    ) == base - timedelta(weeks=2026, days=5)
+
+
+def test_search_iso_week_date() -> None:
+    assert search_dates("Due 2026-W05-3", languages=["en"], strategy="ngram") == [
+        ("2026-W05-3", datetime(2026, 1, 28))
+    ]
+
+
+@pytest.mark.parametrize(
     ("date_string", "date_formats", "settings", "expected"),
     [
         ("2017", None, None, ("year",)),
