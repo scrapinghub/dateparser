@@ -110,7 +110,7 @@ def __getattr__(name: str) -> Any:
 RE_SANITIZE_SKIP = re.compile(
     r"\t|\n|\r|\u00bb|,\s\u0432\b|\u200e|\xb7|\u200f|\u064e|\u064f", flags=re.M
 )
-RE_SANITIZE_RUSSIAN = re.compile(r"([\W\d])\u0433\.", flags=re.I | re.U)
+RE_SANITIZE_RUSSIAN = re.compile(r"([\W\d])\u0433\.?", flags=re.I | re.U)
 RE_SANITIZE_CROATIAN = re.compile(
     r"(?<!\d)(\d+)\.\s?(\d+)\.\s?(\d+)\.( u)?", flags=re.I | re.U
 )
