@@ -160,6 +160,10 @@ in:
 
 simplifications:
     - nie(?=\.?,?\s*\d): niedz
+    # "się" (oneself) reads as "sie" (August) once accents are removed. Right
+    # after a word other than "w" (in), it is only August if a year follows, as
+    # in "od sie 2020".
+    - '(?<=[^\W\d]\s+)(?<!\bw\s+)sie(?!\.?\s*\d{4}(?![\d\-/:]|\.\d))': siebie
     - dziś: 0 dnia
     - dzisiaj: 0 dnia
     - onegdaj: 2 dnia

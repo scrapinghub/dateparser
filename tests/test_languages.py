@@ -261,6 +261,11 @@ class TestBundledLanguages(BaseTestCase):
             ),  # Issue #1302: "o" removed, whitespace preserved
             param("pl", "nie, 12 lip 2020 10:00", "sunday 12 july 2020 10:00"),
             param("pl", "Nie. 12.07.2020", "sunday. 12.07.2020"),
+            param("pl", "5 sie 2020", "5 august 2020"),
+            param("pl", "sie 2020", "august 2020"),
+            param("pl", "śr., 5 sie 2020", "wednesday. 5 august 2020"),
+            param("pl", "w sie", " august"),
+            param("pl", "środa, sie 5", "wednesday august 5"),
             # Ukrainian
             param("uk", "30 листопада 2013 о 04:27", "30 november 2013 04:27"),
             param("uk", "22 верес 2021 о 07:37", "22 september 2021 07:37"),

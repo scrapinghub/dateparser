@@ -401,4 +401,4 @@ class TestISOParser(TestCase):
 
     def test_disabled(self) -> None:
         parsers = [p for p in settings.PARSERS if p != "iso"]
-        self.assertIsNone(parse("20210629", settings={"PARSERS": parsers}))
+        self.assertIsNone(parse("20210629T101112", settings={"PARSERS": parsers}))
