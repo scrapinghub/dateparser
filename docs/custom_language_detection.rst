@@ -65,4 +65,3 @@ Wrapper for boilerplate for implementing custom language detections::
         """
         # here you can apply your own logic
         return language_codes
-

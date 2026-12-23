@@ -208,7 +208,7 @@ class TestDateParser(BaseTestCase):
             param("1. Sept 2000", datetime(2000, 9, 1)),
             param("18.10.14 um 22:56 Uhr", datetime(2014, 10, 18, 22, 56)),
             param("12-Mär-2014", datetime(2014, 3, 12)),
-            param("Mit 13:14", datetime(2012, 11, 7, 13, 14)),
+            param("Mi 13:14", datetime(2012, 11, 7, 13, 14)),
             param("23. März 18.37 Uhr", datetime(2012, 3, 23, 18, 37)),
             # Czech dates
             param("pon 16. čer 2014 10:07:43", datetime(2014, 6, 16, 10, 7, 43)),
@@ -496,7 +496,7 @@ class TestDateParser(BaseTestCase):
             param("26. Juli 2014", datetime(2014, 7, 26)),
             param("18.10.14 um 22:56 Uhr", datetime(2014, 10, 18, 22, 56)),
             param("12-Mär-2014", datetime(2014, 3, 12)),
-            param("Mit 13:14", datetime(2012, 11, 7, 13, 14)),
+            param("Mi 13:14", datetime(2012, 11, 7, 13, 14)),
             # Czech dates
             param("pon 16. čer 2014 10:07:43", datetime(2014, 6, 16, 10, 7, 43)),
             param("13 Srpen, 2014", datetime(2014, 8, 13)),
@@ -675,6 +675,7 @@ class TestDateParser(BaseTestCase):
                 datetime(2016, 9, 23, 2, 34, 51),
             ),
             param("2021/06/05 19:36:22 -5:00", datetime(2021, 6, 6, 0, 36, 22)),
+            param("2021-01-15T10:30:00.000+13:45", datetime(2021, 1, 14, 20, 45)),
             param("Thu, 19 Jan 2023 10:45:00 +03", datetime(2023, 1, 19, 7, 45)),
             param("19 Jan 2023 10:45:00 -04", datetime(2023, 1, 19, 14, 45)),
             # RFC 2822 email dates carry a numeric offset plus a redundant,
@@ -1312,6 +1313,8 @@ class TestDateParser(BaseTestCase):
             param("2017-06-22", languages=["it"], expected=datetime(2017, 6, 22)),
             param("2017-06-10", languages=["it"], expected=datetime(2017, 6, 10)),
             param("2017-06-22", languages=["fr"], expected=datetime(2017, 6, 22)),
+            param("20170622", languages=None, expected=datetime(2017, 6, 22)),
+            param("20170610", languages=["fr"], expected=datetime(2017, 6, 10)),
             param(
                 "2015-05-02T10:20:19+0000",
                 languages=["fr"],
@@ -1794,6 +1797,31 @@ class TestDateParser(BaseTestCase):
         self.when_date_is_parsed(date_string)
         self.then_date_was_parsed_by_date_parser()
         self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param("20240201", datetime(2024, 2, 1)),
+            param("20240201\n", datetime(2024, 2, 1)),
+            param("19000101", datetime(1900, 1, 1)),
+            param("20991231", datetime(2099, 12, 31)),
+            param("18991231", None),
+            param("21000101", None),
+            param("10111213", None),
+            param("01022024", None),
+            param("01022024", datetime(2024, 2, 1), {"DATE_ORDER": "DMY"}),
+            param("20240201", datetime(2024, 2, 1), {"DATE_ORDER": "MDY"}),
+            param("20240201", datetime(2024, 1, 2), {"DATE_ORDER": "YDM"}),
+            param("10111213", None, {"DATE_ORDER": "MDY"}),
+            param("20240213", None, {"DATE_ORDER": "YDM", "STRICT_DATE_ORDER": "all"}),
+        ]
+    )
+    def test_eight_digits(
+        self,
+        date_string: str,
+        expected: datetime | None,
+        settings: dict[str, Any] | None = None,
+    ) -> None:
+        self.assertEqual(expected, parse(date_string, settings=settings))
 
     @parameterized.expand(
         [
@@ -3130,6 +3158,14 @@ class TestDateParser(BaseTestCase):
                 # A missing part is not checked.
                 param("DEC 95", datetime(1995, 12, 24), order="MDY"),
                 param("12/95", datetime(1995, 12, 24), order="MDY"),
+                # A day and a year need PREFER_MONTH_OF_YEAR to fill in the
+                # month (#1530).
+                param(
+                    "13/2020",
+                    datetime(2020, 6, 13),
+                    order="MDY",
+                    settings={"PREFER_MONTH_OF_YEAR": "current"},
+                ),
                 # A two-digit year is still the last resort (#519).
                 param("DEC 95", datetime(1995, 12, 24), order="YMD"),
                 param("5 Dec 99", datetime(1999, 12, 5), order="DYM"),
