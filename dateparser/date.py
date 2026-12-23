@@ -643,6 +643,46 @@ def _translate_names(
 
 
 _ISO_PATTERNS = (
+    # extended ISO week-date format
+    re.compile(
+        r"""
+        (?P<year>\d{4})
+        -
+        W
+        (?P<week>\d\d)
+        (?:
+            -
+            (?P<weekday>[1-7])
+        )?
+        (?:
+            [T\s]
+            (?P<hour>\d\d)
+            :
+            (?P<minute>\d\d)
+            (?:
+                :
+                (?P<second>\d\d(?:[.,]\d*)?)
+            )?
+        )?
+        """,
+        re.VERBOSE,
+    ),
+    # basic ISO week-date format
+    re.compile(
+        r"""
+        (?P<year>\d{4})
+        W
+        (?P<week>\d\d)
+        (?P<weekday>[1-7])?
+        (?:
+            T
+            (?P<hour>\d\d)
+            (?P<minute>\d\d)
+            (?P<second>\d\d(?:[.,]\d*)?)?
+        )?
+        """,
+        re.VERBOSE,
+    ),
     # extended format
     re.compile(
         r"""
@@ -699,15 +739,31 @@ def _parse_iso(
     if date_string.isdigit() and not 1900 <= int(match["year"]) <= 2099:
         raise ValueError(f"{date_string!r} is not a date from 1900 to 2099")
     seconds = float((match["second"] or "0").replace(",", "."))
-    date_obj = datetime(
-        int(match["year"]),
-        int(match["month"]),
-        int(match["day"]),
-        int(match["hour"] or 0),
-        int(match["minute"] or 0),
-        int(seconds),
-        min(round((seconds % 1) * 1_000_000), 999_999),
-    )
+    if match.groupdict().get("week") is not None:
+        try:
+            week_date = datetime.fromisocalendar(
+                int(match["year"]),
+                int(match["week"]),
+                int(match["weekday"] or 1),
+            )
+        except ValueError as exc:
+            raise ValueError(f"{date_string!r} is not a valid ISO 8601 week date") from exc
+        date_obj = week_date.replace(
+            hour=int(match["hour"] or 0),
+            minute=int(match["minute"] or 0),
+            second=int(seconds),
+            microsecond=min(round((seconds % 1) * 1_000_000), 999_999),
+        )
+    else:
+        date_obj = datetime(
+            int(match["year"]),
+            int(match["month"]),
+            int(match["day"]),
+            int(match["hour"] or 0),
+            int(match["minute"] or 0),
+            int(seconds),
+            min(round((seconds % 1) * 1_000_000), 999_999),
+        )
     if match["hour"] is None:
         return date_obj, "day", ("year", "month", "day")
     period = "time" if settings.RETURN_TIME_AS_PERIOD else "day"

@@ -25,6 +25,24 @@ def _parse_iso_date(date_string: str) -> dict[str, Any] | None:
 class TestISOParser(TestCase):
     @parameterized.expand(
         [
+            param("2026-W05-3", datetime(2026, 1, 28)),
+            param("2026-W05", datetime(2026, 1, 26)),
+            param("2026W05", datetime(2026, 1, 26)),
+            param("2026W053", datetime(2026, 1, 28)),
+            param("2020-W53-5", datetime(2021, 1, 1)),
+            param("2026-W54", None),
+        ]
+    )
+    def test_week_date_formats(self, date_string: str, expected: datetime | None) -> None:
+        actual = _parse_iso_date(date_string)
+        assert actual == (
+            {"date_obj": expected, "period": "day", "locale": None}
+            if expected is not None
+            else None
+        )
+
+    @parameterized.expand(
+        [
             param("2017-06-22", True),
             param("201706-22", False),
             param("2017-0622", False),
