@@ -26,6 +26,11 @@ from tests import BaseTestCase, digits_unknown_to_int
 
 
 class TestDateRangeFunction(BaseTestCase):
+    def test_reversed_dates_in_same_month(self) -> None:
+        start = real_datetime.date(2024, 5, 20)
+        end = real_datetime.date(2024, 5, 10)
+        self.assertEqual(list(date.date_range(start, end, months=1)), [])
+
     def setUp(self) -> None:
         super().setUp()
         self.result: list[real_datetime.date] = NotImplemented

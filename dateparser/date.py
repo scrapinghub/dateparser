@@ -188,6 +188,8 @@ def date_range(begin: _D, end: _D, **kwargs: Any) -> Iterator[_D]:
             raise ValueError(f"Invalid argument: {arg}")
 
     step = relativedelta(**kwargs) if kwargs else relativedelta(days=1)
+    if begin > end:
+        return
 
     date = begin
     if step.years or step.months:
