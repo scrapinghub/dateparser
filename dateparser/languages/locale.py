@@ -1079,9 +1079,67 @@ class Locale:
     def _simplify_split_align(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
-        if self._uses_chinese_numeral_dates:
+        if self._uses_chinese_numeral_dates and (
+            _has_chinese_numeral_date(normalize_unicode(original))
+            or self._has_token_alignment_changing_relative_simplification(
+                original, settings=settings
+            )
+        ):
             return self._simplify_split_align_exact(original, settings=settings)
         return self._simplify_split_align_original(original, settings=settings)
+
+    def _has_token_alignment_changing_relative_simplification(
+        self, original: str, settings: "Settings | None"
+    ) -> bool:
+        """Whether a relative simplification crosses token boundaries or
+        changes their count, so the source text needs span-based alignment.
+        """
+        assert settings is not None
+        normalized = normalize_unicode(original).lower()
+        tokens = self._word_split(normalized, settings=settings)
+        boundaries: set[int] = set()
+        dictionary = self._get_dictionary(settings=settings)
+        cursor = 0
+        for token in tokens:
+            start = normalized.find(token, cursor)
+            if start < 0:
+                continue
+            end = start + len(token)
+            if end < len(normalized):
+                boundaries.add(end)
+            cursor = end
+
+        for rule in self._get_simplifications(settings=settings):
+            pattern, replacement = next(iter(rule.items()))
+            for match in pattern.finditer(normalized):
+                simplified = match.expand(replacement)
+                simplified_tokens = self._word_split(simplified, settings=settings)
+                meanings = [
+                    dictionary[token]
+                    for token in simplified_tokens
+                    if token in dictionary
+                ]
+                translated_words = {
+                    word
+                    for meaning in meanings
+                    if isinstance(meaning, str)
+                    for word in meaning.split()
+                }
+                has_unit = not translated_words.isdisjoint(_FRESHNESS_WORDS)
+                has_direction = bool(translated_words & {"ago", "in"}) or (
+                    "+" in simplified_tokens
+                )
+                if not (has_unit and has_direction):
+                    continue
+                if any(
+                    match.start() < boundary < match.end() for boundary in boundaries
+                ):
+                    return True
+                if len(self._word_split(match[0], settings=settings)) != len(
+                    simplified_tokens
+                ):
+                    return True
+        return False
 
     def _simplify_split_align_original(
         self, original: str, settings: "Settings | None"
@@ -1186,11 +1244,10 @@ class Locale:
         if text != simplified:
             return self._simplify_split_align_original(original, settings=settings)
 
-        # Read source spans from the original text when normalization preserves
-        # its length, keeping the casing and spelling as written.
-        source = (
-            original if len(original) == len(normalized_lower) else normalized_lower
-        )
+        # Normalization only moves positions when it changes the length, so in
+        # the usual case the tokens can be read from the text as it was written.
+        lowered = original.lower()
+        source = lowered if len(lowered) == len(normalized_lower) else normalized_lower
         aligned: list[str] = []
         cursor = 0
         for token in simplified_tokens:
