@@ -256,7 +256,7 @@ class TestTranslateSearch(BaseTestCase):
             param(
                 "zh",
                 "不過大多數人仍多把第二次世界大戰的爆發定為1939年9月1日德國入侵波蘭開始，這次入侵行動隨即導致英國與法國向德國宣戰。",
-                [("1939年9月1", datetime.datetime(1939, 9, 1, 0, 0))],
+                [("1939年9月1日", datetime.datetime(1939, 9, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
             # Czech
@@ -1737,6 +1737,20 @@ class TestTranslateSearch(BaseTestCase):
                 languages=["zh-Hant"],
                 settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
                 expected=[("半個小時前", datetime.datetime(2026, 12, 14, 11, 0))],
+            ),
+            param(
+                text="2020年5月3日 10:30 UTC，半小时前",
+                languages=["zh"],
+                settings=None,
+                expected=[
+                    (
+                        "2020年5月3日 10:30 UTC",
+                        datetime.datetime(
+                            2020, 5, 3, 10, 30, tzinfo=StaticTzInfo("UTC", timedelta(0))
+                        ),
+                    ),
+                    ("半小时前", datetime.datetime(2020, 5, 3, 10, 0)),
+                ],
             ),
             param(
                 text="一個半小時前",
