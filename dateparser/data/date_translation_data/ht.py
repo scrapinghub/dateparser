@@ -416,7 +416,7 @@ info = {
             "mwens\\s(?:pase|ke)\\s(\\d++[.,]?\\d*+)\\s?(?:h|z?è)\\b": "\\1 èdtan"
         },
         {
-            "(sa gen(?:yen)?|sa fè|nan|aprè)\\s+(\\d++[.,]?\\d*+)\\s*z?è\\b": "\\1 \\2 èdtan"
+            "(sa gen(?:yen)?|sa fè|nan|aprè)\\s+(?:anviwon\\s+)?(\\d++[.,]?\\d*+)\\s*z?è\\b": "\\1 \\2 èdtan"
         },
         {
             "(?<!ant\\s+)(\\d{1,2})\\s*z?è\\s+(\\d{2})\\b": "\\1:\\2"

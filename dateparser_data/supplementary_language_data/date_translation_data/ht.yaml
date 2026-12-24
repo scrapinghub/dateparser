@@ -248,7 +248,7 @@ simplifications:
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?(?:s|seg)\b: \1 segond
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?m\b: \1 minit
     - mwens\s(?:pase|ke)\s(\d+[.,]?\d*)\s?(?:h|z?è)\b: \1 èdtan
-    - (sa gen(?:yen)?|sa fè|nan|aprè)\s+(\d+[.,]?\d*)\s*z?è\b: \1 \2 èdtan
+    - (sa gen(?:yen)?|sa fè|nan|aprè)\s+(?:anviwon\s+)?(\d+[.,]?\d*)\s*z?è\b: \1 \2 èdtan
     - (?<!ant\s+)(\d{1,2})\s*z?è\s+(\d{2})\b: \1:\2
     - (\d{1,2})\s*z?è\s+(\d{1,2})\s+min(?:it)?: \1:\2
     - (\b\d{1,2})\s*z?è\b(?!\s+\d): \1:00
