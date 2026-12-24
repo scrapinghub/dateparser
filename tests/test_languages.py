@@ -1331,6 +1331,7 @@ class TestBundledLanguages(BaseTestCase):
             param("fr", "après dix ans", "in 10 year"),
             # Spanish
             param("es", "anteayer", "2 day ago"),
+            param("es", "pasado mañana", "in 2 day"),
             param("es", "ayer", "1 day ago"),
             param("es", "ayer a las", "1 day ago "),
             param("es", "hoy", "0 day ago"),
@@ -1339,6 +1340,7 @@ class TestBundledLanguages(BaseTestCase):
             param("es", "2 año", "2 year"),
             # Italian
             param("it", "altro ieri", "2 day ago"),
+            param("it", "dopodomani", "in 2 day"),
             param("it", "ieri", "1 day ago"),
             param("it", "oggi", "0 day ago"),
             param("it", "2 settimana fa", "2 week ago"),
@@ -1351,6 +1353,7 @@ class TestBundledLanguages(BaseTestCase):
             param("it", "un orario", "un orario"),
             # Portuguese
             param("pt", "anteontem", "2 day ago"),
+            param("pt", "depois de amanhã", "in 2 day"),
             param("pt", "ontem", "1 day ago"),
             param("pt", "hoje", "0 day ago"),
             param("pt", "56 minutos", "56 minute"),

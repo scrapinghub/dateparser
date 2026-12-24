@@ -173,6 +173,9 @@ info = {
         ],
         "2 day ago": [
             "anteontem"
+        ],
+        "in 2 day": [
+            "depois de amanhã"
         ]
     },
     "relative-type-regex": {

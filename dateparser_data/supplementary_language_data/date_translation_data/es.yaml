@@ -107,6 +107,8 @@ in:
 relative-type:
     2 day ago:
         - anteayer
+    in 2 day:
+        - pasado mañana
 
 simplifications:
     - esta madrugada: hoy madrugada

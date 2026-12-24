@@ -2051,6 +2051,9 @@ class TestFreshnessDateDataParser(BaseTestCase):
             # Polish dates
             param("jutro", in_future={"days": 1}, period="day"),
             param("pojutrze", in_future={"days": 2}, period="day"),
+            param("pasado mañana", in_future={"days": 2}, period="day"),
+            param("dopodomani", in_future={"days": 2}, period="day"),
+            param("depois de amanhã", in_future={"days": 2}, period="day"),
             param(
                 "za 2 lata, 3 miesiące, 1 tydzień, 2 dni, 4 godziny, 15 minut i 25 sekund",
                 in_future={

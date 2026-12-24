@@ -58,6 +58,8 @@ in:
 relative-type:
     2 day ago:
         - anteontem
+    in 2 day:
+        - depois de amanhã
 
 simplifications:
     - esta madrugada: hoje madrugada
