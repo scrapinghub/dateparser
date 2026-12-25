@@ -157,49 +157,79 @@ info = {
     },
     "relative-type-regex": {
         "\\1 day ago": [
-            "(\\d++[.,]?\\d*+) gün öncə"
+            "(\\d++[.,]?\\d*+) gün öncə",
+            "(\\d++[.,]?\\d*+) gün əvvəl",
+            "(\\d++[.,]?\\d*+) gün qabaq"
         ],
         "\\1 hour ago": [
-            "(\\d++[.,]?\\d*+) saat öncə"
+            "(\\d++[.,]?\\d*+) saat öncə",
+            "(\\d++[.,]?\\d*+) saat əvvəl",
+            "(\\d++[.,]?\\d*+) saat qabaq"
         ],
         "\\1 minute ago": [
-            "(\\d++[.,]?\\d*+) dəqiqə öncə"
+            "(\\d++[.,]?\\d*+) dəqiqə öncə",
+            "(\\d++[.,]?\\d*+) dəqiqə əvvəl",
+            "(\\d++[.,]?\\d*+) dəqiqə qabaq"
         ],
         "\\1 month ago": [
-            "(\\d++[.,]?\\d*+) ay öncə"
+            "(\\d++[.,]?\\d*+) ay öncə",
+            "(\\d++[.,]?\\d*+) ay əvvəl",
+            "(\\d++[.,]?\\d*+) ay qabaq"
         ],
         "\\1 second ago": [
-            "(\\d++[.,]?\\d*+) saniyə öncə"
+            "(\\d++[.,]?\\d*+) saniyə öncə",
+            "(\\d++[.,]?\\d*+) saniyə əvvəl",
+            "(\\d++[.,]?\\d*+) saniyə qabaq"
         ],
         "\\1 week ago": [
-            "(\\d++[.,]?\\d*+) həftə öncə"
+            "(\\d++[.,]?\\d*+) həftə öncə",
+            "(\\d++[.,]?\\d*+) həftə əvvəl",
+            "(\\d++[.,]?\\d*+) həftə qabaq"
         ],
         "\\1 year ago": [
-            "(\\d++[.,]?\\d*+) il öncə"
+            "(\\d++[.,]?\\d*+) il öncə",
+            "(\\d++[.,]?\\d*+) il əvvəl",
+            "(\\d++[.,]?\\d*+) il qabaq"
         ],
         "in \\1 day": [
-            "(\\d++[.,]?\\d*+) gün ərzində"
+            "(\\d++[.,]?\\d*+) gün ərzində",
+            "(\\d++[.,]?\\d*+) gün sonra"
         ],
         "in \\1 hour": [
-            "(\\d++[.,]?\\d*+) saat ərzində"
+            "(\\d++[.,]?\\d*+) saat ərzində",
+            "(\\d++[.,]?\\d*+) saat sonra"
         ],
         "in \\1 minute": [
-            "(\\d++[.,]?\\d*+) dəqiqə ərzində"
+            "(\\d++[.,]?\\d*+) dəqiqə ərzində",
+            "(\\d++[.,]?\\d*+) dəqiqə sonra"
         ],
         "in \\1 month": [
-            "(\\d++[.,]?\\d*+) ay ərzində"
+            "(\\d++[.,]?\\d*+) ay ərzində",
+            "(\\d++[.,]?\\d*+) ay sonra"
         ],
         "in \\1 second": [
-            "(\\d++[.,]?\\d*+) saniyə ərzində"
+            "(\\d++[.,]?\\d*+) saniyə ərzində",
+            "(\\d++[.,]?\\d*+) saniyə sonra"
         ],
         "in \\1 week": [
-            "(\\d++[.,]?\\d*+) həftə ərzində"
+            "(\\d++[.,]?\\d*+) həftə ərzində",
+            "(\\d++[.,]?\\d*+) həftə sonra"
         ],
         "in \\1 year": [
-            "(\\d++[.,]?\\d*+) il ərzində"
+            "(\\d++[.,]?\\d*+) il ərzində",
+            "(\\d++[.,]?\\d*+) il sonra"
         ]
     },
     "locale_specific": {},
+    "ago": [
+        "öncə",
+        "əvvəl",
+        "qabaq"
+    ],
+    "in": [
+        "ərzində",
+        "sonra"
+    ],
     "skip": [
         " ",
         "'",

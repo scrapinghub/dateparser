@@ -664,6 +664,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 ago={"hours": 6, "minutes": 5, "seconds": 4},
                 period="day",
             ),
+            param("2 il qabaq", ago={"years": 2}, period="year"),
+            param("5 dəqiqə əvvəl", ago={"minutes": 5}, period="day"),
             # az
             param(
                 "2 gün öncə 23 saat öncə", ago={"days": 2, "hours": 23}, period="day"
@@ -673,6 +675,9 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 ago={"minutes": 5, "seconds": 27},
                 period="day",
             ),
+            param("3 gün əvvəl", ago={"days": 3}, period="day"),
+            param("4 həftə qabaq", ago={"weeks": 4}, period="week"),
+            param("1 gün 6 saat əvvəl", ago={"days": 1, "hours": 6}, period="day"),
             # be
             param(
                 "2 гадзіны таму 10 хвіліны таму",
@@ -1535,6 +1540,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 ago={"hours": 6, "minutes": 5, "seconds": 4},
                 period="day",
             ),
+            param("2 il qabaq", ago={"years": 2}, period="year"),
+            param("5 dəqiqə əvvəl", ago={"minutes": 5}, period="day"),
             # az
             param(
                 "2 gün öncə 23 saat öncə", ago={"days": 2, "hours": 23}, period="day"
@@ -1544,6 +1551,9 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 ago={"minutes": 5, "seconds": 27},
                 period="day",
             ),
+            param("3 gün əvvəl", ago={"days": 3}, period="day"),
+            param("4 həftə qabaq", ago={"weeks": 4}, period="week"),
+            param("1 gün 6 saat əvvəl", ago={"days": 1, "hours": 6}, period="day"),
             # be
             param(
                 "2 гадзіны таму 10 хвіліны таму",
@@ -2114,11 +2124,18 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 in_future={"hours": 10, "minutes": 20},
                 period="day",
             ),
+            param("10 saniyə sonra", in_future={"seconds": 10}, period="day"),
+            param("2 ay sonra", in_future={"months": 2}, period="month"),
             # az
             param(
                 "15 il 6 ay ərzində",
                 in_future={"years": 15, "months": 6},
                 period="month",
+            ),
+            param("3 gün sonra", in_future={"days": 3}, period="day"),
+            param("2 həftə sonra", in_future={"weeks": 2}, period="week"),
+            param(
+                "1,5 saat sonra", in_future={"hours": 1, "minutes": 30}, period="day"
             ),
             # be
             param(

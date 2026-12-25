@@ -237,6 +237,16 @@ class TestTranslateSearch(BaseTestCase):
                 "صدر القرار قبل 5 يونيو 2020",
                 [("5 يونيو 2020", datetime.datetime(2020, 6, 5, 0, 0))],
             ),
+            # Azerbaijani
+            param(
+                "az",
+                "Xəbər 3 saat əvvəl yayılıb, tədbir 2 gün sonra keçiriləcək.",
+                [
+                    ("3 saat əvvəl", datetime.datetime(1999, 12, 31, 21, 0)),
+                    ("2 gün sonra", datetime.datetime(2000, 1, 3, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Belarusian
             param(
                 "be",
