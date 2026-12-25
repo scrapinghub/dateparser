@@ -188,18 +188,6 @@ _RE_CHINESE_NUMERAL_DATE = re.compile(
 _RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
 
 
-def _has_chinese_numeral_date(text: str) -> bool:
-    """True if text contains a full date written with Chinese numerals."""
-    if not _RE_CHINESE_NUMERAL.search(text):
-        return False
-    # A date written with digits can come first, so every match has to be
-    # checked before the exact alignment can be skipped.
-    return any(
-        _RE_CHINESE_NUMERAL.search(match[0])
-        for match in _RE_CHINESE_NUMERAL_DATE.finditer(text)
-    )
-
-
 def _chinese_digits(text: str) -> str:
     """Convert digits written one at a time, as in a year: 二〇一七 -> 2017."""
     return "".join(_CHINESE_DIGITS.get(char, char) for char in text)
@@ -1079,9 +1067,7 @@ class Locale:
     def _simplify_split_align(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
-        if self._uses_chinese_numeral_dates and _has_chinese_numeral_date(
-            normalize_unicode(original)
-        ):
+        if self._uses_chinese_numeral_dates:
             return self._simplify_split_align_exact(original, settings=settings)
         return self._simplify_split_align_original(original, settings=settings)
 
@@ -1188,10 +1174,11 @@ class Locale:
         if text != simplified:
             return self._simplify_split_align_original(original, settings=settings)
 
-        # Normalization only moves positions when it changes the length, so in
-        # the usual case the tokens can be read from the text as it was written.
-        lowered = original.lower()
-        source = lowered if len(lowered) == len(normalized_lower) else normalized_lower
+        # Read source spans from the original text when normalization preserves
+        # its length, keeping the casing and spelling as written.
+        source = (
+            original if len(original) == len(normalized_lower) else normalized_lower
+        )
         aligned: list[str] = []
         cursor = 0
         for token in simplified_tokens:
