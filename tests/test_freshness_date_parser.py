@@ -998,6 +998,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("45 soniya oldin", ago={"seconds": 45}, period="day"),
             # vi
             param("23 ngày trước", ago={"days": 23}, period="day"),
+            param("hôm kia", ago={"days": 2}, period="day"),
+            param("2 tiếng trước", ago={"hours": 2}, period="day"),
             # wae
             param("vor 15 stunde", ago={"hours": 15}, period="day"),
             # yue
@@ -1821,6 +1823,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("45 soniya oldin", ago={"seconds": 45}, period="day"),
             # vi
             param("23 ngày trước", ago={"days": 23}, period="day"),
+            param("hôm kia", ago={"days": 2}, period="day"),
+            param("2 tiếng trước", ago={"hours": 2}, period="day"),
             # wae
             param("vor 15 stunde", ago={"hours": 15}, period="day"),
             # yue
@@ -2470,6 +2474,12 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("sau 4 tháng", in_future={"months": 4}, period="month"),
             param("tuần tới", in_future={"weeks": 1}, period="week"),
             param("năm tới", in_future={"years": 1}, period="year"),
+            param("ngày kia", in_future={"days": 2}, period="day"),
+            param("ngày mốt", in_future={"days": 2}, period="day"),
+            param("3 tiếng sau", in_future={"hours": 3}, period="day"),
+            param("2 tiếng nữa", in_future={"hours": 2}, period="day"),
+            param("sau 4 tiếng", in_future={"hours": 4}, period="day"),
+            param("sau 4 tiếng nữa", in_future={"hours": 4}, period="day"),
             # wae
             param("i 3 stunde", in_future={"hours": 3}, period="day"),
             param("i 5 täg", in_future={"days": 5}, period="day"),
