@@ -188,18 +188,6 @@ _RE_CHINESE_NUMERAL_DATE = re.compile(
 _RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
 
 
-def _has_chinese_numeral_date(text: str) -> bool:
-    """True if text contains a full date written with Chinese numerals."""
-    if not _RE_CHINESE_NUMERAL.search(text):
-        return False
-    # A date written with digits can come first, so every match has to be
-    # checked before the exact alignment can be skipped.
-    return any(
-        _RE_CHINESE_NUMERAL.search(match[0])
-        for match in _RE_CHINESE_NUMERAL_DATE.finditer(text)
-    )
-
-
 def _chinese_digits(text: str) -> str:
     """Convert digits written one at a time, as in a year: 二〇一七 -> 2017."""
     return "".join(_CHINESE_DIGITS.get(char, char) for char in text)
