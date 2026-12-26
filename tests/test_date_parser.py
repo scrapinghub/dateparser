@@ -281,6 +281,8 @@ class TestDateParser(BaseTestCase):
             param("2023. 3. 18 오후 10:58", datetime(2023, 3, 18, 22, 58)),
             param("2013년 08월 14일", datetime(2013, 8, 14)),
             param("2013.08.14 23시 54분", datetime(2013, 8, 14, 23, 54)),
+            param("2020-10-11 (일)", datetime(2020, 10, 11)),
+            param("2020-10-12(월) 14:26", datetime(2020, 10, 12, 14, 26)),
             param("2023년02월10일 오후3시30분", datetime(2023, 2, 10, 15, 30)),
             # Bulgarian
             param("25 ян 2016", datetime(2016, 1, 25, 0, 0)),
