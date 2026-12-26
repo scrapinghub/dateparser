@@ -25,6 +25,25 @@ from tests import BaseTestCase
 class TestDateParser(BaseTestCase):
     @parameterized.expand(
         [
+            ("திங்கட்கிழமை", 5),
+            ("செவ்வாய்க்கிழமை", 6),
+            ("புதன்கிழமை", 7),
+            ("வியாழக்கிழமை", 8),
+            ("வெள்ளிக்கிழமை", 9),
+            ("சனிக்கிழமை", 10),
+            ("ஞாயிற்றுக்கிழமை", 11),
+        ]
+    )
+    def test_tamil_weekday_names(self, weekday: str, day: int) -> None:
+        result = parse(
+            weekday,
+            languages=["ta"],
+            settings={"RELATIVE_BASE": datetime(2026, 1, 11)},
+        )
+        self.assertEqual(result, datetime(2026, 1, day))
+
+    @parameterized.expand(
+        [
             (2024, "first", 1),
             (2024, "current", 15),
             (2024, "last", 29),
