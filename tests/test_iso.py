@@ -5,7 +5,6 @@ from unittest import TestCase
 from parameterized import param, parameterized
 
 from dateparser import parse
-from dateparser.conf import settings
 from dateparser.date import DateDataParser
 
 
@@ -400,5 +399,10 @@ class TestISOParser(TestCase):
         self.assertEqual(date_data.period, "day")
 
     def test_disabled(self) -> None:
-        parsers = [p for p in settings.PARSERS if p != "iso"]
-        self.assertIsNone(parse("20210629", settings={"PARSERS": parsers}))
+        # The absolute-time parser also accepts eight-digit dates. Keep only
+        # the timestamp parser as a fallback so the result depends on iso.
+        self.assertIsNone(parse("20210629", settings={"PARSERS": ["timestamp"]}))
+        self.assertEqual(
+            parse("20210629", settings={"PARSERS": ["timestamp", "iso"]}),
+            datetime(2021, 6, 29),
+        )
