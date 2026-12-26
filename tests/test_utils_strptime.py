@@ -169,6 +169,26 @@ class TestStrptime(BaseTestCase):
                 expected=datetime(2016, 2, 12, 11, 41, 23),
             ),
             param(
+                "2024-05-06 12:34:56,123",
+                "%Y-%m-%d %H:%M:%S,%f",
+                expected=datetime(2024, 5, 6, 12, 34, 56, 123000),
+            ),
+            param(
+                "06.05.2024 12:34:56,000123",
+                "%d.%m.%Y %H:%M:%S,%f",
+                expected=datetime(2024, 5, 6, 12, 34, 56, 123),
+            ),
+            param(
+                "20240506123456123456",
+                "%Y%m%d%H%M%S%f",
+                expected=datetime(2024, 5, 6, 12, 34, 56, 123456),
+            ),
+            param(
+                "2024-05-06 %f",
+                "%Y-%m-%d %%f",
+                expected=datetime(2024, 5, 6),
+            ),
+            param(
                 "11 Dec 10 10:30:2011.999999",
                 "%y %b %S %H:%M:%Y.%f",
                 expected=datetime(2011, 12, 1, 10, 30, 10, 999999),

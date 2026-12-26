@@ -10,18 +10,8 @@ from typing import Any
 
 import regex as re
 
-TIME_MATCHER = re.compile(
-    r".*?"
-    r"(?P<hour>2[0-3]|[0-1]\d|\d):"
-    r"(?P<minute>[0-5]\d|\d):"
-    r"(?P<second>6[0-1]|[0-5]\d|\d)"
-    r"\.(?P<microsecond>[0-9]{1,6})"
-)
 
-MS_SEARCHER = re.compile(r"\.(?P<microsecond>[0-9]{1,6})")
-
-
-def patch_strptime() -> Callable[[str, str], struct_time]:
+def _load_strptime() -> Any:
     """Monkey patching _strptime to avoid problems related with non-english
     locale changes on the system.
 
@@ -87,11 +77,15 @@ def patch_strptime() -> Callable[[str, str], struct_time]:
         self, "am_pm", ["am", "pm"]
     )
 
-    strptime_time: Callable[[str, str], struct_time] = _strptime._strptime_time
+    return _strptime
+
+
+def patch_strptime() -> Callable[[str, str], struct_time]:
+    strptime_time: Callable[[str, str], struct_time] = _load_strptime()._strptime_time
     return strptime_time
 
 
-__strptime = patch_strptime()
+__strptime = _load_strptime()._strptime
 
 
 @lru_cache(maxsize=256)
@@ -147,8 +141,11 @@ def strptime(
     date_string, prepared_format, day_of_year_in_format = _prepare_format(
         date_string, format, reference_year
     )
-    time_tuple = __strptime(date_string, prepared_format)
-    obj = datetime(*time_tuple[:-3])
+    # _strptime_time discards the fraction matched by %f. Keep it instead of
+    # guessing which digits in the input represent microseconds.
+    fields, fraction, _ = __strptime(date_string, prepared_format)
+    time_tuple = struct_time(fields)
+    obj = datetime(*time_tuple[:-3], microsecond=fraction)
     if time_tuple.tm_gmtoff is not None:
         obj = obj.replace(tzinfo=timezone(timedelta(seconds=time_tuple.tm_gmtoff)))
 
@@ -160,17 +157,5 @@ def strptime(
         raise ValueError(
             f"day of year {time_tuple.tm_yday} is out of range for year {obj.year - 1}"
         )
-
-    if "%f" in prepared_format:
-        try:
-            match_groups = TIME_MATCHER.match(date_string).groupdict()  # type: ignore[union-attr]
-            ms = match_groups["microsecond"]
-            ms = ms + ((6 - len(ms)) * "0")
-            obj = obj.replace(microsecond=int(ms))
-        except AttributeError:
-            match_groups = MS_SEARCHER.search(date_string).groupdict()  # type: ignore[union-attr]
-            ms = match_groups["microsecond"]
-            ms = ms + ((6 - len(ms)) * "0")
-            obj = obj.replace(microsecond=int(ms))
 
     return obj
