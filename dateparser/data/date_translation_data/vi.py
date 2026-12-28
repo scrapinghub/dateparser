@@ -181,6 +181,13 @@ info = {
         "in 1 year": [
             "năm sau",
             "năm tới"
+        ],
+        "2 day ago": [
+            "hôm kia"
+        ],
+        "in 2 day": [
+            "ngày kia",
+            "ngày mốt"
         ]
     },
     "relative-type-regex": {
@@ -188,7 +195,8 @@ info = {
             "(\\d++[.,]?\\d*+) ngày trước"
         ],
         "\\1 hour ago": [
-            "(\\d++[.,]?\\d*+) giờ trước"
+            "(\\d++[.,]?\\d*+) giờ trước",
+            "(\\d++[.,]?\\d*+) tiếng trước"
         ],
         "\\1 minute ago": [
             "(\\d++[.,]?\\d*+) phút trước"
@@ -215,7 +223,11 @@ info = {
             "sau (\\d++[.,]?\\d*+) giờ nữa",
             "(\\d++[.,]?\\d*+) giờ sau",
             "(\\d++[.,]?\\d*+) giờ nữa",
-            "sau (\\d++[.,]?\\d*+) giờ"
+            "sau (\\d++[.,]?\\d*+) giờ",
+            "sau (\\d++[.,]?\\d*+) tiếng nữa",
+            "(\\d++[.,]?\\d*+) tiếng sau",
+            "(\\d++[.,]?\\d*+) tiếng nữa",
+            "sau (\\d++[.,]?\\d*+) tiếng"
         ],
         "in \\1 minute": [
             "sau (\\d++[.,]?\\d*+) phút nữa",

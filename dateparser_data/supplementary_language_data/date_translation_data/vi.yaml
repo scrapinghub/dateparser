@@ -59,6 +59,11 @@ second:
     - hạng nhì
 
 relative-type:
+    2 day ago:
+        - hôm kia
+    in 2 day:
+        - ngày kia
+        - ngày mốt
     in 1 week:
         - tuần tới
     in 1 month:
@@ -67,6 +72,9 @@ relative-type:
         - năm tới
 
 relative-type-regex:
+    # "tiếng" is only an hour next to a number: on its own it also means "language".
+    \1 hour ago:
+        - (\d+[.,]?\d*) tiếng trước
     in \1 second:
         - (\d+[.,]?\d*) giây sau
         - (\d+[.,]?\d*) giây nữa
@@ -79,6 +87,10 @@ relative-type-regex:
         - (\d+[.,]?\d*) giờ sau
         - (\d+[.,]?\d*) giờ nữa
         - sau (\d+[.,]?\d*) giờ
+        - sau (\d+[.,]?\d*) tiếng nữa
+        - (\d+[.,]?\d*) tiếng sau
+        - (\d+[.,]?\d*) tiếng nữa
+        - sau (\d+[.,]?\d*) tiếng
     in \1 day:
         - (\d+[.,]?\d*) ngày sau
         - (\d+[.,]?\d*) ngày nữa
