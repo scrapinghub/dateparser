@@ -411,10 +411,10 @@ class Locale:
 
         date_string = self._translate_numerals(date_string)
         assert settings is not None
-        if settings.NORMALIZE:
-            date_string = normalize_unicode(date_string)
-        date_string = self._simplify(date_string, settings=settings)
         dictionary = self._get_dictionary(settings)
+        if isinstance(dictionary, NormalizedDictionary):
+            date_string = dictionary.normalize(date_string)
+        date_string = self._simplify(date_string, settings=settings)
         date_tokens = dictionary.split(date_string)
         if ignore_surrounding_text:
             date_tokens = dictionary._strip_unknown_edge_tokens(date_tokens)
@@ -526,10 +526,10 @@ class Locale:
             return None
         date_string = self._translate_numerals(date_string)
         assert settings is not None
-        if settings.NORMALIZE:
-            date_string = normalize_unicode(date_string)
-        date_string = self._simplify(date_string, settings=settings)
         dictionary = self._get_dictionary(settings)
+        if isinstance(dictionary, NormalizedDictionary):
+            date_string = dictionary.normalize(date_string)
+        date_string = self._simplify(date_string, settings=settings)
         date_string_tokens = dictionary.split(date_string, keep_formatting)
         if ignore_surrounding_text:
             date_string_tokens = dictionary._strip_unknown_edge_tokens(
@@ -1081,16 +1081,21 @@ class Locale:
         # A year made of several words would leave fewer words in the
         # translation than in the original text, which search_dates() splits
         # in parallel.
+        normalize = (
+            self._get_normalized_dictionary().normalize
+            if settings is not None and settings.NORMALIZE
+            else normalize_unicode
+        )
         simplified_tokens = self._word_split(
             self._simplify(
-                normalize_unicode(original), settings=settings, english_year_words=False
+                normalize(original), settings=settings, english_year_words=False
             ),
             settings=settings,
         )
         if len(original_tokens) == len(simplified_tokens):
             return original_tokens, simplified_tokens
 
-        original_keys = [normalize_unicode(token.lower()) for token in original_tokens]
+        original_keys = [normalize(token.lower()) for token in original_tokens]
         if len(original_tokens) < len(simplified_tokens):
             original_tokens = self._pad_with_empties(
                 original_tokens, original_keys, simplified_tokens

@@ -93,6 +93,60 @@ class TestApplicabilityCounts:
             assert counts == [0, 9], (locale.shortname, counts)
 
 
+class TestDistinctMonthNames:
+    @pytest.mark.parametrize(
+        ("language", "text", "expected"),
+        [
+            ("th", "3 มี.ค. 2025", datetime(2025, 3, 3)),
+            ("th", "3 ม.ค. 2025", datetime(2025, 1, 3)),
+            ("mr", "14 मे, 2025", datetime(2025, 5, 14)),
+            ("gu", "14 મે, 2025", datetime(2025, 5, 14)),
+            ("pa", "3 ਜੂਨ 2025", datetime(2025, 6, 3)),
+            ("pa", "3 ਜਨ 2025", datetime(2025, 1, 3)),
+            ("my", "2025 ဇန် 3", datetime(2025, 1, 3)),
+            ("my", "2025 ဇွန် 3", datetime(2025, 6, 3)),
+            ("si", "2024 ජූනි 14", datetime(2024, 6, 14)),
+            ("si", "2024 ජන 14", datetime(2024, 1, 14)),
+        ],
+    )
+    @pytest.mark.parametrize("auto_detect", [False, True])
+    def test_parse(
+        self, language: str, text: str, expected: datetime, auto_detect: bool
+    ) -> None:
+        result = parse(
+            text,
+            languages=None if auto_detect else [language],
+            settings={"RELATIVE_BASE": datetime(2026, 6, 15, 12)},
+        )
+        assert result == expected
+
+    @pytest.mark.parametrize(
+        ("text", "month"),
+        [("14 Su 2024", 6), ("14 Sú 2024", 7), ("14 Su\u0301 2024", 7)],
+    )
+    def test_composed_and_decomposed_months(self, text: str, month: int) -> None:
+        assert parse(text, languages=["dyo"]) == datetime(2024, month, 14)
+
+    def test_unmarked_spelling_of_a_longer_word(self) -> None:
+        assert parse("14 มนาคม 2025", languages=["th"]) == datetime(2025, 3, 14)
+
+    @pytest.mark.parametrize(("language", "text"), [("mr", "14 म"), ("gu", "14 મ")])
+    def test_relative_months(self, language: str, text: str) -> None:
+        result = parse(
+            text,
+            languages=[language],
+            settings={"RELATIVE_BASE": datetime(2026, 6, 15, 12)},
+        )
+        assert result == datetime(2025, 4, 15, 12)
+
+    def test_search_dates(self) -> None:
+        text = "3 ਜਨ 2025, 3 ਜੂਨ 2025"
+        assert search_dates(text, languages=["pa"]) == [
+            ("3 ਜਨ 2025", datetime(2025, 1, 3)),
+            ("3 ਜੂਨ 2025", datetime(2025, 6, 3)),
+        ]
+
+
 class TestVietnameseZeroPaddedMonths:
     @pytest.mark.parametrize(
         ("date_string", "expected"),

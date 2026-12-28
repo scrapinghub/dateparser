@@ -1,4 +1,5 @@
 import threading
+import unicodedata
 from collections.abc import Iterable, Iterator
 from functools import cached_property
 from itertools import chain, zip_longest
@@ -512,6 +513,28 @@ class NormalizedDictionary(Dictionary):
                 new_dict[normalized] = self._dictionary[key]
             elif normalized not in self._meanings:
                 unmerged_keys.add(key)
+        # A marked month name can collapse to a different month (Thai มีค
+        # and มค) or to the unit "month" (Marathi मे and म). Keep the exact
+        # spelling alongside the usual interpretation of the unmarked word.
+        marked_months = {}
+        for word in self._month_translations:
+            month = self._dictionary[word]
+            other = new_dict.get(normalize_unicode(word))
+            if (
+                month in _MONTH_TOKENS
+                and other != month
+                and (other in _MONTH_TOKENS or other == "month")
+            ):
+                marked_months[word] = month
+        self._marked_months: re.Pattern[str] | None = None
+        if marked_months:
+            new_dict.update(marked_months)
+            self._marked_months = re.compile(
+                r"(?<![\p{L}\p{M}])(\L<months>)(?![\p{L}\p{M}])",
+                re.IGNORECASE,
+                months=marked_months,
+            )
+
         self._dictionary = new_dict
         meanings: dict[str, list[str]] = {}
         for key, key_meanings in self._meanings.items():
@@ -523,3 +546,13 @@ class NormalizedDictionary(Dictionary):
             )
         self._meanings = meanings
         self._relative_strings = list(map(normalize_unicode, self._relative_strings))
+
+    def normalize(self, text: str) -> str:
+        """Preserve a month name only where its marks change the meaning."""
+        if self._marked_months is None or text.isascii():
+            return normalize_unicode(text)
+        # A decomposed accent must match the same name as a composed one.
+        parts = self._marked_months.split(unicodedata.normalize("NFC", text))
+        return "".join(
+            part if i % 2 else normalize_unicode(part) for i, part in enumerate(parts)
+        )
