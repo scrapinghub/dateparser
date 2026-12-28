@@ -1720,6 +1720,28 @@ class TestDateParser(BaseTestCase):
         self.then_date_obj_exactly_is(datetime(2020, 10, 5))
         self.assertEqual(self.result["locale"], "ar")
 
+    @parameterized.expand(
+        [
+            ("2020年1月6日月曜日", datetime(2020, 1, 6)),
+            ("2020年1月13日月曜日", datetime(2020, 1, 13)),
+            ("1月6日月曜日", datetime(2020, 1, 6)),
+            ("2020年1月6日15:30", datetime(2020, 1, 6, 15, 30)),
+            ("1月6日15:30", datetime(2020, 1, 6, 15, 30)),
+            ("2020年1月5日日曜日", datetime(2020, 1, 5)),
+            ("2020年1月6日 月曜日", datetime(2020, 1, 6)),
+            ("2020年1月6日", datetime(2020, 1, 6)),
+        ]
+    )
+    def test_japanese_date_followed_by_unspaced_weekday_or_time(
+        self, text: str, expected: datetime
+    ) -> None:
+        self.assertEqual(
+            parse(
+                text, languages=["ja"], settings={"RELATIVE_BASE": datetime(2020, 1, 1)}
+            ),
+            expected,
+        )
+
     def test_order_is_not_swapped_with_a_month_name(self) -> None:
         self.given_parser(languages=["en"], settings={"DATE_ORDER": "DMY"})
         self.when_date_is_parsed("12/24, Monday 15 March 2021")
