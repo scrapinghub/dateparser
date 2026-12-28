@@ -2,3 +2,28 @@ june:
     - i̇yun
 july:
     - i̇yul
+
+ago:
+    - öncə
+in:
+    - ərzində
+    - sonra
+
+simplifications:
+    - (\d\s*(?:saniyə|san|dəqiqə|dəq|saat|gün|həftə|ay|il)\.?)\s+(?:əvvəl|qabaq)(?!\w): \1 öncə
+
+relative-type-regex:
+    in \1 second:
+        - (\d+[.,]?\d*) saniyə sonra
+    in \1 minute:
+        - (\d+[.,]?\d*) dəqiqə sonra
+    in \1 hour:
+        - (\d+[.,]?\d*) saat sonra
+    in \1 day:
+        - (\d+[.,]?\d*) gün sonra
+    in \1 week:
+        - (\d+[.,]?\d*) həftə sonra
+    in \1 month:
+        - (\d+[.,]?\d*) ay sonra
+    in \1 year:
+        - (\d+[.,]?\d*) il sonra
