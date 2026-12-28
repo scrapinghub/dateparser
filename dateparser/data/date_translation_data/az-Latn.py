@@ -157,39 +157,25 @@ info = {
     },
     "relative-type-regex": {
         "\\1 day ago": [
-            "(\\d++[.,]?\\d*+) gün öncə",
-            "(\\d++[.,]?\\d*+) gün əvvəl",
-            "(\\d++[.,]?\\d*+) gün qabaq"
+            "(\\d++[.,]?\\d*+) gün öncə"
         ],
         "\\1 hour ago": [
-            "(\\d++[.,]?\\d*+) saat öncə",
-            "(\\d++[.,]?\\d*+) saat əvvəl",
-            "(\\d++[.,]?\\d*+) saat qabaq"
+            "(\\d++[.,]?\\d*+) saat öncə"
         ],
         "\\1 minute ago": [
-            "(\\d++[.,]?\\d*+) dəqiqə öncə",
-            "(\\d++[.,]?\\d*+) dəqiqə əvvəl",
-            "(\\d++[.,]?\\d*+) dəqiqə qabaq"
+            "(\\d++[.,]?\\d*+) dəqiqə öncə"
         ],
         "\\1 month ago": [
-            "(\\d++[.,]?\\d*+) ay öncə",
-            "(\\d++[.,]?\\d*+) ay əvvəl",
-            "(\\d++[.,]?\\d*+) ay qabaq"
+            "(\\d++[.,]?\\d*+) ay öncə"
         ],
         "\\1 second ago": [
-            "(\\d++[.,]?\\d*+) saniyə öncə",
-            "(\\d++[.,]?\\d*+) saniyə əvvəl",
-            "(\\d++[.,]?\\d*+) saniyə qabaq"
+            "(\\d++[.,]?\\d*+) saniyə öncə"
         ],
         "\\1 week ago": [
-            "(\\d++[.,]?\\d*+) həftə öncə",
-            "(\\d++[.,]?\\d*+) həftə əvvəl",
-            "(\\d++[.,]?\\d*+) həftə qabaq"
+            "(\\d++[.,]?\\d*+) həftə öncə"
         ],
         "\\1 year ago": [
-            "(\\d++[.,]?\\d*+) il öncə",
-            "(\\d++[.,]?\\d*+) il əvvəl",
-            "(\\d++[.,]?\\d*+) il qabaq"
+            "(\\d++[.,]?\\d*+) il öncə"
         ],
         "in \\1 day": [
             "(\\d++[.,]?\\d*+) gün ərzində",
@@ -222,13 +208,28 @@ info = {
     },
     "locale_specific": {},
     "ago": [
-        "öncə",
-        "əvvəl",
-        "qabaq"
+        "öncə"
     ],
     "in": [
         "ərzində",
         "sonra"
+    ],
+    "simplifications": [
+        {
+            "(\\d\\s*(?:saniyə|san|dəqiqə|dəq|saat|gün|həftə|ay|il)\\.?)\\s+(?:əvvəl|qabaq)(?!\\w)": "\\1 öncə"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
+        },
+        {
+            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
+        },
+        {
+            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
+        }
     ],
     "skip": [
         " ",
@@ -243,19 +244,5 @@ info = {
         "]",
         "|",
         "，"
-    ],
-    "simplifications": [
-        {
-            "((?:19|20)\\d\\d)\\s+m(?:\\^?2|²)": "\\1 square metre"
-        },
-        {
-            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?2|²)": "square metre"
-        },
-        {
-            "((?:19|20)\\d\\d)\\s+m(?:\\^?3|³)": "\\1 cubic metre"
-        },
-        {
-            "(\\d++[.,]?\\d*+)\\s*m(?:\\^?3|³)": "cubic metre"
-        }
     ]
 }

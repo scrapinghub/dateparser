@@ -247,6 +247,11 @@ class TestTranslateSearch(BaseTestCase):
                 ],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "az",
+                "Əvvəl 15 mart 2020",
+                [("15 mart 2020", datetime.datetime(2020, 3, 15, 0, 0))],
+            ),
             # Belarusian
             param(
                 "be",
