@@ -265,11 +265,15 @@ class TestDateParser(BaseTestCase):
             param("2015年04月08日10:05", datetime(2015, 4, 8, 10, 5)),
             param("2012年12月20日10:35", datetime(2012, 12, 20, 10, 35)),
             param("2016年06月30日09时30分", datetime(2016, 6, 30, 9, 30)),
+            param("2016年06月30日09时30分45秒", datetime(2016, 6, 30, 9, 30, 45)),
             param("2016年6月2911:30", datetime(2016, 6, 29, 11, 30)),
             param("2016年6月29", datetime(2016, 6, 29, 0, 0)),
             param("2016年 2月 5日", datetime(2016, 2, 5, 0, 0)),
             param("2019 年 10 月 30 日", datetime(2019, 10, 30, 0, 0)),
             param("2016 年 6 月 30 日 9 时 30 分", datetime(2016, 6, 30, 9, 30)),
+            param(
+                "2016 年 6 月 30 日 9 时 30 分 45 秒", datetime(2016, 6, 30, 9, 30, 45)
+            ),
             param("2016年9月14日晚8:00", datetime(2016, 9, 14, 20, 0)),
             param("2020/10/9 下午 02:26:26", datetime(2020, 10, 9, 14, 26, 26)),
             param("2020/10/9 上午 02:26:26", datetime(2020, 10, 9, 2, 26, 26)),
@@ -363,6 +367,12 @@ class TestDateParser(BaseTestCase):
             param("de", "12.06.2020 18.30.", datetime(2020, 6, 12, 18, 30)),
             param("de", "23. März 18.37.", datetime(2012, 3, 23, 18, 37)),
             param("fi", "klo 12.30.", datetime(2012, 11, 13, 12, 30)),
+            param(
+                "zh-Hans", "2024年2月29日8时05分06秒", datetime(2024, 2, 29, 8, 5, 6)
+            ),
+            param(
+                "zh-Hant", "2024年2月29日8時05分06秒", datetime(2024, 2, 29, 8, 5, 6)
+            ),
         ]
     )
     def test_dates_parsing_with_language(
