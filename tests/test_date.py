@@ -1847,6 +1847,40 @@ class TestSanitizeDate(BaseTestCase):
         self.assertEqual(date.sanitize_date("2005 г. 15:24"), "2005 15:24")
         self.assertEqual(date.sanitize_date("Авг."), "Авг")
 
+    @parameterized.expand(
+        [
+            param("২.৫ ঘণ্টা আগে", "২.৫ ঘণ্টা আগে"),
+            param("२.५ घंटे पहले", "२.५ घंटे पहले"),
+            param("১৭.০১.২০২৪", "১৭.০১.২০২৪"),
+            param("١٧.٠١.٢٠٢٤", "١٧.٠١.٢٠٢٤"),
+            param("Jan.", "Jan"),
+            param("Авг.", "Авг"),
+        ]
+    )
+    def test_sanitize_date_preserves_period_after_unicode_digits(
+        self, date_string: str, expected: str
+    ) -> None:
+        self.assertEqual(date.sanitize_date(date_string), expected)
+
+    def test_parse_preserves_period_after_unicode_digits(self) -> None:
+        settings = {"RELATIVE_BASE": datetime(2024, 1, 17, 12, 0, 0)}
+        self.assertEqual(
+            dateparser.parse("২.৫ ঘণ্টা আগে", settings=settings),
+            datetime(2024, 1, 17, 9, 30),
+        )
+        self.assertEqual(
+            dateparser.parse("२.५ घंटे पहले", settings=settings),
+            datetime(2024, 1, 17, 9, 30),
+        )
+        self.assertEqual(
+            dateparser.parse("১৭.০১.২০২৪", settings=settings),
+            datetime(2024, 1, 17, 0, 0),
+        )
+        self.assertEqual(
+            dateparser.parse("١٧.٠١.٢٠٢٤", settings=settings),
+            datetime(2024, 1, 17, 0, 0),
+        )
+
     def test_sanitize_long_digit_run(self) -> None:
         start = monotonic()
         date.sanitize_date("9" * 32000 + ".")
