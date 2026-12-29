@@ -23,6 +23,20 @@ relative_base = datetime.datetime(2020, 2, 13, 20, 7, 6)
 
 
 class TestTranslateSearch(BaseTestCase):
+    def test_date_list_after_day(self) -> None:
+        self.assertEqual(
+            search_dates(
+                "Opening day, 5 May 2020, 6 June 2021, 7 July 2022",
+                languages=["en"],
+                settings={"RELATIVE_BASE": relative_base},
+            ),
+            [
+                ("5 May 2020", datetime.datetime(2020, 5, 5)),
+                ("6 June 2021", datetime.datetime(2021, 6, 6)),
+                ("7 July 2022", datetime.datetime(2022, 7, 7)),
+            ],
+        )
+
     def setUp(self) -> None:
         super().setUp()
         self.search_with_detection = DateSearchWithDetection()

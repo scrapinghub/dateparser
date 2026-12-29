@@ -366,6 +366,15 @@ class _ExactLanguageSearch:
         item_all_split, original_all_split = _join_weekday_modifiers(
             item.split(splitter), original.split(splitter), splitter
         )
+        # A bare unit such as "day" in "Opening day, ..." is not a date.
+        # Counting it as a failed parse favors splitting the dates into words.
+        if (
+            splitter in (",", "،")
+            and len(item_all_split) > 2
+            and _BARE_UNIT_REG.fullmatch(item_all_split[0].strip())
+        ):
+            item_all_split = item_all_split[1:]
+            original_all_split = original_all_split[1:]
         if len(item_all_split) <= 3:
             return [[item_all_split, original_all_split]]
 
