@@ -1990,6 +1990,47 @@ class TestTranslateSearch(BaseTestCase):
     @parameterized.expand(
         [
             param(
+                text="Opening day, 5 May 2020, 6 June 2021, 7 July 2022",
+                languages=["en"],
+                expected=[
+                    ("5 May 2020", datetime.datetime(2020, 5, 5)),
+                    ("6 June 2021", datetime.datetime(2021, 6, 6)),
+                    ("7 July 2022", datetime.datetime(2022, 7, 7)),
+                ],
+            ),
+            param(
+                text="Opening day, May 5, 2020, June 6, 2021",
+                languages=["en"],
+                expected=[
+                    ("May 5, 2020", datetime.datetime(2020, 5, 5)),
+                    ("June 6, 2021", datetime.datetime(2021, 6, 6)),
+                ],
+            ),
+            param(
+                text="يوم، 5 مايو 2020، 6 يونيو 2021، 7 يوليو 2022",
+                languages=["ar"],
+                expected=[
+                    ("5 مايو 2020", datetime.datetime(2020, 5, 5)),
+                    ("6 يونيو 2021", datetime.datetime(2021, 6, 6)),
+                    ("7 يوليو 2022", datetime.datetime(2022, 7, 7)),
+                ],
+            ),
+        ]
+    )
+    def test_date_list_after_day(
+        self,
+        text: str,
+        languages: list[str],
+        expected: list[tuple[str, datetime.datetime]],
+    ) -> None:
+        result = search_dates(
+            text, languages=languages, settings={"RELATIVE_BASE": relative_base}
+        )
+        self.assertEqual(result, expected)
+
+    @parameterized.expand(
+        [
+            param(
                 text="At 30 September 2018 E'000",
                 expected=[("At 30 September 2018", datetime.datetime(2018, 9, 30))],
             ),
