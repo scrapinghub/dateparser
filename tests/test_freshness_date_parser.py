@@ -2786,6 +2786,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
         [
             param("03/06/2010 year"),
             param("2021-02-01 day"),
+            param("2021-2-1 day"),
             param("2021-02-01 month 08:39"),
             param("01.02.2021 hour 08:39"),
             param(":9 month 24 day"),
