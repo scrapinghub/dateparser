@@ -27,7 +27,7 @@ _UNITS = r"century|decade|fortnight|year|month|week|day|hour|minute|second"
 # A number that continues a date or a time, e.g. the year in "03/06/2020 year",
 # is not a quantity, and a string with one is not a relative date.
 PATTERN = re.compile(
-    rf"(?<![\d/.:])(?<!\d-\d{{1,2}}-?)((?:[+-]\s*+)?\d++[.,]?\d*+)\s*({_UNITS})\b",
+    rf"(?<![\d/.:])(?<!\d-\d-)(?<!\d-\d\d-)((?:[+-]\s*+)?\d++[.,]?\d*+)\s*({_UNITS})\b",
     re.I | re.S | re.U,
 )
 _GLUED_QUANTITY = re.compile(rf"\d\s*(?:{_UNITS})\b", re.I)
