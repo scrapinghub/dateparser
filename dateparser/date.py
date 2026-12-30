@@ -26,6 +26,7 @@ from dateparser.utils import (
     _get_missing_parts,
     _get_parts,
     _now,
+    apply_timezone,
     apply_timezone_from_settings,
     get_next_leap_year,
     get_previous_leap_year,
@@ -367,10 +368,14 @@ def get_date_from_timestamp(
 
         if negative:
             seconds, micros = divmod(seconds * 1000000 - micros, 1000000)
-        date_obj = datetime.fromtimestamp(seconds, timezone).replace(
-            microsecond=micros, tzinfo=None
-        )
-        return apply_timezone_from_settings(date_obj, settings)
+        # Keep the offset until conversion: a repeated wall time can represent
+        # two different instants when daylight saving time ends.
+        date_obj = datetime.fromtimestamp(seconds, timezone).replace(microsecond=micros)
+        if settings and settings.TO_TIMEZONE:
+            date_obj = apply_timezone(date_obj, settings.TO_TIMEZONE)
+        if settings and settings.RETURN_AS_TIMEZONE_AWARE is True:
+            return date_obj
+        return date_obj.replace(tzinfo=None)
     return None
 
 

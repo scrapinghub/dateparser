@@ -1425,6 +1425,21 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            ("1730611800", datetime(2024, 11, 3, 5, 30)),
+            ("1730615400", datetime(2024, 11, 3, 6, 30)),
+        ]
+    )
+    def test_timestamp_during_dst_overlap(
+        self, timestamp: str, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={"TIMEZONE": "America/New_York", "TO_TIMEZONE": "UTC"}
+        )
+        self.when_date_is_parsed(timestamp)
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
             param("-1484823450", expected=datetime(1922, 12, 13, 13, 2, 30)),
             param("-1436745600000", expected=datetime(1924, 6, 22, 0, 0)),
             param(
