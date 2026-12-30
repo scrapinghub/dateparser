@@ -919,7 +919,6 @@ class TestParseWithFormatsFunction(BaseTestCase):
             datetime(year=expected_year, month=expected_month, day=expected_day)
         )
 
-    
     @parameterized.expand(
         [
             param(
