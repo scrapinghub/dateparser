@@ -608,3 +608,38 @@ class TestBuildTzOffsets(BaseTestCase):
         assert offsets["CEST"]["offset"] == timedelta(hours=2)
         assert offsets["CEST"]["regex"].search(" CEST")
         assert "CEST" in parts
+
+
+class TestStaticTzInfoNormalize(BaseTestCase):
+    def test_normalize_same_tzinfo_returns_same_datetime(self) -> None:
+        parsed = parse("2026-11-21T05:00+01:00")
+        assert parsed is not None
+        assert isinstance(parsed.tzinfo, StaticTzInfo)
+
+        normalized = parsed.tzinfo.normalize(parsed)
+        self.assertIs(normalized, parsed)
+        self.assertIs(parsed.tzinfo.normalize(parsed, is_dst=True), parsed)
+
+    def test_normalize_after_timedelta_arithmetic(self) -> None:
+        tz = StaticTzInfo("UTC+01:00", timedelta(hours=1))
+        localized = tz.localize(datetime(2026, 11, 21, 5, 0))
+        shifted = localized + timedelta(hours=3)
+
+        normalized = tz.normalize(shifted)
+        self.assertEqual(normalized, datetime(2026, 11, 21, 8, 0, tzinfo=tz))
+        self.assertIs(normalized.tzinfo, tz)
+
+    def test_normalize_converts_from_other_timezone(self) -> None:
+        tz = StaticTzInfo("UTC+02:00", timedelta(hours=2))
+        utc_dt = datetime(2026, 11, 21, 10, 30, tzinfo=dt.UTC)
+
+        normalized = tz.normalize(utc_dt)
+        self.assertEqual(normalized.hour, 12)
+        self.assertEqual(normalized.minute, 30)
+        self.assertIs(normalized.tzinfo, tz)
+        self.assertEqual(normalized, utc_dt)
+
+    def test_normalize_naive_datetime_raises_value_error(self) -> None:
+        tz = StaticTzInfo("UTC+01:00", timedelta(hours=1))
+        with self.assertRaisesRegex(ValueError, "Naive time - no tzinfo set"):
+            tz.normalize(datetime(2026, 11, 21, 5, 0))
