@@ -682,6 +682,36 @@ _ISO_PATTERNS = (
 )
 
 
+_ISO_WEEK_PATTERN = re.compile(
+    r"""
+    (?P<year>\d{4})
+    (?:
+        -W(?P<week_ext>\d\d)(?:-(?P<day_ext>\d))?
+        |
+        W(?P<week_basic>\d\d)(?P<day_basic>\d)?
+    )
+    """,
+    re.VERBOSE,
+)
+
+
+def _parse_iso_week(date_string: str, settings: Settings) -> "DateData | None":
+    match = _ISO_WEEK_PATTERN.fullmatch(date_string)
+    if not match:
+        return None
+    year = int(match["year"])
+    week = int(match["week_ext"] or match["week_basic"])
+    day_str = match["day_ext"] or match["day_basic"]
+    try:
+        iso_date = date.fromisocalendar(year, week, int(day_str) if day_str else 1)
+    except ValueError:
+        return DateData(date_obj=None, period="day", locale=None)
+    date_obj = datetime(iso_date.year, iso_date.month, iso_date.day)
+    date_obj = apply_timezone_from_settings(date_obj, settings)
+    period = "week" if day_str is None else "day"
+    return DateData(date_obj=date_obj, period=period, parts=("year", "month", "day"))
+
+
 def _parse_iso(
     date_string: str,
     settings: Settings,
@@ -1203,6 +1233,11 @@ class DateDataParser:
         date_string = sanitize_date(date_string)
         quarter_month = _replace_quarter(date_string, self._settings)
         date_string = quarter_month or date_string
+
+        if "iso" in self._settings.PARSERS:
+            iso_week = _parse_iso_week(date_string, self._settings)
+            if iso_week is not None:
+                return iso_week
 
         try:
             parsed_date = self._parse_using_applicable_locales(

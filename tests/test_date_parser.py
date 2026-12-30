@@ -1213,6 +1213,46 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("2026-W05-3", datetime(2026, 1, 28), "day"),
+            param("2026W053", datetime(2026, 1, 28), "day"),
+            param("2026-W05", datetime(2026, 1, 26), "week"),
+            param("2026W05", datetime(2026, 1, 26), "week"),
+            param("2020-W01-1", datetime(2019, 12, 30), "day"),
+            param("2021-W52-7", datetime(2022, 1, 2), "day"),
+        ]
+    )
+    def test_iso_week_dates(
+        self, date_string: str, expected: datetime, expected_period: str
+    ) -> None:
+        from dateparser.date import DateDataParser
+
+        for languages in (None, ["en"]):
+            with self.subTest(languages=languages):
+                data = DateDataParser(languages=languages).get_date_data(date_string)
+                self.assertEqual(data.date_obj, expected)
+                self.assertEqual(data.period, expected_period)
+
+    @parameterized.expand(
+        [
+            param("2026-W54"),
+            param("2026-W00"),
+            param("2026-W05-8"),
+            param("2026-W05-0"),
+            param("2025-W53"),
+            param("2026W54"),
+            param("2026W058"),
+        ]
+    )
+    def test_invalid_iso_week_dates_return_none(self, date_string: str) -> None:
+        from dateparser.date import DateDataParser
+
+        for languages in (None, ["en"]):
+            with self.subTest(languages=languages):
+                data = DateDataParser(languages=languages).get_date_data(date_string)
+                self.assertIsNone(data.date_obj)
+
+    @parameterized.expand(
+        [
             param("2021-04-29T06+02:00", datetime(2021, 4, 29, 6), 120),
             param("2021-04-29T06-03:30", datetime(2021, 4, 29, 6), -210),
             param("2021-04-29T00Z", datetime(2021, 4, 29), 0),
