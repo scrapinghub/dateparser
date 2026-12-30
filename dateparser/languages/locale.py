@@ -1400,6 +1400,11 @@ class Locale:
         settings: "Settings | None" = None,
         english_year_words: bool = True,
     ) -> str:
+        if self.shortname.split("-")[0] in ("tr", "az"):
+            # Turkish/Azeri casing: I lowers to dotless ı, İ to i.
+            # str.lower() maps I to i, which breaks month names such
+            # as ARALIK, KASIM and MAYIS.
+            date_string = date_string.replace("I", "ı").replace("İ", "i")
         date_string = date_string.lower()
         if english_year_words and self.shortname.split("-")[0] == "en":
             date_string = _simplify_english_years(date_string)
