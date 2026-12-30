@@ -93,10 +93,13 @@ _PART_DIRECTIVES = {
 def _get_parts(fmt: str) -> tuple[str, ...]:
     """Return a tuple with the parts (year, month, day, time) that a date format
     provides, based on its directives."""
+    # %% is a literal percent sign, so a directive name after it (as in
+    # "%%d") is literal text, not a directive. Removing %% pairs left to
+    # right keeps a real directive after a literal percent ("%%%d").
+    fmt = fmt.replace("%%", "")
     complete_week_date = False
     if "%U" in fmt or "%W" in fmt or "%V" in fmt:
-        # A year, week number and weekday determine the complete date. Consume
-        # %% pairs so literal directive names do not count as date components.
+        # A year, week number and weekday determine the complete date.
         directives = set(re.findall(r"%[%UWVwuAaYyG]", fmt))
         complete_week_date = bool(
             directives & {"%U", "%W", "%V"}
