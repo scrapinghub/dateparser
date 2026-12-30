@@ -2455,6 +2455,10 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("через 8 хвилини", in_future={"minutes": 8}, period="day"),
             param("через 10 тижня", in_future={"weeks": 10}, period="week"),
             param("через 10 днів", in_future={"days": 10}, period="day"),
+            param("через годину", in_future={"hours": 1}, period="day"),
+            param("через тиждень", in_future={"weeks": 1}, period="week"),
+            param("через місяць", in_future={"months": 1}, period="month"),
+            param("через рік", in_future={"years": 1}, period="year"),
             # uz-Cyrl
             param("12 кундан сўнг", in_future={"days": 12}, period="day"),
             param("10 дақиқадан сўнг", in_future={"minutes": 10}, period="day"),
