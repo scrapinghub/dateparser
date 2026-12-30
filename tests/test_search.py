@@ -456,6 +456,21 @@ class TestTranslateSearch(BaseTestCase):
                 [("1939年9月1", datetime.datetime(1939, 9, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "ja",
+                "2024年3月5日 午後1:30 - 午後5時",
+                [
+                    ("2024年3月5日 午後1:30", datetime.datetime(2024, 3, 5, 13, 30)),
+                    ("午後5時", datetime.datetime(2000, 1, 1, 17, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ja",
+                "昨日午後3時",
+                [("昨日午後3時", datetime.datetime(1999, 12, 31, 15, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Korean
             param(
                 "ko",
