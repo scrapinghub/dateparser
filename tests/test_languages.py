@@ -397,7 +397,7 @@ class TestBundledLanguages(BaseTestCase):
                 "fi", "28 maalis klo 9:37", "28 march 9:37"
             ),  # Issue #1302: preserve single space
             # Japanese
-            param("ja", "午後3時", "pm 3:00"),
+            param("ja", "午後3時", "3:00 pm"),
             param("ja", "2時", "2:00"),
             param("ja", "11時42分", "11:42"),
             param("ja", "3ヶ月", "3 month"),

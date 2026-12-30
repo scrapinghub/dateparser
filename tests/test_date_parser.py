@@ -253,6 +253,7 @@ class TestDateParser(BaseTestCase):
             param("2016年3月20日(日) 21時40分", datetime(2016, 3, 20, 21, 40)),
             param("2016年3月20日 21時40分", datetime(2016, 3, 20, 21, 40)),
             param("2016 年 3 月 20 日 21 時 40 分", datetime(2016, 3, 20, 21, 40)),
+            param("2024年3月5日午後3時", datetime(2024, 3, 5, 15, 0)),
             # Numeric dates
             param("06-17-2014", datetime(2014, 6, 17)),
             param("13/03/2014", datetime(2014, 3, 13)),
@@ -282,6 +283,8 @@ class TestDateParser(BaseTestCase):
             param("2013년 08월 14일", datetime(2013, 8, 14)),
             param("2013.08.14 23시 54분", datetime(2013, 8, 14, 23, 54)),
             param("2023년02월10일 오후3시30분", datetime(2023, 2, 10, 15, 30)),
+            param("2024년 3월 5일 오후 3시", datetime(2024, 3, 5, 15, 0)),
+            param("2024년 3월 5일 오후 3시 30분 5초", datetime(2024, 3, 5, 15, 30, 5)),
             # Bulgarian
             param("25 ян 2016", datetime(2016, 1, 25, 0, 0)),
             param("23 декември 2013 15:10:01", datetime(2013, 12, 23, 15, 10, 1)),

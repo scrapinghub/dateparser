@@ -456,6 +456,21 @@ class TestTranslateSearch(BaseTestCase):
                 [("1939年9月1", datetime.datetime(1939, 9, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "ja",
+                "2024年3月5日 午後1:30 - 午後5時",
+                [
+                    ("2024年3月5日 午後1:30", datetime.datetime(2024, 3, 5, 13, 30)),
+                    ("午後5時", datetime.datetime(2000, 1, 1, 17, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ja",
+                "昨日午後3時",
+                [("昨日午後3時", datetime.datetime(1999, 12, 31, 15, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Korean
             param(
                 "ko",
@@ -466,6 +481,41 @@ class TestTranslateSearch(BaseTestCase):
                         datetime.datetime(2023, 2, 10, 15, 30),
                     )
                 ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ko",
+                '10월 27일 (화) 오후 7시)">',
+                [
+                    (
+                        '10월 27일 (화) 오후 7시)">',
+                        datetime.datetime(2000, 10, 27, 19, 0),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ko",
+                "2026년 10월 27일 오후 7:30+09:00",
+                [
+                    (
+                        "2026년 10월 27일 오후 7:30+09:00",
+                        datetime.datetime(
+                            2026,
+                            10,
+                            27,
+                            19,
+                            30,
+                            tzinfo=datetime.timezone(timedelta(hours=9)),
+                        ),
+                    )
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ko",
+                "공개(오전 11시)",
+                [("11시", datetime.datetime(2000, 1, 1, 11, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
             # Persian
