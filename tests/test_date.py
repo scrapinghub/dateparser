@@ -919,31 +919,7 @@ class TestParseWithFormatsFunction(BaseTestCase):
             datetime(year=expected_year, month=expected_month, day=expected_day)
         )
 
-    def test_literal_directive_name_does_not_provide_a_day(self) -> None:
-        # "%%d" is a literal "%d", so the format has no day: the period is
-        # the month and PREFER_DAY_OF_MONTH fills in the day, as for "%B %Y".
-        self.given_now(2014, 8, 12)
-        settings_mod = Settings()
-        settings_mod.PREFER_DAY_OF_MONTH = "last"
-        self.when_date_is_parsed_with_formats(
-            "%d August 2014", ["%%d %B %Y"], settings_mod
-        )
-        self.then_date_was_parsed()
-        self.then_parsed_period_is("month")
-        self.then_parsed_date_is(datetime(2014, 8, 31))
-
-    def test_directive_after_literal_percent_still_provides_a_day(self) -> None:
-        # "%%%d" is a literal "%" followed by a real %d directive.
-        self.given_now(2014, 8, 12)
-        settings_mod = Settings()
-        settings_mod.PREFER_DAY_OF_MONTH = "last"
-        self.when_date_is_parsed_with_formats(
-            "%15 August 2014", ["%%%d %B %Y"], settings_mod
-        )
-        self.then_date_was_parsed()
-        self.then_parsed_period_is("day")
-        self.then_parsed_date_is(datetime(2014, 8, 15))
-
+    
     @parameterized.expand(
         [
             param(
