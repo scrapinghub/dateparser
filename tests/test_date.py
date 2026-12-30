@@ -1080,6 +1080,9 @@ class TestDateDataParser(BaseTestCase):
     @parameterized.expand(
         [
             param("20 Mart 2001", datetime(2001, 3, 20), "tr"),
+            param("15 ARALIK 2026", datetime(2026, 12, 15), "tr"),
+            param("15 KASIM 2026", datetime(2026, 11, 15), "tr"),
+            param("15 MAYIS 2026", datetime(2026, 5, 15), "tr"),
             param("20 mart 2001, 10:00 est", datetime(2001, 3, 20, 10), "tr", "EST"),
             param(
                 "12 Feb 2015 4:30 pm est", datetime(2015, 2, 12, 16, 30), "en", "EST"
