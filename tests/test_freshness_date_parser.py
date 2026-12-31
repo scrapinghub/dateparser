@@ -465,6 +465,10 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("قبل 5 دقائق", ago={"minutes": 5}, period="day"),
             param("قبل دقيقتين", ago={"minutes": 2}, period="day"),
             param("قبل 10 ثوان", ago={"seconds": 10}, period="day"),
+            param("منذ 3 أسابيع", ago={"weeks": 3}, period="week"),
+            param("منذ أسبوعين", ago={"weeks": 2}, period="week"),
+            param("منذ 5 أشهر", ago={"months": 5}, period="month"),
+            param("منذ سنتين", ago={"years": 2}, period="year"),
             param(
                 "1 عام, 1 شهر, 1 أسبوع, 1 يوم, 1 ساعة, 1 دقيقة",
                 ago={
@@ -2106,6 +2110,20 @@ class TestFreshnessDateDataParser(BaseTestCase):
             # am
             param("በ2 ሳምንታት ውስጥ", in_future={"weeks": 2}, period="week"),
             param("በ16 ቀናት ውስጥ", in_future={"days": 16}, period="day"),
+            # ar
+            param("خلال يومين", in_future={"days": 2}, period="day"),
+            param("خلال ساعتين", in_future={"hours": 2}, period="day"),
+            param("خلال أسبوعين", in_future={"weeks": 2}, period="week"),
+            param("خلال 3 أسابيع", in_future={"weeks": 3}, period="week"),
+            param("خلال أسبوع", in_future={"weeks": 1}, period="week"),
+            param("بعد يومين", in_future={"days": 2}, period="day"),
+            param("بعد 3 أيام", in_future={"days": 3}, period="day"),
+            param("بعد ٣ أيام", in_future={"days": 3}, period="day"),
+            param("بعد 11 يوماً", in_future={"days": 11}, period="day"),
+            param("بعد 24 ساعة", in_future={"hours": 24}, period="day"),
+            param("بعد أسبوع", in_future={"weeks": 1}, period="week"),
+            param("بعد شهر", in_future={"months": 1}, period="month"),
+            param("بعد 5 سنوات", in_future={"years": 5}, period="year"),
             # ast
             param("en 15 años", in_future={"years": 15}, period="year"),
             param("en 20 minutos", in_future={"minutes": 20}, period="day"),

@@ -237,6 +237,45 @@ class TestTranslateSearch(BaseTestCase):
                 "صدر القرار قبل 5 يونيو 2020",
                 [("5 يونيو 2020", datetime.datetime(2020, 6, 5, 0, 0))],
             ),
+            param(
+                "ar",
+                "وصل منذ يومين وسيغادر بعد 3 أيام",
+                [
+                    ("منذ يومين", datetime.datetime(1999, 12, 30, 0, 0)),
+                    ("بعد 3 أيام", datetime.datetime(2000, 1, 4, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "الاجتماع بعد أسبوع في 5 مايو 2020",
+                [
+                    ("بعد أسبوع", datetime.datetime(2000, 1, 8, 0, 0)),
+                    ("5 مايو 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "بعد يومين، 5 مايو 2020",
+                [
+                    ("بعد يومين", datetime.datetime(2000, 1, 3, 0, 0)),
+                    ("5 مايو 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "بعد 5 مايو 2020",
+                [("5 مايو 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "بعد شهر مايو 2020",
+                [("مايو 2020", datetime.datetime(2020, 5, 1, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Belarusian
             param(
                 "be",
@@ -2231,6 +2270,9 @@ class TestTranslateSearch(BaseTestCase):
             param(text="пред месец 5", languages=["mk"]),
             param(text="преди месец 5", languages=["bg"]),
             param(text="před měsíc 5", languages=["cs"]),
+            # "day after day" and "year after year" are not "in 1 day" or "in 1 year"
+            param(text="يوما بعد يوم", languages=["ar"]),
+            param(text="عاما بعد عام", languages=["ar"]),
         ]
     )
     def test_search_dates_does_not_read_a_noun_as_a_relative_date(
