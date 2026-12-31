@@ -133,6 +133,8 @@ class TestDateParser(BaseTestCase):
                 "Wednesday, 22nd June, 2016, 12.16 pm.", datetime(2016, 6, 22, 12, 16)
             ),
             param("2020/10/9 PM 2:26", datetime(2020, 10, 9, 14, 26)),
+            param("5 May 2020 CE", datetime(2020, 5, 5)),
+            param("5 May 2020 C.E.", datetime(2020, 5, 5)),
             # French dates
             param("11 Mai 2014", datetime(2014, 5, 11)),
             param("11 sept. 2014", datetime(2014, 9, 11)),
@@ -144,6 +146,10 @@ class TestDateParser(BaseTestCase):
             param("Le 11 Décembre 2014 à 09:00", datetime(2014, 12, 11, 9, 0)),
             param("fév 15, 2013", datetime(2013, 2, 15, 0, 0)),
             param("Jeu 15:12", datetime(2012, 11, 8, 15, 12)),
+            param("5 mai 2020 apr. J.-C.", datetime(2020, 5, 5)),
+            param("5 mai 2020 ap. J.-C.", datetime(2020, 5, 5)),
+            param("5 mai 2020 après J.-C.", datetime(2020, 5, 5)),
+            param("5 mai 2020 ap. JC", datetime(2020, 5, 5)),
             # Spanish dates
             param("Martes 21 de Octubre de 2014", datetime(2014, 10, 21)),
             param("Miércoles 20 de Noviembre de 2013", datetime(2013, 11, 20)),
@@ -153,6 +159,9 @@ class TestDateParser(BaseTestCase):
             param("11 Marzo, 2014", datetime(2014, 3, 11)),
             param("julio 5, 2015 en 1:04 pm", datetime(2015, 7, 5, 13, 4)),
             param("Vi 17:15", datetime(2012, 11, 9, 17, 15)),
+            param("5 de mayo de 2020 d.C.", datetime(2020, 5, 5)),
+            param("5 de mayo de 2020 d. C.", datetime(2020, 5, 5)),
+            param("5 de mayo de 2020 d. de C.", datetime(2020, 5, 5)),
             # Dutch dates
             param("11 augustus 2014", datetime(2014, 8, 11)),
             param("14 januari 2014", datetime(2014, 1, 14)),
@@ -161,6 +170,8 @@ class TestDateParser(BaseTestCase):
             param("16 giu 2014", datetime(2014, 6, 16)),
             param("26 gennaio 2014", datetime(2014, 1, 26)),
             param("Ven 18:23", datetime(2012, 11, 9, 18, 23)),
+            param("5 maggio 2020 d.C.", datetime(2020, 5, 5)),
+            param("5 maggio 2020 d. C.", datetime(2020, 5, 5)),
             # Portuguese dates
             param(
                 "sexta-feira, 10 de junho de 2014 14:52", datetime(2014, 6, 10, 14, 52)
@@ -210,6 +221,8 @@ class TestDateParser(BaseTestCase):
             param("12-Mär-2014", datetime(2014, 3, 12)),
             param("Mi 13:14", datetime(2012, 11, 7, 13, 14)),
             param("23. März 18.37 Uhr", datetime(2012, 3, 23, 18, 37)),
+            param("5. Mai 2020 n. Chr.", datetime(2020, 5, 5)),
+            param("5. Mai 2020 n.Chr.", datetime(2020, 5, 5)),
             # Czech dates
             param("pon 16. čer 2014 10:07:43", datetime(2014, 6, 16, 10, 7, 43)),
             param("13 Srpen, 2014", datetime(2014, 8, 13)),
@@ -586,6 +599,7 @@ class TestDateParser(BaseTestCase):
             param("17th October, 2034 @ 01:08 am PDT", datetime(2034, 10, 17, 8, 8)),
             param("15 May 2004 23:24 EDT", datetime(2004, 5, 16, 3, 24)),
             param("08/17/14 17:00 (PDT)", datetime(2014, 8, 18, 0, 0)),
+            param("5 May 2020 10:00 CET", datetime(2020, 5, 5, 9, 0)),
         ]
     )
     def test_parsing_with_time_zones_and_converting_to_UTC(
@@ -755,6 +769,35 @@ class TestDateParser(BaseTestCase):
         self, date_string: str
     ) -> None:
         self.assertIsNone(parse(date_string, languages=["en"]))
+
+    @parameterized.expand(
+        [
+            param("5 May 2020 BC"),
+            param("5 May 2020 BCE"),
+            param("5. Mai 2020 v. Chr."),
+            param("5 mai 2020 av. J.-C."),
+            param("5 maggio 2020 a.C."),
+            param("5 de mayo de 2020 a.C."),
+        ]
+    )
+    def test_bc_dates_are_not_parsed(self, date_string: str) -> None:
+        self.assertIsNone(parse(date_string))
+
+    @parameterized.expand(
+        [
+            param("5 CE"),
+            param("5 May 79 CE"),
+            param("5. Mai 79 n. Chr."),
+            param("5 mai 79 apr. J.-C."),
+            param("5 maggio 79 d.C."),
+            param("5 de mayo de 79 d.C."),
+        ]
+    )
+    def test_short_years_with_an_era_marker_are_not_parsed(
+        self, date_string: str
+    ) -> None:
+        # "79 CE" is the year 79, not 1979.
+        self.assertIsNone(parse(date_string))
 
     @parameterized.expand(
         [

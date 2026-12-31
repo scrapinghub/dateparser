@@ -54,6 +54,10 @@ relative-type-regex:
         - vor (\d+[.,]?\d*)\s*s
 
 simplifications:
+    # An era marker only counts after a 4-digit year ("79 n. Chr." is not 1979)
+    # and at the end of the text, as search_dates() matches original and
+    # translated words by position.
+    - \b(\d{4})\s*n\.?\s?chr\b\.?\s*$: \1
     - einer: '1'
     - einem: '1'
     - ein: '1'
