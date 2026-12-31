@@ -363,6 +363,10 @@ class TestDateParser(BaseTestCase):
             param("de", "12.06.2020 18.30.", datetime(2020, 6, 12, 18, 30)),
             param("de", "23. März 18.37.", datetime(2012, 3, 23, 18, 37)),
             param("fi", "klo 12.30.", datetime(2012, 11, 13, 12, 30)),
+            # Polish "sie" (August) after a weekday
+            param("pl", "pon sie 12 2020", datetime(2020, 8, 12)),
+            param("pl", "środa sie 5, 2020", datetime(2020, 8, 5)),
+            param("pl", "śr. sie 5, 2020", datetime(2020, 8, 5)),
         ]
     )
     def test_dates_parsing_with_language(
