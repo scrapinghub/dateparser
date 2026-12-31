@@ -1967,7 +1967,7 @@ class TestTranslateSearch(BaseTestCase):
 
     @parameterized.expand(
         [
-            param("May 5, 2020 CE, 7 units", "May 5, 2020 CE"),
+            param("May 5, 2020 CE, 7 units", "May 5, 2020"),
             param("5 May 2020 CE's", "5 May 2020"),
         ]
     )
@@ -1977,6 +1977,31 @@ class TestTranslateSearch(BaseTestCase):
         self.assertEqual(
             search_dates(text, languages=["en"]),
             [(expected, datetime.datetime(2020, 5, 5))],
+        )
+
+    @parameterized.expand(
+        [
+            param(
+                "5 May 2020 CE and 6 May 2021 CE",
+                "en",
+                ["5 May 2020", "and 6 May 2021 CE"],
+            ),
+            param(
+                "5 maggio 2020 DC e 6 maggio 2021",
+                "it",
+                ["5 maggio 2020", "e 6 maggio 2021"],
+            ),
+        ]
+    )
+    def test_search_dates_era_marker_between_dates(
+        self, text: str, language: str, expected: list[str]
+    ) -> None:
+        self.assertEqual(
+            search_dates(text, languages=[language]),
+            [
+                (expected[0], datetime.datetime(2020, 5, 5)),
+                (expected[1], datetime.datetime(2021, 5, 6)),
+            ],
         )
 
     @parameterized.expand(

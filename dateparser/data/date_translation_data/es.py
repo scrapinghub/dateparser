@@ -619,7 +619,7 @@ info = {
     ],
     "simplifications": [
         {
-            "\\b(\\d{4})\\s*d\\.?\\s?(?:de\\s)?c\\b\\.?": "\\1"
+            "\\b(\\d{4})\\s*d\\.?\\s?(?:de\\s)?c\\b\\.?\\s*$": "\\1"
         },
         {
             "esta madrugada": "hoy madrugada"
