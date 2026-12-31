@@ -960,6 +960,16 @@ class TestBundledLanguages(BaseTestCase):
             # nl
             param("nl", "4 augustus 1678 zaterdag", "4 august 1678 saturday"),
             param("nl", "vr 27 juni 1997", "friday 27 june 1997"),
+            # "uur" is both the unit "hour" and the word that follows a clock
+            # time, so it must only be dropped where it follows a clock time.
+            param("nl", "gisteren om 15.00 uur", "1 day ago 15:00"),
+            param("nl", "gisteren om 15:00 uur", "1 day ago 15:00"),
+            param("nl", "morgen om 9 uur", "in 1 day 9:00"),
+            param("nl", "morgen om 9u", "in 1 day 9:00"),
+            param("nl", "12 maart 2026 om 14u30", "12 march 2026 14:30"),
+            param("nl", "12 maart 2026 14u30", "12 march 2026 14:30"),
+            param("nl", "2 uur geleden", "2 hour ago"),
+            param("nl", "over 1.50 uur", "in 1.50 hour"),
             # nmg
             param("nmg", "5 ngwɛn ńna 1897 sɔ́ndɔ mafú málal", "5 april 1897 wednesday"),
             param(

@@ -20,6 +20,11 @@ New features:
 - Parse dates written with Chinese numerals in the `zh`, `zh-Hans` and `zh-Hant`
   locales (#1569)
 
+Bug fixes:
+
+- Parse Dutch clock times written with "uur" or "u", like "morgen om 9 uur" or
+  "14u30", as a time of the day instead of a duration
+
 Cleanups and internal improvements:
 
 - Build the package with hatchling and hatch-fancy-pypi-readme instead of

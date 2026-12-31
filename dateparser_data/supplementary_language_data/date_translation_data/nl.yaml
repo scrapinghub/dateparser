@@ -25,3 +25,10 @@ relative-type:
         - eergisteren
     in 2 day:
         - overmorgen
+
+simplifications:
+    # "uur" is both the unit "hour" and the word that follows a clock time.
+    # After "om" ("at") it is always a clock time, not a duration.
+    - (?<=\bom )([01]?\d|2[0-3])\s?u(?:ur)?\b: \1:00
+    - (?<=\bom )([01]?\d|2[0-3])[.:]([0-5]\d)(?:\s?u(?:ur)?)?\b(?![.:]?\d): \1:\2
+    - (?<!\bover )\b([01]?\d|2[0-3])u([0-5]\d)(?:\s?u(?:ur)?)?\b(?! geleden): \1:\2
