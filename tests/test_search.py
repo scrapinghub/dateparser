@@ -404,6 +404,24 @@ class TestTranslateSearch(BaseTestCase):
                 [("जुलाई 1937 में", datetime.datetime(1937, 7, 1, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "hi",
+                "वह पिछले महीने दिल्ली गया और अगले हफ्ते लौटेगा",
+                [
+                    ("पिछले महीने", datetime.datetime(1999, 12, 1, 0, 0)),
+                    ("अगले हफ्ते", datetime.datetime(2000, 1, 8, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "hi",
+                "बैठक 2 हफ्ते बाद 5 मई 2020 को होगी",
+                [
+                    ("2 हफ्ते बाद", datetime.datetime(2000, 1, 15, 0, 0)),
+                    ("5 मई 2020 को", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Hungarian
             param(
                 "hu",
