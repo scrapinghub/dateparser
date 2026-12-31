@@ -408,6 +408,9 @@ info = {
             "nie(?=\\.?,?\\s*\\d)": "niedz"
         },
         {
+            "(?<=[^\\W\\d]\\s+)(?<!\\bw\\s+)sie(?!\\.?\\s*(?:\\d{1,2},?\\s+)?\\d{4}(?![\\d\\-/:]|\\.\\d)|(?<=\\b(?:pon|pn|wto?|śro?|czw?|pt|pią|sob|sb|niedz|nd|poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela)\\.?\\s+sie)\\.?\\s*\\d)": "siebie"
+        },
+        {
             "dziś": "0 dnia"
         },
         {

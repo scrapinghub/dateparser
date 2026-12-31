@@ -502,6 +502,36 @@ class TestTranslateSearch(BaseTestCase):
                 [("5 maja 2020", datetime.datetime(2020, 5, 5, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            param(
+                "pl",
+                "spotkanie odbędzie się dziś o 11:00",
+                [("dziś o 11:00", datetime.datetime(2000, 1, 1, 11, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Spotkanie odbędzie się 5 maja 2020.",
+                [("5 maja 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Zaczęło się wczoraj.",
+                [("wczoraj", datetime.datetime(1999, 12, 31, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Koncert odbył się w sie 2020.",
+                [("w sie 2020", datetime.datetime(2020, 8, 1, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "pl",
+                "Spotkanie odbyło się 2020-07-12.",
+                [("2020-07-12", datetime.datetime(2020, 7, 12, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Portuguese
             param(
                 "pt",

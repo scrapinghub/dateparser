@@ -160,6 +160,12 @@ in:
 
 simplifications:
     - nie(?=\.?,?\s*\d): niedz
+    # "się" (oneself) reads as "sie" (August) once accents are removed. Right
+    # after a word other than "w" (in), it is only August if a year follows,
+    # with or without a day before it, as in "od sie 2020" or "pon sie 12 2020",
+    # or if it is between a weekday and a digit, as in "środa sie 5". Weekday
+    # forms used in sentences, like "środę", are left out of that list.
+    - '(?<=[^\W\d]\s+)(?<!\bw\s+)sie(?!\.?\s*(?:\d{1,2},?\s+)?\d{4}(?![\d\-/:]|\.\d)|(?<=\b(?:pon|pn|wto?|śro?|czw?|pt|pią|sob|sb|niedz|nd|poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela)\.?\s+sie)\.?\s*\d)': siebie
     - dziś: 0 dnia
     - dzisiaj: 0 dnia
     - onegdaj: 2 dnia
