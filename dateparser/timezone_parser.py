@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta, tzinfo
 from functools import cache
 from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict, overload
 
+import pytz
 import regex
 
 from .timezones import timezone_info_list
@@ -25,6 +26,13 @@ regexes in :data:`~dateparser.timezones.timezone_info_list` (anchored to the
 true end of the string, so that search stays fast for the common case) would
 otherwise miss it. This is a single, cheap, non-alternating pattern checked
 only once the normal lookup already failed, so it adds no cost there."""
+
+_pytz_zone_names = {name.lower(): name for name in pytz.all_timezones}
+_region_tz_regex = re.compile(
+    r"(\s)([A-Za-z]+(?:[_-][A-Za-z]+)*(?:\s*/\s*[A-Za-z]+(?:[_-][A-Za-z]+)*)+)$"
+)
+"""Matches a trailing pytz region/city timezone name, e.g. "Australia/Sydney",
+possibly with stray whitespace around the "/" left by locale translation."""
 
 
 class _TzOffsetInfo(TypedDict):
@@ -76,6 +84,26 @@ def _search_and_pop_tz(date_string: str) -> tuple[str, str, timedelta] | None:
     return date_string[: start + 1] + separator + date_string[stop:], name, offset
 
 
+def _search_and_pop_region_tz(date_string: str) -> tuple[str, str] | None:
+    """Find and remove a trailing pytz region/city timezone name (e.g.
+    "Australia/Sydney") from ``date_string``.
+
+    Returns a ``(new_string, zone_name)`` tuple, or ``None`` if none is
+    present. Unlike :func:`_search_and_pop_tz`, the zone name is matched
+    case-insensitively against ``pytz.all_timezones`` because locale
+    translation may have already lowercased the string by the time this runs.
+    """
+    region_match = _region_tz_regex.search(date_string)
+    if region_match is None:
+        return None
+    candidate = re.sub(r"\s*/\s*", "/", region_match.group(2))
+    name = _pytz_zone_names.get(candidate.lower())
+    if name is None:
+        return None
+    start, stop = region_match.start(1), region_match.end(2)
+    return date_string[: start + 1] + date_string[stop:], name
+
+
 def _search_and_pop_tz_before_year(
     date_string: str,
 ) -> tuple[str, str, timedelta] | None:
@@ -100,7 +128,7 @@ def pop_tz_offset_from_string(
     date_string: str,
     as_offset: Literal[True] = True,
     settings: "Settings | None" = None,
-) -> tuple[str, StaticTzInfo | None]: ...
+) -> tuple[str, StaticTzInfo | pytz.BaseTzInfo | None]: ...
 
 
 @overload
@@ -113,7 +141,12 @@ def pop_tz_offset_from_string(
 
 def pop_tz_offset_from_string(
     date_string: str, as_offset: bool = True, settings: "Settings | None" = None
-) -> tuple[str, StaticTzInfo | str | None]:
+) -> tuple[str, StaticTzInfo | pytz.BaseTzInfo | str | None]:
+    region_match = _search_and_pop_region_tz(date_string)
+    if region_match is not None:
+        date_string, name = region_match
+        return date_string, (pytz.timezone(name) if as_offset else name)
+
     overrides = settings.TIMEZONE_ABBREVIATIONS if settings else {}
     match = _search_and_pop_tz(date_string)
     if match is None:
