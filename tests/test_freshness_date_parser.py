@@ -2124,6 +2124,13 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("بعد أسبوع", in_future={"weeks": 1}, period="week"),
             param("بعد شهر", in_future={"months": 1}, period="month"),
             param("بعد 5 سنوات", in_future={"years": 5}, period="year"),
+            param("بعد ساعة واحدة", in_future={"hours": 1}, period="day"),
+            param("خلال يوم واحد", in_future={"days": 1}, period="day"),
+            param("بعد أسبوع واحد", in_future={"weeks": 1}, period="week"),
+            param("بعد شهر واحد", in_future={"months": 1}, period="month"),
+            param("بعد سنة واحدة", in_future={"years": 1}, period="year"),
+            param("بعد 1.5 ساعة", in_future={"hours": 1.5}, period="day"),
+            param("بعد 1,5 ساعة", in_future={"hours": 1.5}, period="day"),
             # ast
             param("en 15 años", in_future={"years": 15}, period="year"),
             param("en 20 minutos", in_future={"minutes": 20}, period="day"),

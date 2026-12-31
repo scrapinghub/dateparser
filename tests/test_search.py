@@ -266,6 +266,33 @@ class TestTranslateSearch(BaseTestCase):
             ),
             param(
                 "ar",
+                "بعد ساعة واحدة",
+                [("بعد ساعة واحدة", datetime.datetime(2000, 1, 1, 1, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "بعد ساعة واحدة 5 مايو 2020",
+                [
+                    ("بعد ساعة واحدة", datetime.datetime(2000, 1, 1, 1, 0)),
+                    ("5 مايو 2020", datetime.datetime(2020, 5, 5, 0, 0)),
+                ],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "يصل بعد يوم واحد إلى المدينة",
+                [("بعد يوم واحد", datetime.datetime(2000, 1, 2, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
+                "بعد 1.5 ساعة",
+                [("بعد 1.5 ساعة", datetime.datetime(2000, 1, 1, 1, 30))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "ar",
                 "بعد 5 مايو 2020",
                 [("5 مايو 2020", datetime.datetime(2020, 5, 5, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
