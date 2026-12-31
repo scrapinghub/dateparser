@@ -367,6 +367,17 @@ class TestDateParser(BaseTestCase):
             param("pl", "pon sie 12 2020", datetime(2020, 8, 12)),
             param("pl", "środa sie 5, 2020", datetime(2020, 8, 5)),
             param("pl", "śr. sie 5, 2020", datetime(2020, 8, 5)),
+            param("pl", "pon sie 5 14:23:11 2020", datetime(2020, 8, 5, 14, 23, 11)),
+            param("pl", "środa sie 5. 2020", datetime(2020, 8, 5)),
+            param("pl", "środa sie 5/2020", datetime(2020, 8, 5)),
+            param("pl", "środa sie 5", datetime(2012, 8, 5)),
+            param("pl", "pn sie 5", datetime(2012, 8, 5)),
+            param("pl", "wto sie 5", datetime(2012, 8, 5)),
+            param("pl", "śro sie 5", datetime(2012, 8, 5)),
+            param("pl", "cz sie 5", datetime(2012, 8, 5)),
+            param("pl", "pią sie 5", datetime(2012, 8, 5)),
+            param("pl", "sb sie 5", datetime(2012, 8, 5)),
+            param("pl", "nd sie 5", datetime(2012, 8, 5)),
         ]
     )
     def test_dates_parsing_with_language(
