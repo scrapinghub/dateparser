@@ -13,7 +13,11 @@ from parameterized import param, parameterized
 import dateparser
 from dateparser.conf import Settings, settings
 from dateparser.date import DateData, DateDataParser
-from dateparser.freshness_date_parser import PATTERN, freshness_date_parser
+from dateparser.freshness_date_parser import (
+    PATTERN,
+    RelativeDelta,
+    freshness_date_parser,
+)
 from dateparser.languages import default_loader
 from dateparser.languages.dictionary import Dictionary
 from dateparser.utils import normalize_unicode
@@ -37,6 +41,20 @@ class TestFreshnessDateDataParser(BaseTestCase):
     def now_with_timezone(self, tz: tzinfo | None) -> datetime:
         now = self.now
         return datetime(now.year, now.month, now.day, now.hour, now.minute, tzinfo=tz)
+
+    @parameterized.expand(
+        [
+            ("now - 2 days + 1 day", {"days": -1}),
+            ("now+2h30m-15m", {"hours": 2, "minutes": 15}),
+            ("now + 1 day - 1 day", {"days": 0}),
+        ]
+    )
+    def test_repeated_signed_offsets(self, text: str, expected: dict[str, int]) -> None:
+        parser = DateDataParser(languages=["en"], settings={"RELATIVE_BASE": self.now})
+        result = parser.get_date_data(text)
+
+        self.assertEqual(result.date_obj, self.now + timedelta(**expected))
+        self.assertEqual(result.relative_delta, RelativeDelta(**expected))
 
     @parameterized.expand(
         [

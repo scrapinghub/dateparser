@@ -299,8 +299,13 @@ class FreshnessDateDataParser:
                 # "+1d2h" means "+1d +2h".
                 num = sign + num
             key = "centuries" if unit.lower() == "century" else unit.lower() + "s"
+            # Signed components already include their direction, so a later
+            # offset of the same unit adjusts the earlier one (now-2d+1d).
+            if explicit_signs.get(key):
+                kwargs[key] += float(num)
+            else:
+                kwargs[key] = float(num)
             explicit_signs[key] = bool(sign)
-            kwargs[key] = float(num)
 
         return kwargs, explicit_signs
 
