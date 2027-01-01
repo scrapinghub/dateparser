@@ -1445,6 +1445,41 @@ class TestDateParser(BaseTestCase):
 
     @parameterized.expand(
         [
+            param("1730611800", expected=datetime(2024, 11, 3, 5, 30)),
+            param("1730611800123", expected=datetime(2024, 11, 3, 5, 30, 0, 123000)),
+            param("1730615400", expected=datetime(2024, 11, 3, 6, 30)),
+        ]
+    )
+    def test_parse_timestamp_in_repeated_hour(
+        self, date_string: str, expected: datetime
+    ) -> None:
+        self.given_parser(
+            settings={"TIMEZONE": "America/New_York", "TO_TIMEZONE": "UTC"}
+        )
+        self.when_date_is_parsed(date_string)
+        self.then_date_obj_exactly_is(expected)
+
+    @parameterized.expand(
+        [
+            param("1730611800", expected="2024-11-03T01:30:00-04:00"),
+            param("1730615400", expected="2024-11-03T01:30:00-05:00"),
+        ]
+    )
+    def test_parse_timestamp_in_repeated_hour_as_timezone_aware(
+        self, date_string: str, expected: str
+    ) -> None:
+        result = parse(
+            date_string,
+            settings={
+                "TIMEZONE": "America/New_York",
+                "RETURN_AS_TIMEZONE_AWARE": True,
+            },
+        )
+        assert result is not None
+        self.assertEqual(result.isoformat(), expected)
+
+    @parameterized.expand(
+        [
             # Epoch timestamps.
             param("1484823450", expected=datetime(2017, 1, 19, 10, 57, 30)),
             param("1436745600000", expected=datetime(2015, 7, 13, 0, 0)),
