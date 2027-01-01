@@ -210,7 +210,11 @@ def date_range(begin: _D, end: _D, **kwargs: Any) -> Iterator[_D]:
             date += step
 
     # handles edge-case when iterating months and last interval is < 30 days
-    if kwargs.get("months", 0) > 0 and (date.year, date.month) == (end.year, end.month):
+    if (
+        begin <= end
+        and kwargs.get("months", 0) > 0
+        and (date.year, date.month) == (end.year, end.month)
+    ):
         yield end
 
 

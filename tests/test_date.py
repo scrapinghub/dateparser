@@ -265,6 +265,23 @@ class TestDateRangeFunction(BaseTestCase):
 
     @parameterized.expand(
         [
+            param(begin=datetime(2020, 5, 20), end=datetime(2020, 5, 10)),
+            param(begin=datetime(2020, 5, 20, 12), end=datetime(2020, 5, 20, 11)),
+        ]
+    )
+    def test_range_is_empty_when_end_is_before_begin_in_the_same_month(
+        self, begin: datetime, end: datetime
+    ) -> None:
+        self.when_date_range_generated(begin, end, months=1)
+        self.then_dates_are([])
+
+    def test_end_is_yielded_when_it_equals_begin(self) -> None:
+        end = datetime(2020, 5, 20)
+        self.when_date_range_generated(end, end, months=1)
+        self.then_dates_are([end])
+
+    @parameterized.expand(
+        [
             "year",
             "month",
             "week",
