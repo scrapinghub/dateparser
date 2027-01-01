@@ -32,7 +32,9 @@ def _find_positions(
 ) -> list[tuple[int, int] | None]:
     """Return the ``(start, end)`` span of each of *substrings* in *text*, in
     the order given, each searched for from the end of the previous one that
-    was found, or ``None`` where one cannot be found there."""
+    was found, or ``None`` where one cannot be found there. Time spans are
+    appended after the ordinary date results, so search for them from the
+    beginning of the text."""
     positions: list[tuple[int, int] | None] = []
     start = 0
     for index, substring in enumerate(substrings):
@@ -49,16 +51,18 @@ def _find_positions(
             positions.append(positions[-1])
             continue
         lookup = substring
+        is_time_span = lookup.endswith((_TIME_SPAN_START_SUFFIX, _TIME_SPAN_END_SUFFIX))
         if lookup.endswith(_TIME_SPAN_START_SUFFIX):
             lookup = lookup[: -len(_TIME_SPAN_START_SUFFIX)]
         elif lookup.endswith(_TIME_SPAN_END_SUFFIX):
             lookup = lookup[: -len(_TIME_SPAN_END_SUFFIX)]
-        match = _position_pattern(lookup).search(text, start)
+        match = _position_pattern(lookup).search(text, 0 if is_time_span else start)
         if match is None:
             positions.append(None)
             continue
         positions.append((match.start(), match.end()))
-        start = match.end()
+        if not is_time_span:
+            start = match.end()
     return positions
 
 
