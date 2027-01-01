@@ -1766,6 +1766,13 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("for 12 måneder siden", ago={"months": 12}, period="month"),
             # ne
             param("23 हप्ता पहिले", ago={"weeks": 23}, period="week"),
+            param("5 मिनेट अघि", ago={"minutes": 5}, period="day"),
+            param("३ सेकेण्ड अघि", ago={"seconds": 3}, period="day"),
+            param("२ घण्टा अगाडि", ago={"hours": 2}, period="day"),
+            param("3 दिन अघि", ago={"days": 3}, period="day"),
+            param("2 साता अघि", ago={"weeks": 2}, period="week"),
+            param("4 महिना अघि", ago={"months": 4}, period="month"),
+            param("6 वर्ष पहिले", ago={"years": 6}, period="year"),
             # nl
             param("32 minuten geleden", ago={"minutes": 32}, period="day"),
             # nn
@@ -1815,6 +1822,15 @@ class TestFreshnessDateDataParser(BaseTestCase):
             # uk
             param("3 року тому", ago={"years": 3}, period="year"),
             param("5 років тому", ago={"years": 5}, period="year"),
+            # ur
+            param("3 سیکنڈ قبل", ago={"seconds": 3}, period="day"),
+            param("5 منٹ قبل", ago={"minutes": 5}, period="day"),
+            param("2 گھنٹے قبل", ago={"hours": 2}, period="day"),
+            param("3 دن قبل", ago={"days": 3}, period="day"),
+            param("3 روز قبل", ago={"days": 3}, period="day"),
+            param("2 ہفتے قبل", ago={"weeks": 2}, period="week"),
+            param("4 مہینے قبل", ago={"months": 4}, period="month"),
+            param("6 برس پہلے", ago={"years": 6}, period="year"),
             # uz-Cyrl
             param("10 ҳафта олдин", ago={"weeks": 10}, period="week"),
             # uz-Latn
