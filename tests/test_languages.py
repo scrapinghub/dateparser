@@ -1181,6 +1181,13 @@ class TestBundledLanguages(BaseTestCase):
                 "6 april 1997 tuesday 02:09 am",
             ),
             param("ta", "ஞாயி 1 ஜூன் 1998", "sunday 1 june 1998"),
+            param("ta", "ஞாயிற்றுக்கிழமை 7 ஜூன் 1998", "sunday 7 june 1998"),
+            param("ta", "திங்கட்கிழமை 8 ஜூன் 1998", "monday 8 june 1998"),
+            param("ta", "செவ்வாய்க்கிழமை 9 ஜூன் 1998", "tuesday 9 june 1998"),
+            param("ta", "புதன்கிழமை 10 ஜூன் 1998", "wednesday 10 june 1998"),
+            param("ta", "வியாழக்கிழமை 11 ஜூன் 1998", "thursday 11 june 1998"),
+            param("ta", "வெள்ளிக்கிழமை 12 ஜூன் 1998", "friday 12 june 1998"),
+            param("ta", "சனிக்கிழமை 13 ஜூன் 1998", "saturday 13 june 1998"),
             # te
             param("te", "సోమవారం 3 నవంబర 1887", "monday 3 november 1887"),
             param("te", "5 మార్చి 2001 శుక్రవారం", "5 march 2001 friday"),
