@@ -1763,6 +1763,33 @@ class TestDateParser(BaseTestCase):
                 expected=datetime(2019, 4, 20, 0, 0),
                 languages=["ja"],
             ),
+            # A day before the month name is not a year either (#415).
+            param(
+                "18 januari",
+                expected=datetime(2019, 1, 18, 0, 0),
+                languages=["sv"],
+            ),
+            param(
+                "18 1月 10:30",
+                expected=datetime(2019, 1, 18, 10, 30),
+                languages=["ja"],
+            ),
+            param(
+                "18 January",
+                expected=datetime(2019, 1, 18, 0, 0),
+                settings={"DATE_ORDER": "YMD"},
+            ),
+            # It is a year if it is marked as one, or cannot be a day.
+            param(
+                "18年1月",
+                expected=datetime(2018, 1, 27, 0, 0),
+                languages=["ja"],
+            ),
+            param(
+                "40 januari",
+                expected=datetime(2040, 1, 27, 0, 0),
+                languages=["sv"],
+            ),
         ]
     )
     def test_two_digit_day_is_not_confused_with_year(

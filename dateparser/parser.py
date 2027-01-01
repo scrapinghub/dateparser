@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime, time, timedelta, tzinfo
 from functools import partial
 from io import StringIO
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
 import regex as re
@@ -575,6 +576,7 @@ class _parser:
 
         if nothing_to_parse:
             raise ValueError("Nothing to parse")
+        self._year_before_month_name_becomes_day()
         known, unknown = get_unresolved_attrs(self)
         unset_tokens = [
             unset_token
@@ -649,6 +651,25 @@ class _parser:
         if self.day:
             self.auto_order.remove("day")
         self.auto_order[self.auto_order.index("month")] = "day"
+
+    def _year_before_month_name_becomes_day(self) -> None:
+        """Read a two-digit year right before a month name as the day if the
+        date has no other day, e.g. 18 in “18 January” with YMD. In “18年1月”,
+        translated to “18 year january”, the number is marked as the year."""
+        if self.day is not None or not self._token_year or not self._token_month:
+            return
+        year = self._token_year[0]
+        month, token_type = self._token_month  # type: ignore[misc,str-unpack]
+        tokens = [token for token, *_ in self.filtered_tokens]
+        if token_type != 1 or (year, month) not in pairwise(tokens):
+            return
+        try:
+            self.day = self._get_date_obj(year, "%d").day
+        except ValueError:
+            return
+        self.auto_order[self.auto_order.index("year")] = "day"
+        self._token_day = self._token_year
+        self.year = self._token_year = None
 
     def _unparsed_number_error(self, token: str) -> ValueError:
         """Return the error for a number that fits none of the parts of the date
