@@ -1796,6 +1796,27 @@ class TestTranslateSearch(BaseTestCase):
                 ],
             ),
             param(
+                text="更新于2016年6月30日9时30分45秒，3天前",
+                languages=["zh"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    (
+                        "2016年6月30日9时30分45秒",
+                        datetime.datetime(2016, 6, 30, 9, 30, 45),
+                    ),
+                    ("3天前", datetime.datetime(2020, 6, 12, 12, 0)),
+                ],
+            ),
+            param(
+                text="2021年3月15日9时35分 6秒前",
+                languages=["zh"],
+                settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
+                expected=[
+                    ("2021年3月15日9时35分", datetime.datetime(2021, 3, 15, 9, 35)),
+                    ("6秒前", datetime.datetime(2020, 6, 15, 11, 59, 54)),
+                ],
+            ),
+            param(
                 text="一個半小時前",
                 languages=["zh-Hant"],
                 settings={"RELATIVE_BASE": datetime.datetime(2026, 12, 14, 11, 30)},
