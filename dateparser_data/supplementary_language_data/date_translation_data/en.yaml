@@ -10,9 +10,6 @@ tuesday:
     - tu
     - Tues
 
-wednesday:
-    - we
-
 thursday:
     - th
 
@@ -229,6 +226,7 @@ relative-type-regex:
         - (\d+[.,]?\d*) fortnights? ago
 
 simplifications:
+    - we(?=[.,]\s*\d): wed
     - (\d+[.,]?\d*)\s*mons?\b: \1 month
     # Before "a: 1" below, so that "a.m." does not turn into "1.m." (with "m"
     # then read as the "minute" abbreviation) and "8:45 p.m." does not lose

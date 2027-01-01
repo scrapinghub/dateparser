@@ -502,6 +502,19 @@ class TestTranslateSearch(BaseTestCase):
                 [("5 maja 2020", datetime.datetime(2020, 5, 5, 0, 0))],
                 settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
             ),
+            # English
+            param(
+                "en",
+                "We will meet on 5 May 2020.",
+                [("on 5 May 2020", datetime.datetime(2020, 5, 5, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
+            param(
+                "en",
+                "We may have a conflict.",
+                [("may", datetime.datetime(2000, 5, 1, 0, 0))],
+                settings={"RELATIVE_BASE": datetime.datetime(2000, 1, 1)},
+            ),
             # Portuguese
             param(
                 "pt",
@@ -1424,13 +1437,12 @@ class TestTranslateSearch(BaseTestCase):
                 ],
             ),
             param(
-                # The weekday abbreviation "we" is an ordinary word, so its
-                # full stop must not glue the sentence to the date after it.
+                # A sentence ending in "we." must not glue the sentence to the
+                # date after it (nor parse "we" as Wednesday).
                 text="So do we. 5 May 2020 is the date.",
                 languages=["en"],
                 settings={"RELATIVE_BASE": datetime.datetime(2020, 6, 15, 12)},
                 expected=[
-                    ("we", datetime.datetime(2020, 6, 10, 0, 0)),
                     ("5 May 2020", datetime.datetime(2020, 5, 5, 0, 0)),
                 ],
             ),

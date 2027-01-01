@@ -62,8 +62,7 @@ info = {
     ],
     "wednesday": [
         "wed",
-        "wednesday",
-        "we"
+        "wednesday"
     ],
     "thursday": [
         "thu",
@@ -1320,6 +1319,9 @@ info = {
         "after"
     ],
     "simplifications": [
+        {
+            "we(?=[.,]\\s*\\d)": "wed"
+        },
         {
             "(\\d++[.,]?\\d*+)\\s*mons?\\b": "\\1 month"
         },
