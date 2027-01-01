@@ -42,6 +42,7 @@ class TestFreshnessDateDataParser(BaseTestCase):
         [
             # English dates
             param("yesterday", ago={"days": 1}, period="day"),
+            param("yesterday at 10:30", ago={"days": 1}, period="time"),
             param("yesterday at 11:30", ago={"hours": 23}, period="time"),
             param("2 hours ago", ago={"hours": 2}, period="time"),
             param("5 minutes ago", ago={"minutes": 5}, period="time"),
