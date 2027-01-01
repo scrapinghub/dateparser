@@ -310,6 +310,19 @@ def _first_non_weekday(chunk: Sequence[str | None], start: int) -> int:
     return start
 
 
+_TURKIC_CASE_LANGS = frozenset({"tr", "az"})
+
+
+def _is_turkic_case_lang(shortname: str) -> bool:
+    return shortname.split("-", maxsplit=1)[0] in _TURKIC_CASE_LANGS
+
+
+def _lowercase_for_locale(text: str, shortname: str) -> str:
+    if _is_turkic_case_lang(shortname):
+        text = text.replace("I\u0307", "i").replace("İ", "i").replace("I", "ı")
+    return text.lower()
+
+
 class Locale:
     """
     Class that deals with applicability and translation from a locale.
@@ -411,6 +424,8 @@ class Locale:
 
         date_string = self._translate_numerals(date_string)
         assert settings is not None
+        if _is_turkic_case_lang(self.shortname):
+            date_string = _lowercase_for_locale(date_string, self.shortname)
         if settings.NORMALIZE:
             date_string = normalize_unicode(date_string)
         date_string = self._simplify(date_string, settings=settings)
@@ -526,6 +541,8 @@ class Locale:
             return None
         date_string = self._translate_numerals(date_string)
         assert settings is not None
+        if _is_turkic_case_lang(self.shortname):
+            date_string = _lowercase_for_locale(date_string, self.shortname)
         if settings.NORMALIZE:
             date_string = normalize_unicode(date_string)
         date_string = self._simplify(date_string, settings=settings)
@@ -544,12 +561,14 @@ class Locale:
         # unambiguous month is present elsewhere in the string - otherwise it keeps
         # meaning a month, as it does everywhere else in the string's locale.
         has_unambiguous_month = any(
-            dictionary._is_unambiguous_month(token.lower())
+            dictionary._is_unambiguous_month(
+                _lowercase_for_locale(token, self.shortname)
+            )
             for token in date_string_tokens
         )
 
         for i, token in enumerate(date_string_tokens):
-            word = token.lower()
+            word = _lowercase_for_locale(token, self.shortname)
             for pattern, replacement in relative_translations.items():
                 if pattern.match(word):
                     date_string_tokens[i] = pattern.sub(replacement, word)
@@ -1083,14 +1102,19 @@ class Locale:
         # in parallel.
         simplified_tokens = self._word_split(
             self._simplify(
-                normalize_unicode(original), settings=settings, english_year_words=False
+                normalize_unicode(_lowercase_for_locale(original, self.shortname)),
+                settings=settings,
+                english_year_words=False,
             ),
             settings=settings,
         )
         if len(original_tokens) == len(simplified_tokens):
             return original_tokens, simplified_tokens
 
-        original_keys = [normalize_unicode(token.lower()) for token in original_tokens]
+        original_keys = [
+            normalize_unicode(_lowercase_for_locale(token, self.shortname))
+            for token in original_tokens
+        ]
         if len(original_tokens) < len(simplified_tokens):
             original_tokens = self._pad_with_empties(
                 original_tokens, original_keys, simplified_tokens
@@ -1149,7 +1173,7 @@ class Locale:
     def _simplify_split_align_exact(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
-        normalized = normalize_unicode(original)
+        normalized = normalize_unicode(_lowercase_for_locale(original, self.shortname))
         simplified = self._simplify(
             normalized, settings=settings, english_year_words=False
         )
@@ -1158,7 +1182,7 @@ class Locale:
         # Map each original character to the simplified text it becomes, then
         # recover the exact source span of every simplified token. Simplification
         # replaces runs of text, so track positions while applying each rule.
-        normalized_lower = normalized.lower()
+        normalized_lower = _lowercase_for_locale(normalized, self.shortname)
         text = normalized_lower
         spans = list(range(len(text) + 1))
         text, spans = _sub_with_spans(
@@ -1400,7 +1424,7 @@ class Locale:
         settings: "Settings | None" = None,
         english_year_words: bool = True,
     ) -> str:
-        date_string = date_string.lower()
+        date_string = _lowercase_for_locale(date_string, self.shortname)
         if english_year_words and self.shortname.split("-")[0] == "en":
             date_string = _simplify_english_years(date_string)
         if self._uses_chinese_numeral_dates:
@@ -1425,7 +1449,9 @@ class Locale:
     ) -> str:
         for simplification in simplifications:
             pattern, replacement = next(iter(simplification.items()))
-            date_string = pattern.sub(replacement, date_string).lower()
+            date_string = _lowercase_for_locale(
+                pattern.sub(replacement, date_string), self.shortname
+            )
         return date_string
 
     def _process_russian_compound_ordinals(
