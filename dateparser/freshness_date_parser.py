@@ -171,9 +171,8 @@ class FreshnessDateDataParser:
                 date = set_correct_month_from_settings(date, settings, date.month)
             if period in ("year", "month"):
                 date = set_correct_day_from_settings(date, settings, date.day)
-            old_date = date
             date = apply_time(date, _time)
-            if settings.RETURN_TIME_AS_PERIOD and old_date != date:
+            if settings.RETURN_TIME_AS_PERIOD and isinstance(_time, time):
                 period = "time"
             if isinstance(_time, time) and "time" not in parts:
                 parts += ("time",)
