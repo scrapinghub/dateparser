@@ -367,3 +367,22 @@ def test_time_span_starts_at_the_date_found_for_its_quantity(
     assert result is not None
     dates = {item[0]: item[1].isoformat() for item in result}
     assert dates["past 1 day (start)"] == dates["1 day"]
+
+
+@pytest.mark.parametrize("strategy", ["split", "ngram"])
+def test_time_span_positions_before_another_date(strategy: str) -> None:
+    text = "In the past month. On 5 March 2024 a meeting occurred."
+    base = datetime(2024, 4, 15)
+    result = search_dates(
+        text,
+        languages=["en"],
+        settings={"RETURN_TIME_SPAN": True, "RELATIVE_BASE": base},
+        strategy=strategy,
+        add_positions=True,
+    )
+
+    assert result is not None
+    assert result[-2:] == [
+        ("In the past month (start)", base - timedelta(days=30), (0, 17)),
+        ("In the past month (end)", base, (0, 17)),
+    ]
