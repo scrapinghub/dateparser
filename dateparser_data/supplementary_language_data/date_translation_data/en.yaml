@@ -257,6 +257,10 @@ simplifications:
     - \b((?:19|20)\d\d,? |\d{4}-\d{2}-\d{2} )([01]?\d|2[0-3])h\b(?!\s+ago\b): \1\2:00
     - (?<![.,\-–—]|\bin\s+|(?:century|centuries|decades?|fortnights?|years?|months?|weeks?|days?|hours?|minutes?|seconds?)\s+)(\d{4})\s*year(?![\-–—]|\s+(?:ago|before|after|later|from\s+now)\b|(?:\s*,|\s+and)?\s*\d): \1 ad
     - from\s+now: in
+    # "3 days from today" is "in 3 days": left as "today" (0 day ago), it would
+    # overwrite the days or turn the other units into the past.
+    - (?<=\b(?:century|centuries|decades?|fortnights?|years?|months?|weeks?|days?|hours?|minutes?|seconds?)\s+)(?:from|after)\s+today\b: in
+    - (?<=\b(?:century|centuries|decades?|fortnights?|years?|months?|weeks?|days?|hours?|minutes?|seconds?)\s+)before\s+today\b: ago
     - less than 1 minute ago: 45 second ago
     - (\d+(?:st|nd|rd|th)) day: \1
     # "the 20 day of September" is "the 20 of September", like "the 20th day"

@@ -1396,6 +1396,12 @@ info = {
             "from\\s+now": "in"
         },
         {
+            "(?<=\\b(?:century|centuries|decades?|fortnights?|years?|months?|weeks?|days?|hours?|minutes?|seconds?)\\s+)(?:from|after)\\s+today\\b": "in"
+        },
+        {
+            "(?<=\\b(?:century|centuries|decades?|fortnights?|years?|months?|weeks?|days?|hours?|minutes?|seconds?)\\s+)before\\s+today\\b": "ago"
+        },
+        {
             "less than 1 minute ago": "45 second ago"
         },
         {

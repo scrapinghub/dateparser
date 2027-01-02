@@ -1042,6 +1042,8 @@ class TestFreshnessDateDataParser(BaseTestCase):
             param("yesterday", ago={"days": 1}, period="day"),
             param("the day before yesterday", ago={"days": 2}, period="day"),
             param("10 days before", ago={"days": 10}, period="day"),
+            param("3 days before today", ago={"days": 3}, period="day"),
+            param("2 weeks before today", ago={"weeks": 2}, period="week"),
             param("today", ago={"days": 0}, period="day"),
             param("till date", ago={"days": 0}, period="day"),
             param("an hour ago", ago={"hours": 1}, period="day"),
@@ -1961,6 +1963,18 @@ class TestFreshnessDateDataParser(BaseTestCase):
                 "1 year 2 months from now",
                 in_future={"years": 1, "months": 2},
                 period="month",
+            ),
+            # from today
+            param("5 days from today", in_future={"days": 5}, period="day"),
+            param("3 days after today", in_future={"days": 3}, period="day"),
+            param("2 weeks from today", in_future={"weeks": 2}, period="week"),
+            param("a week from today", in_future={"weeks": 1}, period="week"),
+            param("1 month from today", in_future={"months": 1}, period="month"),
+            param("1 year from today", in_future={"years": 1}, period="year"),
+            param(
+                "1 week and 2 days from today",
+                in_future={"weeks": 1, "days": 2},
+                period="day",
             ),
             # now + offset with explicit spaced '+' operator
             param("now + 1hour", in_future={"hours": 1}, period="day"),
