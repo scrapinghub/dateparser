@@ -3087,6 +3087,43 @@ class TestTranslateSearch(BaseTestCase):
             ],
         )
 
+    @parameterized.expand(
+        [
+            param("split", "In the past month. On 5 March 2024 a meeting occurred."),
+            param("ngram", "In the past month. On 5 March 2024 a meeting occurred."),
+            param("split", "On 5 March 2024 a meeting occurred. In the past month."),
+            param("ngram", "On 5 March 2024 a meeting occurred. In the past month."),
+            param("split", "In the past month. On 5 March 2024. In the past month."),
+            param("ngram", "In the past month. On 5 March 2024. In the past month."),
+        ]
+    )
+    def test_search_dates_positions_of_time_spans_with_other_dates(
+        self, strategy: str, text: str
+    ) -> None:
+        base = datetime.datetime(2024, 4, 15)
+        settings = {"RETURN_TIME_SPAN": True, "RELATIVE_BASE": base}
+        result = search_dates(
+            text,
+            languages=["en"],
+            settings=settings,
+            strategy=strategy,
+            add_positions=True,
+        )
+        assert result is not None
+        plain = search_dates(
+            text, languages=["en"], settings=settings, strategy=strategy
+        )
+        self.assertEqual([date[:2] for date in result], plain)
+        start = text.index("In the past month")
+        expected = (start, start + len("In the past month"))
+        self.assertEqual([date[2] for date in result[-2:]], [expected, expected])
+        self.assertTrue(
+            any(date[1] == datetime.datetime(2024, 3, 5) for date in result[:-2])
+        )
+        for substring, _date_obj, position in result[:-2]:
+            assert position is not None
+            self.assertEqual(text[position[0] : position[1]], substring)
+
     def test_search_dates_positions_unaffected_by_ru_preprocessing(self) -> None:
         # preprocess_text() rewrites "с " ("from") before a digit into the
         # longer placeholder "[FROM] " before the text is searched, which
